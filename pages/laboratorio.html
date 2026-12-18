@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio de disparos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: banco de pruebas de un juego arcade: técnico pero amable
+   IDEA: la pantalla del juego junto a un panel de mandos de taller
+   PICTURE: el propio juego en marcha, a la izquierda
+   COLOUR and TYPE: noche espacial #070a24, acento amarillo #ffd23f; Press Start 2P para rótulos, Rubik para texto
+   LAYOUT: juego + panel lateral; en móvil, juego arriba y panel debajo */
+:root{color-scheme:dark;--bg:#070a24;--card:#11163d;--line:#2a3180;--ink:#e9ecff;--dim:#9aa3d6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;max-width:1100px;margin:0 auto;padding:14px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.screen{position:relative;width:min(100%,calc((100vh - 110px)*.75));max-width:520px;aspect-ratio:3/4;margin:0 auto;border-radius:12px;padding:8px;background:linear-gradient(#262b66,#0d1030);box-shadow:0 0 0 2px #3a4194}
+canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pixelated;background:#04061a;touch-action:none}
+h1{font:15px/1.3 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 6px}
+.lead{margin:0 0 12px;color:var(--dim);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font:11px/1.4 "Press Start 2P",monospace;color:#fff;margin:0 0 10px}
+.sub2{margin:12px 0 4px;color:var(--dim);font-size:13px}
+.seg{display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin-top:6px;font-size:13px}
+.seg button{text-align:center;padding:6px 2px;font-size:12px;min-height:36px}
+.left{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pad{display:flex;gap:10px;width:100%;max-width:520px;user-select:none;-webkit-user-select:none}
+.track{flex:1;position:relative;height:66px;border-radius:33px;background:#11163d;border:2px solid #4a52b8;touch-action:none}
+.knob{position:absolute;top:7px;left:50%;width:76px;height:48px;border-radius:24px;background:linear-gradient(#a9c8ff,#5f8fe0);transform:translateX(-50%);box-shadow:0 2px 0 #2a3f80;pointer-events:none}
+.track::after{content:"◀  mueve la nave  ▶";position:absolute;inset:0;display:grid;place-items:center;color:#4a52b8;font-size:12px;pointer-events:none}
+.fire{width:104px;height:66px;border-radius:33px;background:#ff5a4e;border:2px solid #ffb3ad;color:#fff;font:12px "Press Start 2P",monospace;text-align:center;touch-action:none;-webkit-touch-callout:none}
+.fire.on{background:#ffd23f;color:#2a1600}
+.seg.two{grid-template-columns:72px repeat(2,minmax(0,1fr))}
+.seg small{display:block;font-size:10px;opacity:.8}
+.lv.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lv.w3 button{text-align:center}
+.lv small{display:block;font-size:11px;opacity:.8}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+button{font:14px Rubik,sans-serif;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:left}
+button:hover,button:focus-visible{border-color:var(--acc);outline:none}
+button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.row button{flex:1 1 auto;text-align:center}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px 40px;gap:2px 6px;align-items:center;margin-top:6px;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.rng.edit{border-color:var(--acc);background:#1a1f55}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px;pointer-events:none;opacity:.45}
+.rng.edit input{pointer-events:auto;opacity:1}
+.rng output{text-align:center;font-variant-numeric:tabular-nums;color:var(--acc)}
+.rng .st{min-height:36px;padding:0;text-align:center;font-size:20px;line-height:1}
+.lock{font-size:13px;color:var(--dim);margin:0 0 10px}
+.rng small{grid-column:1/-1;color:var(--dim);font-size:13px;margin-top:-2px}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:32px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:#0a0e2c;border-radius:8px;padding:8px;text-align:center}
+.stats b{display:block;font:15px "Press Start 2P",monospace;color:var(--acc);margin-bottom:4px}
+.stats span{font-size:12px;color:var(--dim)}
+.keys{font-size:13px;color:var(--dim)}
+kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
+#desc{font-size:13px;color:var(--dim);margin:8px 0 0}
+</style>
+<div class="wrap">
+  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas></div>
+  <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><button class="fire" id="fb">FUEGO</button></div></div>
+  <div>
+    <h1>Laboratorio de disparos</h1>
+    <p class="lead">Prueba aquí cada mecánica por separado. Lo que funcione, lo pasamos al juego.</p>
+    <p class="lock">Las barras están bloqueadas para que el scroll no las mueva. Toca una fila para desbloquear su barra, o usa − y +.</p>
+
+    <section class="card"><h2>Enemigo: murciélagos verdes</h2>
+      <div class="lv w3" id="bt"><button data-t="1">Tipo 1<small>bombas cercanas</small></button><button data-t="2">Tipo 2<small>bombas + dirigidas</small></button><button data-t="3">Tipo 3<small>bombas + dirigidas + ola</small></button></div>
+      <label class="chk"><input type="checkbox" id="btn" checked> Tras la oleada 3, pasar al siguiente tipo</label>
+      <div class="lv w3" id="bw"><button data-w="1">Oleada 1<small>desde la derecha</small></button><button data-w="2">Oleada 2<small>invertida</small></button><button data-w="3">Oleada 3<small>las dos a la vez</small></button></div>
+      <label class="chk"><input type="checkbox" id="brep" checked> Encadenar 1 → 2 → 3 al acabar cada oleada</label>
+      <div class="seg two" id="bm"><span>Patrón</span><button data-m="abajo">Salen por abajo<small>cruzan, se van y vuelven desde abajo</small></button><button data-m="arriba">Λ desde arriba<small>la versión anterior</small></button></div>
+      <div class="seg two" id="bex"><span>Se van por</span><button data-e="abajo">Abajo<small>pata de dentro</small></button><button data-e="fuera">Fuera<small>pata de fuera</small></button></div>
+      <label class="chk"><input type="checkbox" id="bonly"> Solo les dañan las balas lentas (obliga a usar la inercia)</label>
+      <div class="rng"><span>Murciélagos en la hilera</span><output id="o_bn"></output><input type="range" id="bn" min="4" max="14" step="1" value="12"></div>
+      <div class="rng"><span>Separación entre ellos</span><output id="o_bsp"></output><input type="range" id="bsp" min="20" max="90" step="2" value="70"></div>
+      <div class="rng"><span>Velocidad</span><output id="o_bv"></output><input type="range" id="bv" min="1" max="5" step=".25" value="3.5"></div>
+      <div class="rng"><span>Multiplicador de velocidad en la travesía</span><output id="o_bxs"></output><input type="range" id="bxs" min=".5" max="4" step=".25" value="2.25"><small>Más rápido arriba = se ven venir pero cuesta darles</small></div>
+      <div class="rng"><span>Altura de la travesía</span><output id="o_by"></output><input type="range" id="by" min="16" max="160" step="2" value="30"><small>Píxeles desde arriba. El pico de la Λ está a esta altura</small></div>
+      <div class="rng"><span>Profundidad de la Λ</span><output id="o_bd"></output><input type="range" id="bd" min=".15" max="1.2" step=".05" value=".95"><small>Fracción de la pantalla que bajan. Con más de 0,95 la pata de dentro llega hasta abajo y salen desde fuera de la pantalla</small></div>
+      <div class="rng"><span>Apertura de la pata de fuera</span><output id="o_bo"></output><input type="range" id="bo" min="20" max="260" step="10" value="110"><small>Hacia el borde: con más de 40 se salen de la pantalla</small></div>
+      <div class="rng"><span>Apertura de la pata de dentro</span><output id="o_ba"></output><input type="range" id="ba" min="40" max="420" step="10" value="110"><small>Hacia el centro, por encima del jugador</small></div>
+      <div class="rng"><span>Vueltas antes de irse</span><output id="o_bk"></output><input type="range" id="bk" min="0" max="6" step="1" value="0"><small>Con 0 no se van nunca. Se van por la pata de fuera</small></div>
+      <label class="chk"><input type="checkbox" id="bopen" checked> Salen en vertical bajo el vértice y la Λ se va abriendo</label>
+      <div class="rng"><span>Vueltas hasta abrirse del todo</span><output id="o_bopn"></output><input type="range" id="bopn" min=".5" max="6" step=".5" value="3"></div>
+      <h2 style="margin-top:14px">Bombas (los tres tipos)</h2>
+      <div class="rng"><span>Frecuencia máxima (justo a tu lado)</span><output id="o_tfm"></output><input type="range" id="tfm" min="0" max=".1" step=".002" value=".016"><small>Probabilidad por murciélago y fotograma. Disparan igual en cualquier fase; solo cuenta la distancia</small></div>
+      <div class="rng"><span>Distancia D (la probabilidad baja a la mitad)</span><output id="o_trng"></output><input type="range" id="trng" min="20" max="400" step="5" value="120"><small>Probabilidad = frecuencia máxima × 0,5^(distancia horizontal ÷ D). Solo cuenta la distancia horizontal: da igual a qué altura estén. A D disparan la mitad, a 2D un cuarto, a 3D un octavo… sin cortes</small></div>
+      <div class="rng"><span>Alcance lateral de la bomba</span><output id="o_treach"></output><input type="range" id="treach" min="0" max="200" step="5" value="80"><small>La lanzan en horizontal hacia ti, como mucho esta distancia, y cae sin impulso vertical</small></div>
+      <div class="rng"><span>Frenado lateral</span><output id="o_tdrag"></output><input type="range" id="tdrag" min=".8" max=".99" step=".01" value=".94"><small>Más alto = sale más despacio pero tarda más en frenar: trayectoria más tendida</small></div>
+      <label class="chk"><input type="checkbox" id="tcirc" checked> Mostrar en pantalla las distancias D y 2D (50 % y 25 %)</label>
+      <h2 style="margin-top:14px">Tipos 2 y 3: balas dirigidas, frecuencia por fase</h2>
+      <div class="rng"><span>Disparo en la travesía</span><output id="o_bf0"></output><input type="range" id="bf0" min="0" max=".01" step=".0005" value="0"></div>
+      <div class="rng"><span>Disparo bajando</span><output id="o_bf1"></output><input type="range" id="bf1" min="0" max=".03" step=".001" value=".004"></div>
+      <div class="rng"><span>Disparo subiendo</span><output id="o_bf2"></output><input type="range" id="bf2" min="0" max=".06" step=".002" value=".02"><small>Probabilidad por murciélago y fotograma. Su bala hereda su movimiento, así que al subir hacia dentro cae en arco hacia el centro</small></div>
+      <div class="rng"><span>Máximo de bombas en pantalla</span><output id="o_ecap"></output><input type="range" id="ecap" min="1" max="30" step="1" value="12"></div>
+      <div class="rng"><span>Máximo de balas dirigidas en pantalla</span><output id="o_acap"></output><input type="range" id="acap" min="1" max="20" step="1" value="5"></div>
+      <div class="rng"><span>Pausa mínima entre bombas de cada murciélago</span><output id="o_bcd"></output><input type="range" id="bcd" min="0" max="240" step="10" value="40"><small>En fotogramas (60 = 1 segundo)</small></div>
+      <div class="rng"><span>Pausa mínima entre balas dirigidas de cada murciélago (tipos 2 y 3)</span><output id="o_acd"></output><input type="range" id="acd" min="0" max="240" step="10" value="90"><small>Va aparte de la de las bombas: una no bloquea a la otra</small></div>
+      <h2 style="margin-top:14px">Tipos 2 y 3: disparo dirigido</h2>
+      <div class="rng"><span>Velocidad media del disparo dirigido</span><output id="o_bas"></output><input type="range" id="bas" min="1" max="7" step=".25" value="3"></div>
+      <div class="rng"><span>Puntería</span><output id="o_bacc"></output><input type="range" id="bacc" min="0" max="1" step=".05" value=".85"><small>1 = la bala cae justo donde estabas al disparar. Usan la misma gravedad que las demás balas</small></div>
+      <div class="rng"><span>Línea de puntería</span><output id="o_bline"></output><input type="range" id="bline" min="80" max="560" step="10" value="300"><small>Píxeles desde arriba. Por debajo de la línea (punteada en pantalla) no tiran balas dirigidas; solo bombas</small></div>
+      <h2 style="margin-top:14px">Quién dispara dirigido</h2>
+      <div class="rng"><span>Alcance</span><output id="o_brng"></output><input type="range" id="brng" min="60" max="480" step="10" value="200"><small>Distancia horizontal a ti. Cuanto más cerca, más probable que disparen; a esta distancia o más, la probabilidad es la mínima</small></div>
+      <div class="rng"><span>Probabilidad de los lejanos</span><output id="o_bfar"></output><input type="range" id="bfar" min="0" max="1" step=".05" value=".1"><small>0,1 = los del otro extremo disparan 10 veces menos que los que tienes encima</small></div>
+      <h2 style="margin-top:14px">Aspecto</h2>
+      <label class="chk"><input type="checkbox" id="beye" checked> Color de ojos según el tipo: rojo (tipo 1), azul (tipo 2), rosa (tipo 3)</label>
+      <label class="chk"><input type="checkbox" id="bbomb" checked> Las balas con inercia son bombas alargadas (las dirigidas siguen siendo balas redondas)</label>
+      <h2 style="margin-top:14px">Tipo 3: la ola</h2>
+      <div class="rng"><span>Cuánto se desplaza la Λ</span><output id="o_bwa"></output><input type="range" id="bwa" min="0" max="400" step="10" value="320"><small>Píxeles hacia el lado contrario (la pantalla mide 480)</small></div>
+      <div class="rng"><span>Duración de la ola</span><output id="o_bwp"></output><input type="range" id="bwp" min="1" max="8" step=".5" value="3"><small>En vueltas de la Λ: lo que tarda en ir y volver</small></div>
+    </section>
+
+    <section class="card"><h2>Medidas</h2>
+      <div class="stats"><div><b id="sRate">0</b><span>ráfagas/seg</span></div><div><b id="sSlow">0/0</b><span>ráfagas lentas</span></div><div><b id="sFast">0/0</b><span>ráfagas rápidas</span></div></div>
+    </section>
+
+    <section class="card"><h2>Tu disparo</h2>
+      <div class="lv" id="lv"></div>
+      <div class="row"><button id="up">Subir nivel (U)</button><button id="die">Morir: pierdes mejoras (K)</button></div>
+      <p class="sub2">O combínalo a mano:</p>
+      <div class="seg" id="pS"><span>Lentos</span></div>
+      <div class="seg" id="pF"><span>Rápidos</span></div>
+      <div class="rng"><span>Ráfagas en pantalla por tipo</span><output id="o_cap"></output><input type="range" id="cap" min="1" max="4" step="1" value="2"><small>Lentos y rápidos tienen cupos separados: en cuanto se libera uno, puedes volver a disparar ese tipo</small></div>
+      <div class="rng"><span>Separación mínima entre ráfagas</span><output id="o_gap"></output><input type="range" id="gap" min="0" max="20" step="1" value="6"><small>En fotogramas. Con 0, solo manda el cupo</small></div>
+      <label class="chk"><input type="checkbox" id="auto" checked> Con teclado, mantener Espacio dispara solo</label>
+    </section>
+
+    <section class="card"><h2>Bala lenta</h2>
+      <div class="rng"><span>Velocidad al salir</span><output id="o_s0"></output><input type="range" id="s0" min=".5" max="5" step=".25" value="1.25"></div>
+      <div class="rng"><span>Aceleración</span><output id="o_sac"></output><input type="range" id="sac" min=".02" max=".5" step=".01" value=".14"></div>
+      <div class="rng"><span>Velocidad máxima</span><output id="o_smax"></output><input type="range" id="smax" min="4" max="14" step=".5" value="10"></div>
+      <div class="rng"><span>Inercia lateral</span><output id="o_in"></output><input type="range" id="in" min="0" max="1.5" step=".1" value=".5"><small>Si disparas moviéndote, la bala sale de lado y, al acelerar hacia arriba, dibuja una curva</small></div>
+      <h2 style="margin-top:16px">Bala rápida</h2>
+      <div class="rng"><span>Velocidad</span><output id="o_fv"></output><input type="range" id="fv" min="6" max="16" step=".5" value="11"></div>
+    </section>
+
+    <section class="card"><h2>Escenario</h2>
+      <div class="lv" id="sc"></div>
+      <p id="desc"></p>
+      <div class="rng" id="distBox"><span>Distancia de las dianas</span><output id="o_dist"></output><input type="range" id="dist" min="80" max="480" step="10" value="120"></div>
+    </section>
+
+    <section class="card"><h2>Disparo enemigo</h2>
+      <div class="rng"><span>Herencia del movimiento del enemigo</span><output id="o_eh"></output><input type="range" id="eh" min="0" max="1.5" step=".1" value="1"></div>
+      <div class="rng"><span>Gravedad de la bala</span><output id="o_eg"></output><input type="range" id="eg" min="0" max=".2" step=".01" value=".05"><small>Si el enemigo está parado, la bala cae despacio y va acelerando</small></div>
+      <div class="rng"><span>Velocidad inicial</span><output id="o_ev"></output><input type="range" id="ev" min="0" max="5" step=".25" value=".5"></div>
+    </section>
+
+    <section class="card"><h2>General</h2>
+      <label class="chk"><input type="checkbox" id="god" checked> Invencible (los golpes se cuentan, pero no mueres)</label>
+      <div class="rng"><span>Velocidad del juego</span><output id="o_gs"></output><input type="range" id="gs" min=".25" max="1" step=".25" value="1"></div>
+      <div class="row"><button id="copy">Copiar ajustes para Claude</button></div>
+      <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>1</kbd>–<kbd>8</kbd> nivel · en móvil, la barra y el botón FUEGO (mantenlo para disparar seguido)</p>
+    </section>
+  </div>
+</div>
+<!--SCRIPT-->
+</body>
+</html>

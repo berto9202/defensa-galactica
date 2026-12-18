@@ -1,0 +1,168 @@
+// JUEGO: niveles de LEVELS, cada uno con las oleadas de su enemigo.
+// Al morir se congela la escena señalando lo que te mató y se repite la oleada en la que estabas.
+import { W, H, PY, FONT, clamp } from '../core/base.js';
+import { MINI_SHIP } from '../core/sprites.js';
+import { audio, audioCtx, snd, boom } from '../core/audio.js';
+import { input, setupInput, placeKnob, firePressed } from '../core/input.js';
+import { makeWorld, movePlayer, explode, stepParticles, drawParticles, stepStars, drawBackground, drawShip } from '../core/world.js';
+import { SHOT_DEFAULTS, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
+import { ENEMY_SHOT_DEFAULTS, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
+import { ENEMIES } from '../enemies/index.js';
+import { LEVELS } from '../levels.js';
+
+const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
+const ov = $('ov'), pn = $('pn');
+const SHOT = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS };
+const PLAYER_PATTERN = [1, 0];   // disparo fijo: 1 lento central, sin rápidos
+const LIVES = 3;
+
+let hi = 0; try { hi = +localStorage.getItem('dg2-hi') || 0; } catch (e) { }
+let G = makeWorld(), st = 'menu', lvl = 0, wave = 1, score = 0, waveScore = 0, lives = LIVES;
+let msgT = 0, clearT = -1, deadT = 0, killer = null;
+
+const level = () => LEVELS[lvl];
+const enemy = () => ENEMIES[level().enemy];
+const cfg = () => ({ ...SHOT, ...enemy().defaults });
+const opts = () => ({ ...enemy().options, variant: level().variant });
+
+setupInput({
+  track: $('trk'), fireBtn: $('fb'),
+  onKey: (k, first) => {
+    if (!first) return;
+    if (k === 'p' || k === 'escape') { if (st === 'play') pause(); else if (st === 'pause') resume(); }
+    if (k === 'm') audio.muted = !audio.muted;
+  },
+  onBlur: () => { if (st === 'play') pause(); }
+});
+pn.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'start') start(); else if (a === 'resume') resume(); else if (a === 'menu') showMenu();
+});
+
+/* pantallas */
+function panel(h) { pn.innerHTML = h; ov.hidden = false; const b = pn.querySelector('button.main'); if (b) b.focus(); }
+function showMenu() {
+  st = 'menu';
+  panel(`<h2>Defensa Galáctica</h2><p>Tres niveles de murciélagos. Cruzan arriba, desaparecen y vuelven desde abajo. Usa la inercia de tu disparo: si disparas moviéndote, la bala se curva.</p>
+<div class="btns"><button data-a="start" class="main">Jugar</button></div><p class="hint">${LIVES} vidas · Récord: ${hi}</p>`);
+}
+function pause() { st = 'pause'; panel(`<h2>Pausa</h2><div class="btns"><button data-a="resume" class="main">Continuar</button><button data-a="menu">Salir al menú</button></div>`); }
+function resume() { ov.hidden = true; st = 'play'; }
+function endScreen(won) {
+  st = 'over'; const rec = score > hi;
+  if (rec) { hi = score; try { localStorage.setItem('dg2-hi', hi); } catch (e) { } }
+  panel(`<h2>${won ? '¡Lo has conseguido!' : 'Fin de la partida'}</h2><p>${won ? `Has superado los ${LEVELS.length} niveles.` : `Llegaste al nivel ${lvl + 1}, oleada ${wave}.`}</p><p class="big">${score} puntos</p><p class="hint">${rec ? '¡Nuevo récord!' : 'Récord: ' + hi}</p>
+ <div class="btns"><button data-a="start" class="main">Jugar otra vez</button></div>`);
+  snd(won ? 660 : 220, .6, 'triangle', .06, won ? 400 : -120);
+}
+function start() {
+  score = 0; waveScore = 0; lives = LIVES; lvl = 0; G = makeWorld();
+  ov.hidden = true; audioCtx(); startWave(1); st = 'play';
+  snd(440, .15); setTimeout(() => snd(660, .2), 120);
+}
+function startWave(w) {
+  wave = w; G.en = []; G.eb = []; G.pb = []; clearT = -1; msgT = w === 1 ? 190 : 110;
+  enemy().spawnWave(G, w, cfg(), w === 1 ? 140 : 40);
+}
+
+/* el jugador muere: la escena se congela y se señala lo que le ha dado */
+function die(what, obj) {
+  if (G.P.inv > 0 || st !== 'play') return;
+  lives--; st = 'dead'; deadT = 170; killer = { what, obj };
+  explode(G, G.P.x, PY, '#7fb2ff', 36); explode(G, G.P.x, PY, '#ff9a3c', 18);
+  boom(.3, .9); snd(160, .8, 'sawtooth', .04, -100);
+}
+function afterDeath() {
+  if (lives <= 0) { endScreen(false); return; }
+  killer = null; G.P.x = W / 2; G.P.inv = 90; score = waveScore; startWave(wave); st = 'play';
+}
+
+function update() {
+  const c = cfg(), o = opts(), E = enemy(), P = G.P;
+  G.fl++; if (msgT > 0) msgT--;
+  movePlayer(G);
+  if (firePressed()) firePlayer(G, c, ...PLAYER_PATTERN);
+  input.tap = false;
+  stepPlayerShots(G, c);
+  stepEnemyShots(G, c);
+  for (const e of G.en) {
+    E.update(G, e, c, o);
+    if (P.inv <= 0 && Math.abs(e.x - P.x) < E.touchW && Math.abs(e.y - PY) < E.touchH) { die('UN MURCIÉLAGO', e); return; }
+  }
+  for (const b of G.pb) for (const e of G.en) {
+    if (b.dead || e.dead || e.y < 0) continue;
+    if (Math.abs(b.x - e.x) < E.hitW && Math.abs(b.y - e.y) < E.hitH) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, '#5df28a'); boom(.1, .3); }
+  }
+  for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { die(b.bomb ? 'UNA BOMBA' : 'UNA BALA DIRIGIDA', b); return; }
+  prunePlayerShots(G, W); pruneEnemyShots(G); G.en = G.en.filter(e => !e.dead);
+  stepParticles(G);
+  if (!G.en.length && clearT < 0) { clearT = 100; score += 500; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130); }
+  if (clearT > 0 && --clearT === 0) {
+    waveScore = score;
+    if (wave < E.waves) startWave(wave + 1);
+    else if (lvl < LEVELS.length - 1) { lvl++; startWave(1); }
+    else endScreen(true);
+  }
+}
+
+/* dibujo */
+function drawEnemy(e) { if (e.spr && e.y > -30 && e.y < H + 30) x.drawImage(e.spr, e.x - e.spr.width / 2, e.y - e.spr.height / 2); }
+function draw() {
+  drawBackground(x);
+  if (st === 'menu') return;
+  G.en.forEach(drawEnemy);
+  drawPlayerShots(x, G);
+  for (const b of G.eb) drawEnemyShot(x, b, G.fl, false);
+  if (st !== 'dead') drawShip(x, G);
+  if (st === 'dead' && killer) {   // oscurece todo menos lo que te ha matado
+    x.fillStyle = '#04061ab8'; x.fillRect(0, 0, W, H);
+    const o = killer.obj, bat = killer.what === 'UN MURCIÉLAGO';
+    if (bat) drawEnemy(o); else drawEnemyShot(x, o, G.fl, false);
+    const r = bat ? 30 : 16;
+    x.strokeStyle = G.fl % 16 < 8 ? '#ff5a4e' : '#ffd23f'; x.lineWidth = 3;
+    x.beginPath(); x.arc(o.x, o.y, r + Math.sin(G.fl * .2) * 3, 0, Math.PI * 2); x.stroke(); x.lineWidth = 1;
+    const ty = clamp(o.y > H / 2 ? o.y - r - 18 : o.y + r + 26, 80, H - 90);
+    x.textAlign = 'center'; x.font = '11px ' + FONT; x.fillStyle = '#fff'; x.fillText('TE HA DADO', W / 2, ty);
+    x.fillStyle = '#ffd23f'; x.fillText(killer.what, W / 2, ty + 18);
+  }
+  drawParticles(x, G);
+  hud();
+}
+function hud() {
+  const E = enemy(), name = E.names[level().variant];
+  x.fillStyle = '#04061ab0'; x.fillRect(0, 0, W, 28);
+  x.font = '10px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f'; x.fillText('PUNTOS', 8, 12);
+  x.fillStyle = '#fff'; x.fillText(String(score).padStart(6, '0'), 8, 25);
+  x.textAlign = 'center'; x.fillStyle = '#ff5a4e'; x.fillText('RÉCORD', W / 2, 12);
+  x.fillStyle = '#fff'; x.fillText(String(Math.max(hi, score)).padStart(6, '0'), W / 2, 25);
+  for (let i = 0; i < Math.min(lives, 7); i++) x.drawImage(MINI_SHIP, W - 30 - i * 26, 6);
+  x.textAlign = 'left'; x.font = '8px ' + FONT; x.fillStyle = '#9aa3d6';
+  x.fillText(`NIVEL ${lvl + 1} · OLEADA ${wave}/${E.waves}${audio.muted ? ' · SIN SONIDO' : ''}`, 8, H - 8);
+  if (msgT > 0 && st === 'play') {
+    x.globalAlpha = Math.min(1, msgT / 30); x.textAlign = 'center';
+    if (wave === 1) { x.fillStyle = '#ffd23f'; x.font = '18px ' + FONT; x.fillText(`NIVEL ${lvl + 1}`, W / 2, H / 2 - 24); x.fillStyle = '#fff'; x.font = '9px ' + FONT; x.fillText(name.toUpperCase(), W / 2, H / 2 + 2); }
+    x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText(`OLEADA ${wave}`, W / 2, H / 2 + (wave === 1 ? 32 : 0));
+    x.globalAlpha = 1;
+  }
+  if (clearT > 0 && clearT < 90) {
+    x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT;
+    x.fillText(wave === E.waves ? (lvl < LEVELS.length - 1 ? '¡NIVEL SUPERADO!' : '¡VICTORIA!') : '¡OLEADA SUPERADA! +500', W / 2, H / 2);
+  }
+}
+
+function step() {
+  stepStars();
+  if (st === 'play') update();
+  else if (st === 'dead') { G.fl++; stepParticles(G); if (--deadT <= 0) afterDeath(); }
+}
+let last = performance.now(), acc = 0;
+function loop(now) {
+  acc += Math.min(100, now - last); last = now;
+  while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
+  draw(); placeKnob($('knob'), G.P.x);
+  requestAnimationFrame(loop);
+}
+// Ganchos para pruebas automáticas (no afectan al juego)
+window.__dg = { state: () => ({ st, lvl, wave, lives, score, en: G.en.length, eb: G.eb.length }), clearWave: () => { for (const e of G.en) e.dead = true; } };
+showMenu(); requestAnimationFrame(loop);

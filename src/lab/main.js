@@ -1,0 +1,197 @@
+// LABORATORIO: probar cada mecánica por separado con barras de ajuste.
+// Usa los mismos módulos que el juego; sus valores iniciales salen de los *_DEFAULTS de cada módulo.
+import { W, H, PY, FONT, clamp, rnd } from '../core/base.js';
+import { spr } from '../core/sprites.js';
+import { snd } from '../core/audio.js';
+import { input, setupInput, placeKnob } from '../core/input.js';
+import { makeWorld, movePlayer, explode, drawShip } from '../core/world.js';
+import { SHOT_DEFAULTS, PATTERNS, SHOT_LEVELS, liveVolleys, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
+import { ENEMY_SHOT_DEFAULTS, inertiaShot, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
+import { BAT_DEFAULTS, spawnBatWave, updateBat } from '../enemies/murcielago.js';
+
+const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
+
+// Enemigos de prueba de los escenarios
+const LAB_SPR = {
+  dart: spr(["...r...r...", "....rrr....", "..rryyyrr..", ".rrywwwyrr.", "rr.yyyyy.rr", "r...yyy...r", "r....y....r"]),
+  crab: spr(["..gg...gg..", ".g..ggg..g.", "...ggggg...", ".ggcgggcgg.", "ggggggggggg", "g.ggg.ggg.g", "g..g...g..g"]),
+  eye: spr(["...ppppp...", "..ppppppp..", ".ppwwwwwpp.", "ppwwkkkwwpp", "ppwwkkkwwpp", ".ppwwwwwpp.", "..ppppppp..", ".p.p.p.p.p."]),
+  bird: spr(["o.........o", "oo.......oo", ".oo..y..oo.", "..oooyooo..", "...oywyo...", "....oyo....", ".....o....."])
+};
+const SC = {
+  murcielagos: ['Murciélagos verdes', 'Cruzan arriba y luego hacen la Λ junto al borde. Se configuran en la tarjeta de arriba.'],
+  dianas: ['Dianas fijas', 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.'],
+  embestida: ['Embestida', 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.'],
+  rodeo: ['Rodeo por abajo', 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.'],
+  tiradores: ['Tiradores con inercia', 'Se mueven a tirones y paran. Si disparan en marcha, la bala sale rápida; si están parados, cae despacio y se acumulan muchas.']
+};
+
+/* barras de ajuste: valores iniciales desde los módulos */
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS };
+const cfg = {};
+const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
+for (const id of RANGES) {
+  const i = $(id), o = $('o_' + id);
+  if (id in DEFAULTS) i.value = DEFAULTS[id];
+  const u = () => { cfg[id] = +i.value; o.textContent = i.value; };
+  i.addEventListener('input', u); u();
+  // botones − y + junto al valor
+  const mk = (t, d) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'st'; b.textContent = t;
+    b.setAttribute('aria-label', (d < 0 ? 'Bajar ' : 'Subir ') + (i.parentElement.querySelector('span')?.textContent || ''));
+    b.addEventListener('click', ev => { ev.stopPropagation(); const s = +i.step || 1, v = clamp(+i.value + d * s, +i.min, +i.max); i.value = +v.toFixed(4); i.dispatchEvent(new Event('input')); });
+    return b;
+  };
+  o.before(mk('−', -1)); o.after(mk('+', 1));
+}
+// las barras están bloqueadas para que el scroll no las mueva: se desbloquea la fila que tocas
+document.addEventListener('click', e => {
+  const r = e.target.closest('.rng'); if (r && e.target.classList.contains('st')) return;
+  document.querySelectorAll('.rng.edit').forEach(el => { if (el !== r) el.classList.remove('edit'); });
+  if (r && e.target.tagName !== 'INPUT') r.classList.toggle('edit');
+});
+
+let G = makeWorld();
+let batType = 1, batMode = 'abajo', batExit = 'abajo', wave = 1, batT = 0, batGo = false;
+let pS = 1, pF = 0, lvl = 0, scen = 'dianas', shots = [], T = 0, hits = 0, spawnT = 0, deadFlash = 0;
+const batOpts = () => ({ variant: batType, mode: batMode, exit: batExit, open: $('bopen').checked, eyes: $('beye').checked });
+
+/* panel */
+const onIn = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(v)));
+const clickOn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
+$('lv').innerHTML = SHOT_LEVELS.map((l, i) => `<button data-l="${i}">${i + 1} · ${l[0]}</button>`).join('');
+$('sc').innerHTML = Object.entries(SC).map(([k, v]) => `<button data-s="${k}">${v[0]}</button>`).join('');
+for (const id of ['pS', 'pF']) $(id).insertAdjacentHTML('beforeend', PATTERNS.map((n, i) => `<button data-n="${i}">${n}</button>`).join(''));
+function paint() {
+  lvl = SHOT_LEVELS.findIndex(l => l[1] === pS && l[2] === pF);
+  onIn('#lv button', 'l', lvl); onIn('#pS button', 'n', pS); onIn('#pF button', 'n', pF);
+}
+function setLv(i) { i = clamp(i, 0, 7); pS = SHOT_LEVELS[i][1]; pF = SHOT_LEVELS[i][2]; paint(); }
+clickOn('pS', d => { pS = +d.n; paint(); });
+clickOn('pF', d => { pF = +d.n; paint(); });
+clickOn('lv', d => setLv(+d.l));
+function setSc(k) { scen = k; batGo = false; G.en = []; G.eb = []; spawnT = 0; onIn('#sc button', 's', k); $('desc').textContent = SC[k][1]; $('distBox').hidden = k !== 'dianas'; }
+clickOn('sc', d => setSc(d.s));
+function setType(t) { batType = t; onIn('#bt button', 't', t); }
+clickOn('bt', d => { setType(+d.t); if (scen !== 'murcielagos') setSc('murcielagos'); batWave(1); });
+function setWave(w) { wave = w; onIn('#bw button', 'w', w); }
+function batWave(w) { batGo = true; setWave(w); G.en = G.en.filter(e => e.k !== 'bat'); spawnBatWave(G, w, cfg); }
+clickOn('bw', d => { if (scen !== 'murcielagos') setSc('murcielagos'); batWave(+d.w); });
+function segUI() { onIn('#bm button', 'm', batMode); onIn('#bex button', 'e', batExit); }
+clickOn('bm', d => { batMode = d.m; segUI(); });
+clickOn('bex', d => { batExit = d.e; segUI(); });
+$('up').onclick = () => { setLv(lvl < 0 ? 0 : lvl + 1); snd(780, .15, 'triangle'); };
+$('die').onclick = () => die();
+$('copy').onclick = async () => {
+  const t = 'Ajustes del laboratorio: ' + JSON.stringify({ nivel: lvl < 0 ? 'personalizado' : lvl + 1, lentos: PATTERNS[pS], rapidos: PATTERNS[pF], tipo: batType, abrirse: $('bopen').checked, ojosPorTipo: $('beye').checked, bombas: $('bbomb').checked, siguienteTipo: $('btn').checked, oleada: wave, encadenar: $('brep').checked, patron: batMode, salida: batExit, soloLentas: $('bonly').checked, escenario: scen, autodisparo: $('auto').checked, ...cfg });
+  try { await navigator.clipboard.writeText(t); $('copy').textContent = '¡Copiado! Pégamelo en el chat'; } catch (e) { $('copy').textContent = t; }
+  setTimeout(() => $('copy').textContent = 'Copiar ajustes para Claude', 4000);
+};
+
+setupInput({
+  track: $('trk'), fireBtn: $('fb'), buttonSpace: false,
+  onKey: (k, first) => { if (!first) return; if (k >= '1' && k <= '8') setLv(+k - 1); if (k === 'u') $('up').click(); if (k === 'k') die(); }
+});
+
+function die() { explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); setLv(0); G.P.inv = 120; deadFlash = 40; }
+function hitMe(e) {
+  if (G.P.inv > 0) return; hits++; if (e) e.dead = true;
+  if ($('god').checked) { G.P.inv = 40; explode(G, G.P.x, PY, '#36d6ff', 10); snd(250, .2, 'triangle', .04); } else die();
+}
+
+/* enemigos de cada escenario */
+function rodeoPos(s) {
+  const L = 40, Rr = W - 40, top = -40, bot = H - 14, seg = [bot - top, Rr - L, bot - top]; let d = s % (seg[0] + seg[1] + seg[2] + 200);
+  if (d < seg[0]) return [L, top + d]; d -= seg[0]; if (d < seg[1]) return [L + d, bot]; d -= seg[1]; if (d < seg[2]) return [Rr, bot - d]; return [Rr, top - (d - seg[2])];
+}
+function spawn() {
+  const P = G.P, en = G.en;
+  if (scen === 'murcielagos' && !en.length && --batT <= 0) { batT = 70; if ($('brep').checked || !batGo) { if (batGo && wave === 3 && $('btn').checked) setType(batType % 3 + 1); batWave(batGo ? wave % 3 + 1 : 1); } }
+  if (scen === 'dianas') { const ty = H - 44 - cfg.dist; if (en.length < 8 && --spawnT <= 0) { spawnT = 40; const used = en.map(e => e.slot); for (let i = 0; i < 8; i++) if (!used.includes(i)) { en.push({ k: 'diana', t: 'crab', slot: i, x: 135 + i * 30, y: ty, vx: 0, vy: 0, hp: 1 }); break; } } for (const e of en) e.y = ty; }
+  if (scen === 'embestida' && --spawnT <= 0) { spawnT = 150; const cx = clamp(P.x + rnd(-60, 60), 70, W - 70); for (let i = 0; i < 5; i++) en.push({ k: 'emb', t: i % 2 ? 'bird' : 'dart', x: cx + (i - 2) * 30, y: -20 - Math.abs(i - 2) * 18, vx: 0, vy: 1, hp: 1 }); }
+  if (scen === 'rodeo' && --spawnT <= 0) { spawnT = 900; for (const m of [0, 1]) for (let i = 0; i < 9; i++) en.push({ k: 'rodeo', t: m ? 'eye' : 'crab', i, m, s: -i * 34, x: -99, y: -99, vx: 0, vy: 0, hp: 1 }); }
+  if (scen === 'tiradores' && en.length < 4 && --spawnT <= 0) { spawnT = 60; en.push({ k: 'tir', t: 'bird', x: rnd(60, W - 60), y: -20, vx: 0, vy: 0, tx: rnd(50, W - 50), ty: rnd(60, 300), pause: 0, cool: rnd(20, 60), hp: 2 }); }
+}
+
+function update() {
+  T++; G.fl++; spawn();
+  const P = G.P;
+  movePlayer(G);
+  if (((input.keys[' '] || input.keys.z) && $('auto').checked) || input.fire || input.tap) { if (firePlayer(G, cfg, pS, pF)) shots.push(T); }
+  input.tap = false;
+  stepPlayerShots(G, cfg);
+  stepEnemyShots(G, cfg);
+  const o = batOpts();
+  for (const e of G.en) {
+    const px0 = e.x, py0 = e.y;
+    if (e.k === 'bat') updateBat(G, e, cfg, o);
+    if (e.k === 'emb') { e.vy = Math.min(7, e.vy + .12); e.y += e.vy; e.x += clamp(P.x - e.x, -1, 1) * .6; if (e.y > H + 20) e.dead = true; }
+    if (e.k === 'rodeo') { e.s += 3.2; [e.x, e.y] = rodeoPos(Math.max(0, e.s)); if (e.m) e.x = W - e.x; if (e.s < 0) e.y = -60; if (e.s > 2600) e.dead = true; }
+    if (e.k === 'tir') {
+      if (e.pause > 0) { e.pause--; e.vx *= .8; e.vy *= .8; }
+      else { const ddx = e.tx - e.x, ddy = e.ty - e.y, d = Math.hypot(ddx, ddy); if (d < 6) { e.pause = rnd(50, 110); e.tx = rnd(50, W - 50); e.ty = rnd(50, 360); } else { e.vx += (ddx / d * 5 - e.vx) * .12; e.vy += (ddy / d * 5 - e.vy) * .12; } }
+      e.x += e.vx; e.y += e.vy; if (--e.cool <= 0) { e.cool = e.pause > 0 ? rnd(14, 26) : rnd(30, 60); inertiaShot(G, e, cfg); }
+    }
+    if (e.k !== 'tir' && e.k !== 'bat') { e.vx = e.x - px0; e.vy = e.y - py0; }
+    if (e.k !== 'diana' && Math.abs(e.x - P.x) < 18 && Math.abs(e.y - PY) < 16) hitMe(e);
+  }
+  for (const b of G.pb) for (const e of G.en) {
+    if (b.dead || e.dead || e.y < 0 || (e.k === 'bat' && !b.slow && $('bonly').checked)) continue;
+    if (Math.abs(b.x - e.x) < 17 && Math.abs(b.y - e.y) < 14) { b.dead = true; e.fl = 5; if (e.k !== 'diana' && --e.hp <= 0) { e.dead = true; explode(G, e.x, e.y, '#ff9a3c'); snd(160, .15, 'sawtooth', .03, -80); } }
+  }
+  for (const b of G.eb) if (shotHitsShip(b, P)) { b.dead = true; hitMe(); }
+  for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.l--; }
+  prunePlayerShots(G, W); pruneEnemyShots(G);
+  G.en = G.en.filter(e => !e.dead); G.parts = G.parts.filter(p => p.l > 0);
+  shots = shots.filter(t => T - t < 120);
+}
+
+function draw() {
+  const P = G.P, fl = G.fl;
+  x.fillStyle = '#04061a'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) { const sx = (i * 97) % W, sy = (i * 53 + fl * (1 + i % 3) * .4) % H; x.fillStyle = ['#4a5296', '#a7b0ff', '#fff'][i % 3]; x.fillRect(sx, sy, 1 + i % 3, 1 + i % 3); }
+  if (scen === 'dianas') { x.strokeStyle = '#ffffff22'; x.setLineDash([4, 6]); x.beginPath(); x.moveTo(0, PY - cfg.dist); x.lineTo(W, PY - cfg.dist); x.stroke(); x.setLineDash([]); }
+  if (scen === 'murcielagos' && $('tcirc').checked) {
+    x.setLineDash([4, 6]); x.font = '8px ' + FONT; x.textAlign = 'center';
+    for (const [m, a, l] of [[1, '55', '50%'], [2, '30', '25%']]) for (const sg of [-1, 1]) {
+      const lx = P.x + sg * m * cfg.trng; if (lx < 0 || lx > W) continue;
+      x.strokeStyle = '#ff5a4e' + a; x.beginPath(); x.moveTo(lx, 28); x.lineTo(lx, H); x.stroke();
+      x.fillStyle = '#ff5a4e' + (a === '55' ? 'cc' : '88'); x.fillText(l, lx, PY + 28);
+    }
+    x.setLineDash([]);
+  }
+  if (scen === 'murcielagos' && batType > 1) { x.strokeStyle = '#ffd23f33'; x.setLineDash([3, 7]); x.beginPath(); x.moveTo(0, cfg.bline); x.lineTo(W, cfg.bline); x.stroke(); x.setLineDash([]); }
+  if (scen === 'rodeo') { x.fillStyle = '#ff5a4e14'; x.fillRect(0, H - 28, W, 28); }
+  for (const e of G.en) {
+    const s = e.spr || LAB_SPR[e.t]; if (!s || e.y < -30) continue;
+    x.save(); x.translate(e.x, e.y); if (e.t === 'bird') x.scale((fl >> 3) % 2 ? 1 : .8, 1);
+    x.drawImage(s, -s.width / 2, -s.height / 2);
+    if (e.fl > 0) { e.fl--; x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); }
+    x.restore();
+  }
+  drawPlayerShots(x, G);
+  for (const b of G.eb) drawEnemyShot(x, b, fl, $('bbomb').checked);
+  drawShip(x, G);
+  for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 18); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } x.globalAlpha = 1;
+  if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
+  x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
+  x.fillText(lvl < 0 ? `LENTOS: ${PATTERNS[pS].toUpperCase()} · RÁPIDOS: ${PATTERNS[pF].toUpperCase()}` : `NIVEL ${lvl + 1}: ${SHOT_LEVELS[lvl][0].toUpperCase()}`, 8, 16);
+  x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
+  if (scen === 'murcielagos') { x.textAlign = 'left'; x.fillStyle = '#5df28a'; x.fillText(`OLEADA ${wave}`, 8, H - 10); }
+}
+
+let last = performance.now(), acc = 0, uiT = 0;
+function loop(now) {
+  const dt = Math.min(100, now - last); last = now; acc += dt * cfg.gs;
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  draw();
+  if ((uiT += dt) > 200) {
+    uiT = 0; $('sRate').textContent = (shots.length / 2).toFixed(1);
+    $('sSlow').textContent = `${liveVolleys(G, true)}/${pS ? cfg.cap : 0}`;
+    $('sFast').textContent = `${liveVolleys(G, false)}/${pF ? cfg.cap : 0}`;
+  }
+  placeKnob($('knob'), G.P.x);
+  requestAnimationFrame(loop);
+}
+window.__lab = { state: () => ({ scen, wave, batType, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }) };
+segUI(); setType(1); setLv(0); setSc('murcielagos'); requestAnimationFrame(loop);

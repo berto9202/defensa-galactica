@@ -1,0 +1,8 @@
+{
+  "name": "defensa-galactica",
+  "private": true,
+  "description": "Matamarcianos en el navegador inspirado en Galacta (1992)",
+  "scripts": {
+    "build": "node tools/build.mjs"
+  }
+}
