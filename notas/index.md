@@ -8,4 +8,5 @@ Memoria del proyecto. Una línea por artículo; si creas uno, añádelo aquí.
 | `progreso.md` | Dónde lo dejamos, siguiente paso, tareas abiertas. Se lee al empezar. |
 | `decisiones.md` | Decisiones de diseño que no hay que volver a discutir, con su porqué. |
 | `tasks/` | Una nota por tarea. `_plantilla.md` para tareas, `_plantilla-enemigo.md` para enemigos y niveles. |
+| `img/` | Imágenes de las notas (mapas de colisión medidos, etc.). |
 | `../README.md` | Estructura del código, controles y cómo publicar. |

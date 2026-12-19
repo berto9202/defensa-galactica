@@ -1,6 +1,6 @@
 # Tarea: Colisiones de la nave
 
-**Estado:** hecha (pendiente de que Berto la pruebe y la una a `main`)
+**Estado:** hecha (unida a `main` el 2026-12-19)
 **Carril:** spec (cambia cómo se juega)
 **Rama:** colisiones-nave
 **Fecha:** 2026-12-19
@@ -91,4 +91,4 @@ Laboratorio (docs/laboratorio.html)
   Lo valora Berto jugando.
 
 ## Siguiente paso
-Berto lo prueba (laboratorio → General → "Mostrar zonas de colisión") y decide si se une a `main`.
+Ninguno: unida a `main`. Berto la valorará jugando.
