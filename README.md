@@ -38,7 +38,10 @@ src/
   lab/main.js      el laboratorio
 pages/             HTML y CSS de cada página (sin el código)
 tools/build.mjs    junta todo en docs/
+tools/probar.mjs   pruebas automáticas en un navegador sin ventana
 docs/              páginas generadas (no editar a mano)
+notas/             memoria del proyecto: progreso, decisiones y una nota por tarea
+.claude/skills/    cómo trabaja Claude aquí (tareas, enemigos nuevos, verificar, cierre)
 ```
 
 ## Construir
@@ -50,6 +53,12 @@ node tools/build.mjs
 ```
 
 El comando genera `docs/index.html` y `docs/laboratorio.html`. Hay que ejecutarlo después de cada cambio en `src/` o `pages/`.
+
+Para probarlo todo (build incluido) hace falta además [Playwright](https://playwright.dev), instalado fuera del repo en `~/.local/share/dg-pruebas`:
+
+```
+node tools/probar.mjs            # añade --capturas para guardar imágenes en .capturas/
+```
 
 ## Publicarlo en una dirección web (GitHub Pages)
 

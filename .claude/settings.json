@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node tools/build.mjs)",
+      "Bash(node tools/probar.mjs)",
+      "Bash(node tools/probar.mjs --capturas)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(rm:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  }
+}

@@ -156,13 +156,22 @@ function step() {
   if (st === 'play') update();
   else if (st === 'dead') { G.fl++; stepParticles(G); if (--deadT <= 0) afterDeath(); }
 }
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0, manual = false;
 function loop(now) {
   acc += Math.min(100, now - last); last = now;
+  if (manual) acc = 0;   // en modo manual solo avanza con __dg.step()
   while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
   draw(); placeKnob($('knob'), G.P.x);
   requestAnimationFrame(loop);
 }
-// Ganchos para pruebas automáticas (no afectan al juego)
-window.__dg = { state: () => ({ st, lvl, wave, lives, score, en: G.en.length, eb: G.eb.length }), clearWave: () => { for (const e of G.en) e.dead = true; } };
+// Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al juego.
+window.__dg = {
+  state: () => ({ st, lvl, wave, lives, score, en: G.en.length, eb: G.eb.length }),
+  clearWave: () => { for (const e of G.en) e.dead = true; },
+  manual: on => { manual = on; },                        // detiene el reloj: solo avanza con step()
+  step: (n = 1) => { for (let i = 0; i < n; i++) step(); draw(); },
+  start: () => start(),
+  goto: (l, w = 1) => { lvl = l; startWave(w); st = 'play'; ov.hidden = true; },
+  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES
+};
 showMenu(); requestAnimationFrame(loop);

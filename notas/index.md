@@ -1,0 +1,11 @@
+# Índice de notas
+
+Memoria del proyecto. Una línea por artículo; si creas uno, añádelo aquí.
+(Está en `notas/` y no en `docs/` porque `docs/` es lo que publica GitHub Pages.)
+
+| Fichero | Para qué |
+|---|---|
+| `progreso.md` | Dónde lo dejamos, siguiente paso, tareas abiertas. Se lee al empezar. |
+| `decisiones.md` | Decisiones de diseño que no hay que volver a discutir, con su porqué. |
+| `tasks/` | Una nota por tarea. `_plantilla.md` para tareas, `_plantilla-enemigo.md` para enemigos y niveles. |
+| `../README.md` | Estructura del código, controles y cómo publicar. |

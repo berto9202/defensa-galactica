@@ -1,26 +1,49 @@
-# Notas para trabajar en este proyecto
+# CLAUDE.md
 
-Juego de naves en el navegador inspirado en *Galacta: The Battle for Saturn*. El dueño del proyecto (Berto) lo diseña probando mecánicas en el laboratorio; su padre lo juega en Windows con doble clic. Todo en español: textos del juego, comentarios y mensajes de commit.
+<!-- Se carga en cada turno. Mantenlo corto: apunta, no contiene. Máximo ~60 líneas. -->
 
-## Flujo de trabajo
-1. Las mecánicas nuevas se prueban primero en el **laboratorio** (`src/lab/main.js` + `pages/laboratorio.html`), con barras de ajuste y el botón "Copiar ajustes para Claude".
-2. Cuando Berto pega unos ajustes que le gustan, esos valores pasan a los `*_DEFAULTS` del módulo correspondiente. Es la única fuente de verdad: el laboratorio lee de ahí sus valores iniciales.
-3. Después de cada cambio: `node tools/build.mjs` y probar `docs/index.html` y `docs/laboratorio.html` en un navegador headless (Playwright). Ambas páginas exponen ganchos de prueba: `window.__dg` en el juego y `window.__lab` en el laboratorio.
-4. Hay que hacer commit también de `docs/`, porque es lo que se publica en GitHub Pages y lo que se le pasa a su padre.
+## Proyecto
+**Qué es:** matamarcianos en el navegador. Berto lo diseña probando mecánicas en el laboratorio;
+su padre lo juega en Windows con doble clic. Todo en español: textos, comentarios y commits.
+**Stack:** JavaScript sin dependencias. `tools/build.mjs` junta `src/` + `pages/` en `docs/` (GitHub Pages).
+**Comandos:** build `node tools/build.mjs` · pruebas `node tools/probar.mjs [--capturas]`
+
+## Al empezar una sesión
+1. Lee `notas/progreso.md` (dónde lo dejamos y siguiente paso).
+2. Consulta `notas/index.md` y lee solo lo del área que vas a tocar. `notas/decisiones.md` antes de diseñar.
+
+## Antes de actuar, elige un carril y dilo en una línea
+- **Responder**: pide información (explicar, comparar, revisar). No escribas nada.
+- **Tarea**: cambio pequeño. Skill `nueva-tarea`: nota en `notas/tasks/<slug>.md`.
+- **Spec**: enemigo, nivel o fase nuevos, mecánica nueva o más de 3 ficheros. Skill `nuevo-enemigo`
+  (o `nueva-tarea` en carril spec). Escribe la ficha y **espera la aprobación de Berto** antes de programar.
+Si dudas entre carriles, pregunta una vez y quédate en Responder.
+
+## Flujo de una mecánica
+Spec aprobada → escenario con barras en el laboratorio → Berto ajusta y pega "Ajustes del laboratorio"
+→ esos valores pasan a los `*_DEFAULTS` del módulo (única fuente de verdad) → entra en `src/levels.js`.
+
+## Reglas
+- **Hecho = comprobado.** Cada cambio termina con `node tools/probar.mjs` en verde (skill `verificar`).
+  Sin la salida pegada en la nota, la tarea sigue abierta. Nunca entregues con el build roto.
+- Lo que no se puede probar con el bot (si "se siente bien") lo decide Berto en el laboratorio: dilo así.
+- Haz solo lo que pide la nota. Lo que descubras de más va a "Fuera de alcance".
+- Una decisión que afecte al futuro va al final de `notas/decisiones.md` (fecha, decisión, porqué).
+- Git: una rama por tarea (`enemigo-<nombre>`, `nivel-<n>`…). Commit también de `docs/`.
+  Pide permiso antes de `git push`, de unir a `main` y de borrar ficheros.
 
 ## Reglas del código (las comprueba tools/build.mjs)
 - Módulos ES con imports de **una sola línea** y llaves: `import { a, b } from './x.js';`
 - Exports con `export const/let/function/class`; nunca `export default` ni `export { }`.
-- El build concatena todos los módulos en un mismo ámbito, así que los nombres de primer nivel no se pueden repetir entre módulos de una página. Usa prefijos (`BAT_…`, `SHOT_…`).
+- El build concatena todo en un ámbito: los nombres de primer nivel no se repiten entre módulos.
+  Usa prefijos (`BAT_…`, `SHOT_…`).
 - No edites `docs/` a mano: se regenera.
-- Sin dependencias externas ni npm: los HTML deben seguir abriéndose con doble clic y sin internet. La fuente de Google es opcional; hay fuentes de respaldo.
+- Sin dependencias ni npm en el juego: los HTML se abren con doble clic y sin internet.
+  (Playwright solo lo usa `tools/probar.mjs` y vive fuera del repo.)
+- Cada enemigo nuevo va en `src/enemies/<nombre>.js`, registrado en `src/enemies/index.js`.
+- Ganchos de prueba: `window.__dg` (juego) y `window.__lab` (laboratorio). Si añades algo que el
+  bot deba vigilar, amplíalos y añade la comprobación en `tools/probar.mjs`.
+- Enemigos, niveles y arte originales: el juego toma el género, no copia personajes ni niveles de otros.
 
-## Decisiones de diseño ya tomadas
-- La nave solo se mueve en horizontal. El disparo del juego es fijo por ahora: 1 bala lenta central, con un máximo de 2 en pantalla.
-- La bala lenta acelera y hereda parte del movimiento lateral, así que se curva. La cadencia la marca el cupo de balas en pantalla.
-- Todas las balas enemigas caen con la misma gravedad. Las bombas salen en horizontal con alcance corto y su probabilidad es `máx × 0,5^(distancia horizontal ÷ D)`. Las balas dirigidas son tiros parabólicos que nunca salen hacia arriba.
-- Al morir, la escena se congela unos 3 segundos señalando lo que te mató y se repite la **oleada** en curso. Los puntos vuelven a los que había al empezar esa oleada.
-- Pantalla lógica de 480×640; los mandos táctiles (barra + FUEGO) van debajo.
-
-## Planes
-Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final. Los enemigos no tienen por qué ser coherentes entre sí (en el original había de todo), pero cada uno debe tener un comportamiento propio reconocible.
+## Al cerrar
+Cuando Berto diga "cerramos" (o al terminar una tarea), usa la skill `cierre-sesion`.

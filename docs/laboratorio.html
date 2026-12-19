@@ -735,9 +735,10 @@ function draw() {
   if (scen === 'murcielagos') { x.textAlign = 'left'; x.fillStyle = '#5df28a'; x.fillText(`OLEADA ${wave}`, 8, H - 10); }
 }
 
-let last = performance.now(), acc = 0, uiT = 0;
+let last = performance.now(), acc = 0, uiT = 0, manual = false;
 function loop(now) {
   const dt = Math.min(100, now - last); last = now; acc += dt * cfg.gs;
+  if (manual) acc = 0;   // en modo manual solo avanza con __lab.step()
   while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
   draw();
   if ((uiT += dt) > 200) {
@@ -748,7 +749,14 @@ function loop(now) {
   placeKnob($('knob'), G.P.x);
   requestAnimationFrame(loop);
 }
-window.__lab = { state: () => ({ scen, wave, batType, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }) };
+// Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
+window.__lab = {
+  state: () => ({ scen, wave, batType, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }),
+  defaults: DEFAULTS, scenarios: Object.keys(SC),
+  manual: on => { manual = on; },
+  step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
+  world: () => G
+};
 segUI(); setType(1); setLv(0); setSc('murcielagos'); requestAnimationFrame(loop);
 
 })();
