@@ -12,7 +12,7 @@
 - Elegir el próximo enemigo y escribir su ficha con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- [ ] `tasks/arnes.md` — falta que Berto lo revise y lo una a `main`.
+- Ninguna. (`tasks/arnes.md` hecha y unida a `main`.)
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

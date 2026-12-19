@@ -1,6 +1,6 @@
 # Tarea: Arnés de trabajo
 
-**Estado:** hecha (falta revisión de Berto y unir a `main`)
+**Estado:** hecha (unida a `main` el 2026-12-19)
 **Carril:** tarea
 **Rama:** arnes
 **Fecha:** 2026-12-19
@@ -63,4 +63,4 @@ Laboratorio (docs/laboratorio.html)
 - `__dg.goto()` no reinicia la puntuación: solo sirve para pruebas.
 
 ## Siguiente paso
-Berto revisa la rama `arnes` y decide si se une a `main`.
+Ninguno: unida a `main`.
