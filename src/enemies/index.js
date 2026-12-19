@@ -10,7 +10,7 @@ export const ENEMIES = {
     waves: 3,
     spawnWave: spawnBatWave,
     update: updateBat,
-    hitW: 18, hitH: 12,     // caja de impacto de las balas del jugador
-    touchW: 20, touchH: 16  // caja de choque con la nave
+    hitW: 18, hitH: 12      // caja de impacto de las balas del jugador
+    // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
   }
 };

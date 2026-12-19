@@ -7,6 +7,7 @@ import { input, setupInput, placeKnob } from '../core/input.js';
 import { makeWorld, movePlayer, explode, drawShip } from '../core/world.js';
 import { SHOT_DEFAULTS, PATTERNS, SHOT_LEVELS, liveVolleys, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
 import { ENEMY_SHOT_DEFAULTS, inertiaShot, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
+import { spriteHitsShip, drawCollisionZones } from '../core/collision.js';
 import { BAT_DEFAULTS, spawnBatWave, updateBat } from '../enemies/murcielago.js';
 
 const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
@@ -133,7 +134,8 @@ function update() {
       e.x += e.vx; e.y += e.vy; if (--e.cool <= 0) { e.cool = e.pause > 0 ? rnd(14, 26) : rnd(30, 60); inertiaShot(G, e, cfg); }
     }
     if (e.k !== 'tir' && e.k !== 'bat') { e.vx = e.x - px0; e.vy = e.y - py0; }
-    if (e.k !== 'diana' && Math.abs(e.x - P.x) < 18 && Math.abs(e.y - PY) < 16) hitMe(e);
+    const es = e.spr || LAB_SPR[e.t];
+    if (e.k !== 'diana' && es && spriteHitsShip(P, es, e.x, e.y)) hitMe(e);
   }
   for (const b of G.pb) for (const e of G.en) {
     if (b.dead || e.dead || e.y < 0 || (e.k === 'bat' && !b.slow && $('bonly').checked)) continue;
@@ -172,6 +174,7 @@ function draw() {
   drawPlayerShots(x, G);
   for (const b of G.eb) drawEnemyShot(x, b, fl, $('bbomb').checked);
   drawShip(x, G);
+  if ($('hbox').checked) drawCollisionZones(x, G, e => e.spr || LAB_SPR[e.t]);
   for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 18); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } x.globalAlpha = 1;
   if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
@@ -196,7 +199,7 @@ function loop(now) {
 }
 // Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
 window.__lab = {
-  state: () => ({ scen, wave, batType, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }),
+  state: () => ({ scen, wave, batType, hits, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }),
   defaults: DEFAULTS, scenarios: Object.keys(SC),
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },

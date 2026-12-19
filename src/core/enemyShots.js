@@ -4,6 +4,7 @@
 //  · con inercia: hereda el movimiento del enemigo (solo en el laboratorio)
 import { W, H, PY, TAU, clamp } from './base.js';
 import { snd } from './audio.js';
+import { pointHitsShip } from './collision.js';
 
 export const ENEMY_SHOT_DEFAULTS = { eg: .05, eh: 1, ev: .5 };
 
@@ -55,5 +56,5 @@ export function drawEnemyShot(x, b, fl, bombLook) {
   }
 }
 
-// Caja de choque con la nave
-export const shotHitsShip = (b, P) => Math.abs(b.x - P.x) < (b.bomb ? 8 : 7) && Math.abs(b.y - PY) < 10;
+// Choque con la nave: mata si el centro de la bala cae sobre un píxel de la nave (ver collision.js)
+export const shotHitsShip = (b, P) => pointHitsShip(P, b.x, b.y);

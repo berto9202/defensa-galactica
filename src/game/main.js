@@ -1,12 +1,13 @@
 // JUEGO: niveles de LEVELS, cada uno con las oleadas de su enemigo.
 // Al morir se congela la escena señalando lo que te mató y se repite la oleada en la que estabas.
 import { W, H, PY, FONT, clamp } from '../core/base.js';
-import { MINI_SHIP } from '../core/sprites.js';
+import { MINI_SHIP, SHIP } from '../core/sprites.js';
 import { audio, audioCtx, snd, boom } from '../core/audio.js';
 import { input, setupInput, placeKnob, firePressed } from '../core/input.js';
 import { makeWorld, movePlayer, explode, stepParticles, drawParticles, stepStars, drawBackground, drawShip } from '../core/world.js';
 import { SHOT_DEFAULTS, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
 import { ENEMY_SHOT_DEFAULTS, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
+import { spriteHitsShip } from '../core/collision.js';
 import { ENEMIES } from '../enemies/index.js';
 import { LEVELS } from '../levels.js';
 
@@ -88,7 +89,7 @@ function update() {
   stepEnemyShots(G, c);
   for (const e of G.en) {
     E.update(G, e, c, o);
-    if (P.inv <= 0 && Math.abs(e.x - P.x) < E.touchW && Math.abs(e.y - PY) < E.touchH) { die('UN MURCIÉLAGO', e); return; }
+    if (P.inv <= 0 && e.spr && spriteHitsShip(P, e.spr, e.x, e.y)) { die('UN MURCIÉLAGO', e); return; }
   }
   for (const b of G.pb) for (const e of G.en) {
     if (b.dead || e.dead || e.y < 0) continue;
@@ -172,6 +173,6 @@ window.__dg = {
   step: (n = 1) => { for (let i = 0; i < n; i++) step(); draw(); },
   start: () => start(),
   goto: (l, w = 1) => { lvl = l; startWave(w); st = 'play'; ov.hidden = true; },
-  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES
+  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES, ship: SHIP
 };
 showMenu(); requestAnimationFrame(loop);

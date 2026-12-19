@@ -20,3 +20,10 @@
 - **Porqué:** que cada entrega llegue comprobada y que Berto apruebe el diseño y ajuste el tacto en el laboratorio.
 - **Alternativas descartadas:** `docs/` para las notas (se publicaría en GitHub Pages); Playwright como dependencia
   del repo (el juego debe seguir sin npm); entregar directo a `main` (el padre podría recibir cosas a medio ajustar).
+
+## 2026-12-19 — Colisiones con la nave según el dibujo
+- **Decisión:** las balas y bombas enemigas matan si su centro cae sobre un píxel de la nave; los enemigos, si algún
+  píxel de su dibujo toca uno de la nave. Lo hace `src/core/collision.js`, igual en el juego y en el laboratorio.
+  Los enemigos nuevos no necesitan caja de choque: basta con su dibujo (`e.spr`).
+- **Porqué:** con la caja central de antes las alas no colisionaban (solo contaban 13 de los 33 px de ancho).
+- **Alternativas descartadas:** colisión exacta con cualquier píxel de la bala (los roces matarían); caja ancha (mataría en los huecos).

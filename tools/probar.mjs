@@ -6,6 +6,7 @@
 //  · que el juego y el laboratorio cargan sin errores en la consola
 //  · las reglas de diseño (CLAUDE.md) mientras un bot invulnerable juega todas las oleadas
 //  · que morir repite la oleada y devuelve los puntos que había al empezarla
+//  · que las colisiones con la nave siguen la forma de los dibujos (mapa píxel a píxel)
 //  · que el laboratorio arranca con los mismos valores que los *_DEFAULTS
 //  · que cada escenario del laboratorio funciona
 //
@@ -83,6 +84,44 @@ console.log('\nJuego (docs/index.html)');
   check(muerte.despues.lives === muerte.antes.lives - 1, 'se pierde una vida');
   check(muerte.conPuntos > muerte.antes.score && muerte.despues.score === muerte.antes.score, `los puntos vuelven a los del principio de la oleada (${muerte.conPuntos} → ${muerte.despues.score})`);
 
+  // Colisiones con la nave: se pone una bala o un murciélago en cada desplazamiento y se mira si mata.
+  // Lo esperado se calcula aquí, leyendo los píxeles de los dibujos, sin usar src/core/collision.js.
+  const col = await page.evaluate(() => {
+    const d = window.__dg; d.manual(true); d.start();
+    const alpha = c => { const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return (i, j) => i >= 0 && j >= 0 && i < c.width && j < c.height && a[(j * c.width + i) * 4 + 3] > 0; };
+    d.goto(0, 1); d.step(1); const batSpr = d.world().en[0].spr;
+    const ship = d.ship, sOn = alpha(ship), bOn = alpha(batSpr), E = d.enemies.murcielago, upd = E.update;
+    const PX = 240, PYc = d.world().P && 596, sL = PX - ship.width / 2, sT = PYc - ship.height / 2;
+    const mata = (dx, dy, kind) => {
+      d.goto(0, 1); const G = d.world(); G.en = []; G.eb = []; G.P.inv = 0; G.P.x = PX;
+      if (kind === 'bat') G.en.push({ k: 'bat', x: PX + dx, y: PYc + dy, spr: batSpr, vx: 0, vy: 0, hp: 1 });
+      else G.eb.push({ x: PX + dx, y: PYc + dy, vx: 0, vy: 0, ...(kind === 'bomb' ? { bomb: 1 } : { a: 1 }) });
+      E.update = () => { }; d.step(1); E.update = upd;
+      return d.state().st === 'dead';
+    };
+    const r = { errores: { aimed: [], bomb: [], bat: [] }, alaMata: false, huecoMata: true, pixeles: 0, celdasBala: 0 };
+    for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) for (const kind of ['aimed', 'bomb']) {
+      const esp = sOn(Math.floor(PX + dx - sL), Math.floor(PYc + dy - sT)), m = mata(dx, dy, kind);
+      if (m) r.celdasBala += kind === 'aimed';
+      if (m !== esp && r.errores[kind].length < 5) r.errores[kind].push(`(${dx},${dy}) ${m ? 'mata' : 'no mata'}`);
+    }
+    for (let j = 0; j < ship.height; j++) for (let i = 0; i < ship.width; i++) r.pixeles += sOn(i, j);
+    r.alaMata = mata(-15, 1, 'aimed') && mata(15, 1, 'aimed');      // punta de las alas
+    r.huecoMata = mata(-12, 1, 'aimed') || mata(12, 1, 'aimed');    // hueco entre ala y cuerpo
+    const bw = batSpr.width, bh = batSpr.height;
+    for (let dy = -30; dy <= 30; dy++) for (let dx = -40; dx <= 40; dx++) {
+      const bl = Math.round(PX + dx - bw / 2), bt = Math.round(PYc + dy - bh / 2), al = Math.round(sL), at = Math.round(sT);
+      let esp = false;
+      for (let j = 0; j < bh && !esp; j++) for (let i = 0; i < bw && !esp; i++) if (bOn(i, j) && sOn(bl + i - al, bt + j - at)) esp = true;
+      const m = mata(dx, dy, 'bat');
+      if (m !== esp && r.errores.bat.length < 5) r.errores.bat.push(`(${dx},${dy}) ${m ? 'mata' : 'no mata'}`);
+    }
+    return r;
+  });
+  check(!col.errores.aimed.length && !col.errores.bomb.length, `balas y bombas matan justo sobre los ${col.pixeles} píxeles de la nave (medido: ${col.celdasBala})` + (col.errores.aimed.length + col.errores.bomb.length ? ': ' + [...col.errores.aimed, ...col.errores.bomb].join(', ') : ''));
+  check(col.alaMata && !col.huecoMata, 'una bala en la punta de un ala mata; en el hueco entre ala y cuerpo, no');
+  check(!col.errores.bat.length, 'un murciélago mata solo si algún píxel suyo toca uno de la nave' + (col.errores.bat.length ? ': ' + col.errores.bat.join(', ') : ''));
+
   // Bot invulnerable que juega cada oleada de cada nivel y vigila las reglas de diseño
   const niveles = await page.evaluate(() => window.__dg.levels.map(l => ({ ...l, waves: window.__dg.enemies[l.enemy].waves })));
   for (let l = 0; l < niveles.length; l++) for (let w = 1; w <= niveles[l].waves; w++) {
@@ -141,6 +180,18 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   if (sinBarra.length) info('valores de los módulos sin barra en el laboratorio: ' + sinBarra.join(', '));
 
   await page.evaluate(() => window.__lab.manual(true));
+  // el laboratorio usa la misma colisión que el juego: una bala en la punta de un ala cuenta como golpe
+  const golpeAla = await page.evaluate(() => {
+    const L = window.__lab, G = L.world(), h0 = L.state().hits; G.en = []; G.eb = []; G.P.inv = 0;
+    G.eb.push({ x: G.P.x - 15, y: 597, vx: 0, vy: 0, a: 1 }); L.step(1);
+    const h1 = L.state().hits; G.P.inv = 0; G.eb = [{ x: G.P.x - 12, y: 597, vx: 0, vy: 0, a: 1 }]; L.step(1);
+    return { ala: h1 - h0, hueco: L.state().hits - h1 };
+  });
+  check(golpeAla.ala === 1 && golpeAla.hueco === 0, 'en el laboratorio, la punta del ala recibe golpes y el hueco no (misma colisión que el juego)');
+  await page.check('#hbox');
+  await page.evaluate(() => window.__lab.step(240));
+  await capturar(page, 'lab-zonas-colision');
+  await page.uncheck('#hbox');
   for (const sc of await page.evaluate(() => window.__lab.scenarios)) {
     await page.click(`#sc button[data-s=${sc}]`);
     const r = await page.evaluate(() => {
