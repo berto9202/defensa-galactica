@@ -4,6 +4,8 @@ import { audioCtx } from './audio.js';
 
 // keys: teclas pulsadas (en minúsculas) · trkX: destino marcado en la barra
 // fire: botón FUEGO mantenido · tap: se pulsó disparar en este fotograma
+// Medio ancho del mando de la barra (76 px en pages/*.html)
+export const TRK_KNOB_HALF = 38;
 export const input = { keys: {}, trkX: null, fire: false, tap: false };
 
 // buttonSpace: si es true, Espacio pulsa el botón que tenga el foco (menús del juego)
@@ -25,8 +27,9 @@ export function setupInput({ track, fireBtn, onKey, onBlur, buttonSpace = true }
     if (onBlur) onBlur();
   });
 
-  // Barra: la nave va hacia donde está el dedo, a la misma velocidad que con teclado
-  const tset = e => { const r = track.getBoundingClientRect(); input.trkX = 18 + clamp((e.clientX - r.left) / r.width, 0, 1) * (W - 36); };
+  // Barra: la nave va hacia donde está el dedo, a la misma velocidad que con teclado.
+  // El dedo manda el CENTRO del mando: los últimos TRK_KNOB_HALF px de cada lado cuentan como "a tope".
+  const tset = e => { const r = track.getBoundingClientRect(); input.trkX = 18 + clamp((e.clientX - r.left - TRK_KNOB_HALF) / (r.width - 2 * TRK_KNOB_HALF), 0, 1) * (W - 36); };
   track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); tset(e); });
   track.addEventListener('pointermove', e => { if (track.hasPointerCapture(e.pointerId)) tset(e); });
   track.addEventListener('pointerup', () => input.trkX = null);
@@ -44,7 +47,7 @@ export function setupInput({ track, fireBtn, onKey, onBlur, buttonSpace = true }
 // Coloca el mando de la barra según la posición de la nave
 export function placeKnob(knob, px) {
   const f = (px - 18) / (W - 36);
-  knob.style.left = `calc(${f * 100}% + ${38 - f * 76}px)`;
+  knob.style.left = `calc(${f * 100}% + ${TRK_KNOB_HALF - f * 2 * TRK_KNOB_HALF}px)`;
 }
 
 export const firePressed = () => input.keys[' '] || input.keys.z || input.fire;

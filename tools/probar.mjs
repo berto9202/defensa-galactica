@@ -68,6 +68,14 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   await page.click('button[data-a=start]');
   check(await page.evaluate(() => window.__dg.state().st) === 'play', 'el botón Jugar empieza la partida');
 
+  // Barra táctil: el dedo marca el centro del mando y cerca de los bordes la nave va a tope
+  {
+    const r = await page.locator('#trk').boundingBox(), y = r.y + r.height / 2, W = 480;
+    const destino = async px => { await page.mouse.move(px, y); await page.mouse.down(); const t = await page.evaluate(() => window.__dg.input.trkX); await page.mouse.up(); return t; };
+    const izq = await destino(r.x + 20), der = await destino(r.x + r.width - 20), centro = await destino(r.x + r.width / 2);
+    check(izq === 18 && der === W - 18 && Math.abs(centro - W / 2) < 1, `barra: a 20 px del borde la nave va a tope a cada lado y en el centro va al centro (${izq.toFixed(0)} · ${centro.toFixed(0)} · ${der.toFixed(0)})`);
+  }
+
   // Morir repite la oleada y devuelve los puntos del principio de la oleada
   const muerte = await page.evaluate(() => {
     const d = window.__dg; d.manual(true); d.start();
