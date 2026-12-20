@@ -146,10 +146,13 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     const ult = d.levels.length - 1, olas = d.enemies[d.levels[ult].enemy].waves;
     r.caeFinNivel = limpia(0, d.enemies[d.levels[0].enemy].waves);
     r.noCaeFinJuego = !limpia(ult, olas);
-    // cogerla: suma, abre el menú y para el juego
+    // cogerla: suma una y el juego sigue (el menú NO se abre solo)
     d.goto(0, 1); G().eb = []; G().P.inv = 9999;   // sin vaciar G.en: vaciarlo cuenta como oleada limpia y soltaría otra ficha
     F().drop = { x: G().P.x, y: 540 }; let k = 0; while (F().drop && k++ < 100) d.step(1);
-    r.coge = F().n === 1 && d.state().st === 'fichas' && !ov.hidden && ov.querySelector('.fmejs') !== null;
+    r.coge = F().n === 1 && d.state().st === 'play' && ov.hidden;
+    const fl0 = G().fl; d.step(5); r.sigue = G().fl === fl0 + 5;
+    // el menú se abre a mano y para el juego
+    d.fichas.abrir(); r.menu = d.state().st === 'fichas' && !ov.hidden && ov.querySelector('.fmejs') !== null;
     const fl = G().fl; d.step(20); r.pausa = G().fl === fl;
     // comprar con el menú: Rápido 1 y pasar a 1 rápida
     ov.querySelector('button[data-fa=buy][data-t=R][data-n="1"]').click();
@@ -170,7 +173,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     return r;
   });
   const fjMal = Object.entries(fj).filter(([, v]) => !v).map(([k]) => k);
-  check(!fjMal.length, 'fichas en el juego: cae tras cada nivel y no al final, cogerla abre el menú en pausa, comprar cambia el disparo, botón FICHAS y pausa, morir pierde lo no anclado' + (fjMal.length ? ': fallan ' + fjMal.join(', ') : ''));
+  check(!fjMal.length, 'fichas en el juego: cae tras cada nivel y no al final, cogerla suma sin parar el juego, el menú para el juego, comprar cambia el disparo, botón FICHAS y pausa, morir pierde lo no anclado' + (fjMal.length ? ': fallan ' + fjMal.join(', ') : ''));
   {
     const fb = await page.locator('#fb').boundingBox(), bb = await page.locator('#fbtn').boundingBox();
     check(bb && bb.y >= fb.y + fb.height && Math.abs(bb.x + bb.width / 2 - (fb.x + fb.width / 2)) < 2, 'el botón FICHAS está justo debajo de FUEGO');
@@ -185,7 +188,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     const r = await page.evaluate(([l, w, max]) => {
       const d = window.__dg, inp = d.input; d.manual(true); d.goto(l, w);
       const c = d.cfg(), vyPrev = new WeakMap(), problemas = new Set();
-      let f = 0, maxEb = 0, maxPb = 0, bombas = 0, dirigidas = 0, cogidas = 0;
+      let f = 0, maxEb = 0, maxPb = 0, bombas = 0, dirigidas = 0, cogidas = 0, nAntes = d.fichas.F().n;
       const ini = d.state();
       while (f < max) {
         const G = d.world(), P = G.P; P.inv = Math.max(P.inv, 2);   // invulnerable
@@ -193,7 +196,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
         const vis = G.en.filter(e => e.y > 0 && e.y < 560 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
         inp.keys[' '] = true; inp.keys.arrowleft = vis && vis.x < P.x - 6; inp.keys.arrowright = vis && vis.x > P.x + 6;
         d.step(1); f++;
-        if (d.state().st === 'fichas') { cogidas++; d.fichas.cerrar(); }   // si coge una ficha, cierra el menú y sigue
+        if (d.fichas.F().n > nAntes) cogidas++; nAntes = d.fichas.F().n;   // coger una ficha no para el juego
         const s = d.state(); if (s.st !== 'play' || s.wave !== ini.wave || s.lvl !== ini.lvl) break;
         const H = d.world();
         maxEb = Math.max(maxEb, H.eb.length); maxPb = Math.max(maxPb, H.pb.length);
@@ -306,15 +309,17 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     // si llega al fondo sin tocar la nave, se pierde
     const n0 = F().n; G.en = []; G.eb = [];
     F().drop = { x: G.P.x > 240 ? 60 : 420, y: 600 }; L.step(60); r.sePierde = !F().drop && F().n === n0 && !L.fichas.menu();
-    // si cae sobre la nave, suma una y abre el menú con todo parado
+    // si cae sobre la nave, suma una y todo sigue; el menú se abre a mano y lo para
     F().drop = { x: G.P.x, y: 540 }; let k = 0; while (F().drop && k++ < 100) L.step(1);
-    r.coge = F().n === n0 + 1 && L.fichas.menu() && !document.getElementById('fov').hidden;
+    r.coge = F().n === n0 + 1 && !L.fichas.menu() && document.getElementById('fov').hidden;
+    const t1 = L.state().T; L.step(5); r.sigue = L.state().T === t1 + 5;
+    document.getElementById('fbtn').click(); r.botonAbre = L.fichas.menu();
     const t0 = L.state().T; L.step(30); r.pausa = L.state().T === t0;
     L.fichas.cerrar(); F().drop = { x: 300, y: 200 }; L.step(1);
     return r;
   });
   const caMal = Object.entries(caida).filter(([, v]) => !v).map(([k]) => k);
-  check(!caMal.length, 'fichas: caen al limpiar oleada (siempre tras la 3), se pierden si llegan al fondo y cogerlas abre el menú en pausa' + (caMal.length ? ': fallan ' + caMal.join(', ') : ''));
+  check(!caMal.length, 'fichas: caen al limpiar oleada (siempre tras la 3), se pierden si llegan al fondo, cogerlas no para el juego y el botón FICHAS abre el menú en pausa' + (caMal.length ? ': fallan ' + caMal.join(', ') : ''));
   await capturar(page, 'lab-fichas-cae');
   await page.evaluate(() => window.__lab.fichas.abrir());
   await capturar(page, 'lab-fichas-menu');

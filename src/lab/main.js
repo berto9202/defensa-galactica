@@ -31,7 +31,7 @@ const SC = {
   embestida: ['Embestida', 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.'],
   rodeo: ['Rodeo por abajo', 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.'],
   tiradores: ['Tiradores con inercia', 'Se mueven a tirones y paran. Si disparan en marcha, la bala sale rápida; si están parados, cae despacio y se acumulan muchas.'],
-  fichas: ['Fichas', 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.']
+  fichas: ['Fichas', 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.']
 };
 
 /* barras de ajuste: valores iniciales desde los módulos */
@@ -93,7 +93,7 @@ function setWave(w) { wave = w; onIn('#bw button', 'w', w); }
 function batWave(w) { batGo = true; setWave(w); G.en = G.en.filter(e => e.k !== 'bat'); spawnBatWave(G, w, cfg); fOla = true; }
 clickOn('bw', d => { if (!batScen()) setSc('murcielagos'); batWave(+d.w); });
 
-/* menú de fichas: se abre al coger una ficha, con el botón FICHAS (bajo FUEGO) o con F; mientras está abierto, todo se para */
+/* menú de fichas: se abre con el botón FICHAS (bajo FUEGO) o con F; mientras está abierto, todo se para */
 function pintarMenu() { $('fpn').innerHTML = fichaMenuHTML(F, cfg); }
 function abrirMenu() { fMenu = true; pintarMenu(); $('fov').hidden = false; $('fov').scrollTop = 0; $('fpn').querySelector('button.main').focus({ preventScroll: true }); }
 function cerrarMenu() { fMenu = false; $('fov').hidden = true; }
@@ -184,7 +184,7 @@ function update() {
   shots = shots.filter(t => T - t < 120);
   if (scen === 'fichas') {
     if (fOla && !G.en.length) { fOla = false; fichaOleadaLimpia(F, cfg, wave === 3); }
-    if (fichaPaso(F, G, cfg)) { snd(880, .12, 'triangle', .05); setTimeout(() => snd(1320, .18, 'triangle', .05), 90); abrirMenu(); }
+    if (fichaPaso(F, G, cfg)) { snd(880, .12, 'triangle', .05); setTimeout(() => snd(1320, .18, 'triangle', .05), 90); }   // no abre el menú
   }
 }
 

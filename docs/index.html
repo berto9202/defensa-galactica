@@ -728,7 +728,7 @@ function showMenu() {
 <div class="btns"><button data-a="start" class="main">Jugar</button></div><p class="hint">${LIVES} vidas · Récord: ${hi}</p>`);
 }
 function pause() { st = 'pause'; panel(`<h2>Pausa</h2><div class="btns"><button data-a="resume" class="main">Continuar</button><button data-a="fichas">Fichas (${F.n})</button><button data-a="menu">Salir al menú</button></div>`); }
-// Menú de fichas: con el juego parado. Se abre al coger una ficha, con el botón FICHAS, con F o desde la pausa.
+// Menú de fichas: con el juego parado. Se abre con el botón FICHAS, con F o desde la pausa.
 function abrirFichas() { if (st !== 'play' && st !== 'pause') return; st = 'fichas'; panel(fichaMenuHTML(F, cfg()), true); }
 function pintarFichas() { pn.innerHTML = fichaMenuHTML(F, cfg()); }
 $('fbtn').addEventListener('click', () => { if (st === 'fichas') resume(); else abrirFichas(); });
@@ -787,7 +787,8 @@ function update() {
     const ultima = wave === E.waves;
     if (!(ultima && lvl === LEVELS.length - 1)) fichaOleadaLimpia(F, c, ultima);
   }
-  if (fichaPaso(F, G, c)) { snd(880, .12, 'triangle', .05); setTimeout(() => snd(1320, .18, 'triangle', .05), 90); abrirFichas(); return; }
+  // coger una ficha no abre el menú (rompía el ritmo): suena y se suma al contador; el menú se abre con FICHAS, F o la pausa
+  if (fichaPaso(F, G, c)) { snd(880, .12, 'triangle', .05); setTimeout(() => snd(1320, .18, 'triangle', .05), 90); }
   if (clearT > 0 && --clearT === 0) {
     waveScore = score;
     if (wave < E.waves) startWave(wave + 1);

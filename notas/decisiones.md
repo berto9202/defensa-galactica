@@ -50,3 +50,8 @@
   protege el disparo que quieres. Diseñado por Berto y aprobado en `notas/tasks/fichas-disparo.md`.
 - **Alternativas descartadas:** ficha que cae del último enemigo (Berto prefiere desde arriba, mezclada con la
   oleada siguiente); sumarla sola al acabar la oleada (sin riesgo); el botón FICHAS sobre la pantalla (tapa el juego).
+
+## 2026-12-20 — Coger una ficha no abre el menú
+- **Decisión:** al coger una ficha suena y se suma al contador, pero el juego sigue. El menú de fichas solo se abre a
+  mano: botón FICHAS, tecla F o desde la pausa. Sustituye a "se abre solo al coger una ficha" de la decisión de fichas.
+- **Porqué:** Berto jugando: abrir el menú justo al cogerla rompía el ritmo y al volver te mataban varias veces.
