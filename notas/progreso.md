@@ -2,24 +2,28 @@
 
 <!-- Lo reescribe la skill cierre-sesion. Corto: se lee al empezar cada sesión. -->
 
-**Última sesión:** 2026-12-19
+**Última sesión:** 2026-12-20
 
 ## Estado
-- Juego con 3 niveles de murciélagos (variantes 1, 2 y 3, 3 oleadas cada uno) y laboratorio con 5 escenarios.
-- Arnés de trabajo en `main`: `notas/`, skills en `.claude/skills/` y `tools/probar.mjs` (en verde).
-- Colisiones con la nave según la forma del dibujo, iguales en juego y laboratorio; casilla
-  "Mostrar zonas de colisión" en el laboratorio (`tasks/colisiones-nave.md`, en `main`).
+- Juego con 3 niveles de murciélagos (3 oleadas cada uno) y laboratorio con 6 escenarios (nuevo: "Fichas").
+- Disparo con fichas (`src/core/fichas.js`): caen entre oleadas y sirven para comprar y anclar disparos. Coger una ficha
+  no abre el menú; se abre con el botón FICHAS (bajo FUEGO), la tecla F o la pausa.
+- Misma caja de impacto de las balas en juego y laboratorio (una por enemigo) y barra táctil que llega a los extremos.
+- Todo en `main`, validado por Berto jugando. `tools/probar.mjs` en verde.
 
 ## Siguiente paso
-- Elegir el próximo enemigo y escribir su ficha con la skill `nuevo-enemigo`.
+- Elegir el próximo enemigo o fase (ideas en `ideas.md`: piedras/asteroides o "Campos de …") y escribir su ficha
+  con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- Ninguna en curso. Barra táctil, fichas y ficha sin menú: hechas y validadas por Berto jugando (2026-12-20).
+- Ninguna.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
   No tienen por qué ser coherentes entre sí, pero cada uno con un comportamiento propio reconocible.
+- Ideas de Berto en `ideas.md`: piedras (asteroides de 3 tamaños que se parten y a veces sueltan fichas) y fases
+  "Campos de …" (asteroides, minas o almacenaje con contenedores que forman laberinto).
 
 ## Bloqueos o dudas para Berto
-- Ninguna. Berto validó jugando las colisiones, la barra y las fichas (2026-12-20). Los números de las fichas
-  (`FICHA_DEFAULTS`) puede retocarlos más adelante según avance el juego.
+- Ninguna. Puede retocar más adelante los números de las fichas (`FICHA_DEFAULTS`). Extras sin hacer, por si los
+  quiere: aviso "+1 FICHA" al cogerla e invulnerabilidad breve al volver del menú.
