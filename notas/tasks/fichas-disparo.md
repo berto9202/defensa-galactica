@@ -111,4 +111,4 @@ Entrega 1 (laboratorio), `node tools/probar.mjs`:
 - La ficha gira (se estrecha al dibujarla) pero su colisión usa siempre la moneda entera.
 
 ## Siguiente paso
-Berto prueba el escenario "Fichas" del laboratorio, ajusta las barras y pega "Ajustes del laboratorio". Luego, entrega 2 (juego).
+Entrega 1 unida a `main` el 2026-12-20 (la rama sigue abierta). Berto prueba el escenario "Fichas" del laboratorio, ajusta las barras y pega "Ajustes del laboratorio". Luego, entrega 2 (juego).

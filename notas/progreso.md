@@ -15,7 +15,7 @@
 
 ## Tareas abiertas
 - `tasks/barra-tactil.md`: la barra llega a los extremos (en `main`; falta que Berto la pruebe en el móvil).
-- `tasks/fichas-disparo.md`: fichas para mejorar y anclar el disparo. Spec aprobada; entrega 1 (escenario "Fichas" del laboratorio) hecha en la rama `fichas-disparo`; falta que Berto la ajuste y pegue "Ajustes del laboratorio" para pasarla al juego.
+- `tasks/fichas-disparo.md`: fichas para mejorar y anclar el disparo. Spec aprobada; entrega 1 (escenario "Fichas" del laboratorio) unida a `main` para probarla en el móvil; la rama `fichas-disparo` sigue abierta para la entrega 2; falta que Berto la ajuste y pegue "Ajustes del laboratorio" para pasarla al juego.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
