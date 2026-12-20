@@ -15,11 +15,12 @@
 
 ## Tareas abiertas
 - `tasks/barra-tactil.md`: la barra llega a los extremos (en `main`; falta que Berto la pruebe en el móvil).
-- `tasks/fichas-disparo.md`: fichas para mejorar y anclar el disparo. Spec aprobada; entrega 1 (escenario "Fichas" del laboratorio) unida a `main` para probarla en el móvil; la rama `fichas-disparo` sigue abierta para la entrega 2; falta que Berto la ajuste y pegue "Ajustes del laboratorio" para pasarla al juego.
+- `tasks/fichas-disparo.md`: fichas para mejorar y anclar el disparo, hecha y en `main` (juego y laboratorio). La rama `fichas-disparo` sigue en GitHub; falta que Berto diga si se borra.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
   No tienen por qué ser coherentes entre sí, pero cada uno con un comportamiento propio reconocible.
 
 ## Bloqueos o dudas para Berto
+- Jugar con las fichas: ¿la probabilidad (0,35), la velocidad de caída (1,4) y los precios (1 y 2) están bien?
 - Jugar con las colisiones nuevas: ¿la dificultad sigue bien ahora que las alas reciben golpes?

@@ -1,5 +1,6 @@
 // JUEGO: niveles de LEVELS, cada uno con las oleadas de su enemigo.
 // Al morir se congela la escena señalando lo que te mató y se repite la oleada en la que estabas.
+// El disparo lo marcan las fichas (src/core/fichas.js): caen entre oleadas y sirven para comprar y anclar disparos.
 import { W, H, PY, FONT, clamp } from '../core/base.js';
 import { MINI_SHIP, SHIP } from '../core/sprites.js';
 import { audio, audioCtx, snd, boom } from '../core/audio.js';
@@ -10,16 +11,16 @@ import { ENEMY_SHOT_DEFAULTS, stepEnemyShots, pruneEnemyShots, drawEnemyShot, sh
 import { spriteHitsShip } from '../core/collision.js';
 import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
 import { LEVELS } from '../levels.js';
+import { FICHA_DEFAULTS, fichaNueva, fichaMorir, fichaOleadaLimpia, fichaPaso, fichaDibujar, fichaMenuHTML, fichaMenuAccion } from '../core/fichas.js';
 
 const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
 const ov = $('ov'), pn = $('pn');
-const SHOT = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS };
-const PLAYER_PATTERN = [1, 0];   // disparo fijo: 1 lento central, sin rápidos
+const SHOT = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...FICHA_DEFAULTS };
 const LIVES = 3;
 
 let hi = 0; try { hi = +localStorage.getItem('dg2-hi') || 0; } catch (e) { }
 let G = makeWorld(), st = 'menu', lvl = 0, wave = 1, score = 0, waveScore = 0, lives = LIVES;
-let msgT = 0, clearT = -1, deadT = 0, killer = null;
+let msgT = 0, clearT = -1, deadT = 0, killer = null, F = fichaNueva();
 
 const level = () => LEVELS[lvl];
 const enemy = () => ENEMIES[level().enemy];
@@ -30,25 +31,32 @@ setupInput({
   track: $('trk'), fireBtn: $('fb'),
   onKey: (k, first) => {
     if (!first) return;
-    if (k === 'p' || k === 'escape') { if (st === 'play') pause(); else if (st === 'pause') resume(); }
+    if (k === 'p' || k === 'escape') { if (st === 'play') pause(); else if (st === 'pause' || st === 'fichas') resume(); }
+    if (k === 'f') { if (st === 'fichas') resume(); else abrirFichas(); }
     if (k === 'm') audio.muted = !audio.muted;
   },
   onBlur: () => { if (st === 'play') pause(); }
 });
 pn.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.fa) { if (b.dataset.fa === 'close') resume(); else { fichaMenuAccion(F, cfg(), b.dataset); pintarFichas(); snd(700, .08, 'triangle'); } return; }
   const a = b.dataset.a;
+  if (a === 'fichas') return abrirFichas();
   if (a === 'start') start(); else if (a === 'resume') resume(); else if (a === 'menu') showMenu();
 });
 
 /* pantallas */
-function panel(h) { pn.innerHTML = h; ov.hidden = false; const b = pn.querySelector('button.main'); if (b) b.focus(); }
+function panel(h, fichas = false) { pn.innerHTML = h; pn.classList.toggle('fp', fichas); ov.hidden = false; ov.scrollTop = 0; const b = pn.querySelector('button.main'); if (b) b.focus({ preventScroll: true }); }
 function showMenu() {
   st = 'menu';
   panel(`<h2>Defensa Galáctica</h2><p>Tres niveles de murciélagos. Cruzan arriba, desaparecen y vuelven desde abajo. Usa la inercia de tu disparo: si disparas moviéndote, la bala se curva.</p>
 <div class="btns"><button data-a="start" class="main">Jugar</button></div><p class="hint">${LIVES} vidas · Récord: ${hi}</p>`);
 }
-function pause() { st = 'pause'; panel(`<h2>Pausa</h2><div class="btns"><button data-a="resume" class="main">Continuar</button><button data-a="menu">Salir al menú</button></div>`); }
+function pause() { st = 'pause'; panel(`<h2>Pausa</h2><div class="btns"><button data-a="resume" class="main">Continuar</button><button data-a="fichas">Fichas (${F.n})</button><button data-a="menu">Salir al menú</button></div>`); }
+// Menú de fichas: con el juego parado. Se abre al coger una ficha, con el botón FICHAS, con F o desde la pausa.
+function abrirFichas() { if (st !== 'play' && st !== 'pause') return; st = 'fichas'; panel(fichaMenuHTML(F, cfg()), true); }
+function pintarFichas() { pn.innerHTML = fichaMenuHTML(F, cfg()); }
+$('fbtn').addEventListener('click', () => { if (st === 'fichas') resume(); else abrirFichas(); });
 function resume() { ov.hidden = true; st = 'play'; }
 function endScreen(won) {
   st = 'over'; const rec = score > hi;
@@ -58,7 +66,7 @@ function endScreen(won) {
   snd(won ? 660 : 220, .6, 'triangle', .06, won ? 400 : -120);
 }
 function start() {
-  score = 0; waveScore = 0; lives = LIVES; lvl = 0; G = makeWorld();
+  score = 0; waveScore = 0; lives = LIVES; lvl = 0; G = makeWorld(); F = fichaNueva();
   ov.hidden = true; audioCtx(); startWave(1); st = 'play';
   snd(440, .15); setTimeout(() => snd(660, .2), 120);
 }
@@ -70,7 +78,7 @@ function startWave(w) {
 /* el jugador muere: la escena se congela y se señala lo que le ha dado */
 function die(what, obj) {
   if (G.P.inv > 0 || st !== 'play') return;
-  lives--; st = 'dead'; deadT = 170; killer = { what, obj };
+  lives--; st = 'dead'; deadT = 170; killer = { what, obj }; fichaMorir(F);   // se pierde lo no anclado
   explode(G, G.P.x, PY, '#7fb2ff', 36); explode(G, G.P.x, PY, '#ff9a3c', 18);
   boom(.3, .9); snd(160, .8, 'sawtooth', .04, -100);
 }
@@ -83,7 +91,7 @@ function update() {
   const c = cfg(), o = opts(), E = enemy(), P = G.P;
   G.fl++; if (msgT > 0) msgT--;
   movePlayer(G);
-  if (firePressed()) firePlayer(G, c, ...PLAYER_PATTERN);
+  if (firePressed()) firePlayer(G, c, F.sel.s, F.sel.f);
   input.tap = false;
   stepPlayerShots(G, c);
   stepEnemyShots(G, c);
@@ -98,7 +106,13 @@ function update() {
   for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { die(b.bomb ? 'UNA BOMBA' : 'UNA BALA DIRIGIDA', b); return; }
   prunePlayerShots(G, W); pruneEnemyShots(G); G.en = G.en.filter(e => !e.dead);
   stepParticles(G);
-  if (!G.en.length && clearT < 0) { clearT = 100; score += 500; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130); }
+  if (!G.en.length && clearT < 0) {
+    clearT = 100; score += 500; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130);
+    // ficha: tras la última oleada de un nivel cae siempre; tras la última del juego, ninguna
+    const ultima = wave === E.waves;
+    if (!(ultima && lvl === LEVELS.length - 1)) fichaOleadaLimpia(F, c, ultima);
+  }
+  if (fichaPaso(F, G, c)) { snd(880, .12, 'triangle', .05); setTimeout(() => snd(1320, .18, 'triangle', .05), 90); abrirFichas(); return; }
   if (clearT > 0 && --clearT === 0) {
     waveScore = score;
     if (wave < E.waves) startWave(wave + 1);
@@ -113,6 +127,7 @@ function draw() {
   drawBackground(x);
   if (st === 'menu') return;
   G.en.forEach(drawEnemy);
+  fichaDibujar(x, F, G.fl);
   drawPlayerShots(x, G);
   for (const b of G.eb) drawEnemyShot(x, b, G.fl, false);
   if (st !== 'dead') drawShip(x, G);
@@ -140,6 +155,7 @@ function hud() {
   for (let i = 0; i < Math.min(lives, 7); i++) x.drawImage(MINI_SHIP, W - 30 - i * 26, 6);
   x.textAlign = 'left'; x.font = '8px ' + FONT; x.fillStyle = '#9aa3d6';
   x.fillText(`NIVEL ${lvl + 1} · OLEADA ${wave}/${E.waves}${audio.muted ? ' · SIN SONIDO' : ''}`, 8, H - 8);
+  x.textAlign = 'right'; x.fillStyle = '#ffd23f'; x.fillText(`FICHAS ${F.n} · DISPARO ${F.sel.s}+${F.sel.f}`, W - 8, H - 8);
   if (msgT > 0 && st === 'play') {
     x.globalAlpha = Math.min(1, msgT / 30); x.textAlign = 'center';
     if (wave === 1) { x.fillStyle = '#ffd23f'; x.font = '18px ' + FONT; x.fillText(`NIVEL ${lvl + 1}`, W / 2, H / 2 - 24); x.fillStyle = '#fff'; x.font = '9px ' + FONT; x.fillText(name.toUpperCase(), W / 2, H / 2 + 2); }
@@ -173,6 +189,7 @@ window.__dg = {
   step: (n = 1) => { for (let i = 0; i < n; i++) step(); draw(); },
   start: () => start(),
   goto: (l, w = 1) => { lvl = l; startWave(w); st = 'play'; ov.hidden = true; },
-  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES, ship: SHIP
+  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES, ship: SHIP,
+  fichas: { F: () => F, abrir: abrirFichas, cerrar: () => { if (st === 'fichas') resume(); } }
 };
 showMenu(); requestAnimationFrame(loop);

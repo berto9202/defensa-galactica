@@ -22,7 +22,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b2160 0,var(--bg) 60
 <style>
 .cab{max-width:760px;margin:0 auto;padding:10px 10px 20px;display:flex;flex-direction:column;align-items:center;gap:10px}
 h1{font:18px/1.2 "Press Start 2P",monospace;margin:4px 0 0;color:var(--acc);text-shadow:3px 3px 0 #b0331f;text-align:center}
-.screen{position:relative;width:min(100%,calc((100vh - 150px)*.75));min-width:280px;max-width:540px;aspect-ratio:3/4;border-radius:14px;padding:8px;background:linear-gradient(#262b66,#0d1030);box-shadow:0 0 0 2px #3a4194,0 20px 50px #000a}
+.screen{position:relative;width:min(100%,calc((100vh - 190px)*.75));min-width:280px;max-width:540px;aspect-ratio:3/4;border-radius:14px;padding:8px;background:linear-gradient(#262b66,#0d1030);box-shadow:0 0 0 2px #3a4194,0 20px 50px #000a}
 canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pixelated;background:#04061a;touch-action:none}
 #ov{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;background:#04061acc;border-radius:6px;padding:16px;overflow:auto}
 #ov[hidden]{display:none}
@@ -42,6 +42,32 @@ canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pi
 .fire{width:104px;height:66px;border-radius:33px;background:#ff5a4e;border:2px solid #ffb3ad;color:#fff;font:12px "Press Start 2P",monospace;touch-action:none;-webkit-touch-callout:none;cursor:pointer}
 .fire.on{background:#ffd23f;color:#2a1600}
 .keys{font-size:13px;color:var(--dim);text-align:center;margin:0}
+.panel{margin:auto}
+#ov{align-items:flex-start}
+/* menú de fichas (mismo aspecto en juego.html y laboratorio.html) */
+.fpanel,.panel.fp{width:100%;max-width:400px;text-align:center}
+.fpanel h2,.panel.fp h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
+.fsub,.fnota,.panel .fsub,.panel .fnota{margin:6px 0;font-size:13px;color:var(--dim)}
+.fsel{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fsel button,.fmejs button{font:14px Rubik,sans-serif;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:center}
+.fsel button{min-height:36px;padding:4px}
+.fsel button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.fsel button:disabled,.fmejs button:disabled{opacity:.35;cursor:default}
+.fmejs{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fmejs b{text-align:center;color:var(--dim);font-weight:400}
+.fmejs button{min-height:40px;padding:3px 2px;font-size:12px;line-height:1.15}
+.fmejs button small{display:block;font-size:10px;opacity:.8}
+.fmejs button.e1{border-color:#5df28a;color:#5df28a}
+.fmejs button.e2{border-color:var(--acc);color:var(--acc);opacity:1}
+.fnota i{font-style:normal}.fnota .c1{color:#5df28a}.fnota .c2{color:var(--acc)}
+.fpanel .btns,.panel.fp .btns{margin:10px 0 4px}
+.fpanel .btns button,.panel.fp .btns button{width:100%;text-align:center;font:12px "Press Start 2P",monospace;min-height:44px}
+.fpanel .btns button.main{background:var(--acc);color:#2a1600;border-color:#fff3b0}
+/* botón FICHAS, debajo de FUEGO */
+.pbtns{display:flex;flex-direction:column;gap:6px}
+.fichb{width:104px;height:34px;border-radius:17px;background:#1a1f55;border:2px solid var(--acc);color:var(--acc);font:9px "Press Start 2P",monospace;text-align:center;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
+.fichb[hidden]{display:none}
+
 kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
 </style>
 <main class="cab">
@@ -50,8 +76,8 @@ kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a
     <canvas id="g" width="480" height="640"></canvas>
     <div id="ov"><div class="panel" id="pn"></div></div>
   </div>
-  <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><button class="fire" id="fb">FUEGO</button></div>
-  <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</p>
+  <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><div class="pbtns"><button class="fire" id="fb">FUEGO</button><button class="fichb" id="fbtn">FICHAS</button></div></div>
+  <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>P</kbd> pausa · <kbd>F</kbd> fichas · <kbd>M</kbd> sonido</p>
 </main>
 <!--SCRIPT-->
 </body>

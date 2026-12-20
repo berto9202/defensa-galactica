@@ -132,13 +132,60 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   check(col.alaMata && !col.huecoMata, 'una bala en la punta de un ala mata; en el hueco entre ala y cuerpo, no');
   check(!col.errores.bat.length, 'un murciélago mata solo si algún píxel suyo toca uno de la nave' + (col.errores.bat.length ? ': ' + col.errores.bat.join(', ') : ''));
 
+  // Fichas en el juego
+  const fj = await page.evaluate(() => {
+    const d = window.__dg, r = {}, ov = document.getElementById('ov');
+    d.manual(true); d.start(); for (let i = 0; i < 5; i++) d.step(1);
+    const F = () => d.fichas.F(), G = () => d.world();
+    r.inicio = F().n === 0 && F().sel.s === 1 && F().sel.f === 0;
+    // disparo inicial: 1 lenta
+    G().pb = []; G().P.cs = G().P.cf = 0; d.input.keys[' '] = true; d.step(1); d.input.keys[' '] = false;
+    r.disparoInicial = G().pb.length === 1 && G().pb[0].slow;
+    // tras la última oleada de un nivel cae siempre; tras la última del juego, ninguna
+    const limpia = (l, w) => { d.goto(l, w); F().drop = null; for (const e of G().en) e.dead = true; d.step(1); return !!F().drop; };
+    const ult = d.levels.length - 1, olas = d.enemies[d.levels[ult].enemy].waves;
+    r.caeFinNivel = limpia(0, d.enemies[d.levels[0].enemy].waves);
+    r.noCaeFinJuego = !limpia(ult, olas);
+    // cogerla: suma, abre el menú y para el juego
+    d.goto(0, 1); G().eb = []; G().P.inv = 9999;   // sin vaciar G.en: vaciarlo cuenta como oleada limpia y soltaría otra ficha
+    F().drop = { x: G().P.x, y: 540 }; let k = 0; while (F().drop && k++ < 100) d.step(1);
+    r.coge = F().n === 1 && d.state().st === 'fichas' && !ov.hidden && ov.querySelector('.fmejs') !== null;
+    const fl = G().fl; d.step(20); r.pausa = G().fl === fl;
+    // comprar con el menú: Rápido 1 y pasar a 1 rápida
+    ov.querySelector('button[data-fa=buy][data-t=R][data-n="1"]').click();
+    ov.querySelector('button[data-fa=sel][data-k=f][data-n="1"]').click();
+    r.compra = F().own.R[0] === 1 && F().n === 0 && F().sel.f === 1 && F().sel.s === 0;
+    ov.querySelector('button[data-fa=close]').click(); r.cierra = d.state().st === 'play' && ov.hidden;
+    G().pb = []; G().P.cs = G().P.cf = 0; d.input.keys[' '] = true; d.step(1); d.input.keys[' '] = false;
+    r.disparoComprado = G().pb.length === 1 && !G().pb[0].slow;
+    // botón FICHAS bajo FUEGO y desde la pausa
+    document.getElementById('fbtn').click(); r.boton = d.state().st === 'fichas';
+    document.getElementById('fbtn').click(); r.botonCierra = d.state().st === 'play';
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' })); window.dispatchEvent(new KeyboardEvent('keyup', { key: 'p' }));
+    const bp = ov.querySelector('button[data-a=fichas]'); bp.click(); r.desdePausa = d.state().st === 'fichas';
+    ov.querySelector('button[data-fa=close]').click();
+    // morir: se pierde lo comprado sin anclar y las fichas; vuelve al mejor anclado (1 lenta)
+    F().n = 2; G().P.inv = 0; G().eb = [{ x: G().P.x, y: 597, vx: 0, vy: 0, a: 1 }]; d.step(1);
+    r.muerte = d.state().st === 'dead' && F().own.R[0] === 0 && F().n === 0 && F().sel.s === 1 && F().sel.f === 0;
+    return r;
+  });
+  const fjMal = Object.entries(fj).filter(([, v]) => !v).map(([k]) => k);
+  check(!fjMal.length, 'fichas en el juego: cae tras cada nivel y no al final, cogerla abre el menú en pausa, comprar cambia el disparo, botón FICHAS y pausa, morir pierde lo no anclado' + (fjMal.length ? ': fallan ' + fjMal.join(', ') : ''));
+  {
+    const fb = await page.locator('#fb').boundingBox(), bb = await page.locator('#fbtn').boundingBox();
+    check(bb && bb.y >= fb.y + fb.height && Math.abs(bb.x + bb.width / 2 - (fb.x + fb.width / 2)) < 2, 'el botón FICHAS está justo debajo de FUEGO');
+  }
+  await page.evaluate(() => { const d = window.__dg; d.start(); d.manual(true); d.step(5); d.fichas.F().n = 2; d.fichas.abrir(); });
+  await capturar(page, 'juego-fichas-menu');
+  await page.evaluate(() => window.__dg.fichas.cerrar());
+
   // Bot invulnerable que juega cada oleada de cada nivel y vigila las reglas de diseño
   const niveles = await page.evaluate(() => window.__dg.levels.map(l => ({ ...l, waves: window.__dg.enemies[l.enemy].waves })));
   for (let l = 0; l < niveles.length; l++) for (let w = 1; w <= niveles[l].waves; w++) {
     const r = await page.evaluate(([l, w, max]) => {
       const d = window.__dg, inp = d.input; d.manual(true); d.goto(l, w);
       const c = d.cfg(), vyPrev = new WeakMap(), problemas = new Set();
-      let f = 0, maxEb = 0, maxPb = 0, bombas = 0, dirigidas = 0;
+      let f = 0, maxEb = 0, maxPb = 0, bombas = 0, dirigidas = 0, cogidas = 0;
       const ini = d.state();
       while (f < max) {
         const G = d.world(), P = G.P; P.inv = Math.max(P.inv, 2);   // invulnerable
@@ -146,6 +193,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
         const vis = G.en.filter(e => e.y > 0 && e.y < 560 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
         inp.keys[' '] = true; inp.keys.arrowleft = vis && vis.x < P.x - 6; inp.keys.arrowright = vis && vis.x > P.x + 6;
         d.step(1); f++;
+        if (d.state().st === 'fichas') { cogidas++; d.fichas.cerrar(); }   // si coge una ficha, cierra el menú y sigue
         const s = d.state(); if (s.st !== 'play' || s.wave !== ini.wave || s.lvl !== ini.lvl) break;
         const H = d.world();
         maxEb = Math.max(maxEb, H.eb.length); maxPb = Math.max(maxPb, H.pb.length);
@@ -163,11 +211,11 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
       }
       for (const k in inp.keys) inp.keys[k] = false;
       const fin = d.state();
-      return { f, limpia: f < max, fin, maxEb, maxPb, bombas, dirigidas, problemas: [...problemas] };
+      return { f, limpia: f < max, fin, maxEb, maxPb, bombas, dirigidas, cogidas, problemas: [...problemas] };
     }, [l, w, MAX_FRAMES_OLEADA]);
     const nombre = `nivel ${l + 1} (${niveles[l].enemy} v${niveles[l].variant}), oleada ${w}`;
     if (r.problemas.length) mal(`${nombre}: ${r.problemas.join('; ')}`);
-    else check(r.limpia, `${nombre}: el bot la limpia en ${(r.f / 60).toFixed(1)} s · máx ${r.maxEb} balas enemigas · ${r.bombas} bombas, ${r.dirigidas} dirigidas`);
+    else check(r.limpia, `${nombre}: el bot la limpia en ${(r.f / 60).toFixed(1)} s · máx ${r.maxEb} balas enemigas · ${r.bombas} bombas, ${r.dirigidas} dirigidas${r.cogidas ? ` · cogió ${r.cogidas} ficha${r.cogidas > 1 ? 's' : ''}` : ''}`);
     if (l === niveles.length - 1 && w === niveles[l].waves && r.limpia) check(r.fin.st === 'over', 'al acabar la última oleada sale la pantalla de victoria');
   }
   await page.evaluate(() => { window.__dg.goto(0, 1); window.__dg.step(400); });

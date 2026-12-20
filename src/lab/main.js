@@ -93,7 +93,7 @@ function setWave(w) { wave = w; onIn('#bw button', 'w', w); }
 function batWave(w) { batGo = true; setWave(w); G.en = G.en.filter(e => e.k !== 'bat'); spawnBatWave(G, w, cfg); fOla = true; }
 clickOn('bw', d => { if (!batScen()) setSc('murcielagos'); batWave(+d.w); });
 
-/* menú de fichas: se abre al coger una ficha, con el botón FICHAS o con M; mientras está abierto, todo se para */
+/* menú de fichas: se abre al coger una ficha, con el botón FICHAS (bajo FUEGO) o con F; mientras está abierto, todo se para */
 function pintarMenu() { $('fpn').innerHTML = fichaMenuHTML(F, cfg); }
 function abrirMenu() { fMenu = true; pintarMenu(); $('fov').hidden = false; $('fov').scrollTop = 0; $('fpn').querySelector('button.main').focus({ preventScroll: true }); }
 function cerrarMenu() { fMenu = false; $('fov').hidden = true; }
@@ -120,7 +120,7 @@ setupInput({
   track: $('trk'), fireBtn: $('fb'), buttonSpace: false,
   onKey: (k, first) => {
     if (!first) return;
-    if (scen === 'fichas' && (k === 'm' || (k === 'escape' && fMenu))) return fMenu ? cerrarMenu() : abrirMenu();
+    if (scen === 'fichas' && (k === 'f' || (k === 'escape' && fMenu))) return fMenu ? cerrarMenu() : abrirMenu();
     if (fMenu) return;
     if (k >= '1' && k <= '8') setLv(+k - 1); if (k === 'u') $('up').click(); if (k === 'k') die();
   }

@@ -37,3 +37,16 @@
   Con unos 20 enemigos de tamaños distintos, cada uno debe probarse con su golpe real.
 - **Alternativas descartadas:** una sola medida para todos (se queda corta con enemigos grandes o pequeños);
   dejarlo como estaba.
+
+## 2026-12-20 — El disparo lo marcan las fichas (sustituye a "el disparo del juego es fijo")
+- **Decisión:** se empieza con 1 bala lenta central anclada. Al limpiar una oleada puede caer una ficha desde arriba
+  (probabilidad 0,35; tras la última oleada de un nivel, siempre; tras la última del juego, ninguna) a 1,4 px por
+  fotograma, y hay que cogerla con la nave. Con fichas se compran (1) y se anclan (2) las mejoras Lento 1-3,
+  Rápido 1-3 y Combinado 1-3, siempre por orden; el Combinado N pide Lento N y Rápido N, y usar lentas y rápidas a la
+  vez pide el Combinado del número mayor. Al morir se pierde lo no anclado y las fichas guardadas, y pasas al mejor
+  disparo anclado (más balas; si empatan, más rápidas). El menú para el juego y se abre al coger una ficha, con el
+  botón FICHAS (debajo de FUEGO), con la tecla F o desde la pausa. Todo en `src/core/fichas.js`, igual en juego y laboratorio.
+- **Porqué:** riesgo y recompensa: la ficha cae mientras entra la oleada siguiente, y anclar cuesta el doble pero
+  protege el disparo que quieres. Diseñado por Berto y aprobado en `notas/tasks/fichas-disparo.md`.
+- **Alternativas descartadas:** ficha que cae del último enemigo (Berto prefiere desde arriba, mezclada con la
+  oleada siguiente); sumarla sola al acabar la oleada (sin riesgo); el botón FICHAS sobre la pantalla (tapa el juego).

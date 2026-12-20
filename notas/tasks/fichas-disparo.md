@@ -1,6 +1,6 @@
 # Tarea: Fichas para mejorar y anclar el disparo
 
-**Estado:** en curso (entrega 1: laboratorio)
+**Estado:** hecha
 **Carril:** spec
 **Rama:** fichas-disparo
 **Fecha:** 2026-12-20
@@ -83,11 +83,12 @@ Rápido 3. Muero → me quedan Lento 1, Rápido 1, Combinado 1 y Rápido 2, y 0 
       Prueba: `probar.mjs` (cae tras la oleada 3, cogerla suma y abre el menú en pausa, si cae al fondo se pierde,
       el disparo elegido es el que sale, el menú compra al tocarlo) + captura revisada.
 - [x] `node tools/probar.mjs` en verde
-- [ ] Berto ajusta y pega "Ajustes del laboratorio".
+- [x] Berto lo probó en el móvil: "todo genial"; se quedan los valores actuales. Único cambio: botón FICHAS debajo de FUEGO.
 
-**Entrega 2 · juego** (después de los ajustes)
-- [ ] Valores en `FICHA_DEFAULTS`, fichas en el juego en lugar de `PLAYER_PATTERN`, botón FICHAS, decisión en `notas/decisiones.md`.
-- [ ] `node tools/probar.mjs` en verde
+**Entrega 2 · juego**
+- [x] Valores en `FICHA_DEFAULTS` (sin cambios), fichas en el juego en lugar de `PLAYER_PATTERN`, botón FICHAS bajo FUEGO
+      (juego y laboratorio), tecla F, "Fichas" en la pausa, decisión en `notas/decisiones.md`.
+- [x] `node tools/probar.mjs` en verde
 
 ## Pruebas
 Entrega 1 (laboratorio), `node tools/probar.mjs`:
@@ -107,8 +108,27 @@ Entrega 1 (laboratorio), `node tools/probar.mjs`:
 - Capturas revisadas (`lab-fichas-cae`, `lab-fichas-menu` y en móvil Pixel 5): el primer menú de 9 filas se salía
   de la pantalla y el foco lo desplazaba; se rehízo como tabla 3×3 y ahora cabe entero en el móvil sin desplazar.
 
+Entrega 2 (juego), `node tools/probar.mjs`:
+```
+  ✔ fichas en el juego: cae tras cada nivel y no al final, cogerla abre el menú en pausa, comprar cambia el disparo, botón FICHAS y pausa, morir pierde lo no anclado
+  ✔ el botón FICHAS está justo debajo de FUEGO
+  ✔ al acabar la última oleada sale la pantalla de victoria
+  ✔ fichas: requisitos y precios de comprar y anclar, combinaciones y elección de disparo
+  ✔ fichas: el ejemplo de Berto al morir ({"L":[2,1,0],"R":[2,2,1],"C":[2,0,0]} fichas 3 disparo 0+3 → {"L":[2,0,0],"R":[2,2,0],"C":[2,0,0]} fichas 0 disparo 0+2)
+  ✔ fichas: sale el disparo elegido (0 lentas y 2 rápidas)
+  ✔ fichas: caen al limpiar oleada (siempre tras la 3), se pierden si llegan al fondo y cogerlas abre el menú en pausa
+  ✔ escenario "fichas": aparecen enemigos (máx 12) y todo se mueve con números válidos
+  ✔ escenario "fichas": sus enemigos usan la caja de impacto del murciélago del juego
+✔ Todo correcto
+```
+- La primera versión de la prueba "cogerla" fallaba porque vaciaba `G.en` y el juego lo tomaba como oleada limpia
+  (soltaba otra ficha); se corrigió la prueba, no el juego.
+- El bot que juega las oleadas cierra el menú si coge una ficha y sigue (no compra nada).
+- Capturas revisadas en móvil (Pixel 5): juego con FICHAS bajo FUEGO, menú del juego (cabe sin desplazar) y laboratorio.
+  Como los mandos crecieron 40 px, la pantalla del juego reserva 190 px en vez de 150 para que quepan en móviles bajos.
+
 ## Fuera de alcance
 - La ficha gira (se estrecha al dibujarla) pero su colisión usa siempre la moneda entera.
 
 ## Siguiente paso
-Entrega 1 unida a `main` el 2026-12-20 (la rama sigue abierta). Berto prueba el escenario "Fichas" del laboratorio, ajusta las barras y pega "Ajustes del laboratorio". Luego, entrega 2 (juego).
+Ninguno: las dos entregas unidas a `main` el 2026-12-20. Berto valora jugando si el riesgo de coger fichas y los precios están bien.
