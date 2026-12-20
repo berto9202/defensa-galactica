@@ -519,10 +519,16 @@ const ENEMIES = {
     waves: 3,
     spawnWave: spawnBatWave,
     update: updateBat,
-    hitW: 18, hitH: 12      // caja de impacto de las balas del jugador
+    hitW: 18, hitH: 12      // caja de impacto de las balas del jugador (distancia al centro: 36×24 px)
     // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
   }
 };
+
+// ¿La bala b del jugador acierta al enemigo e? Caja centrada en el enemigo, medida de su ficha.
+// La usan el juego y el laboratorio, para que un acierto sea igual en los dos.
+function shotHitsEnemy(b, e, box) {
+  return Math.abs(b.x - e.x) < box.hitW && Math.abs(b.y - e.y) < box.hitH;
+}
 
 // ── src/levels.js ──
 // Orden de los niveles del juego. Cada nivel usa un enemigo del registro y una de sus variantes;
@@ -619,7 +625,7 @@ function update() {
   }
   for (const b of G.pb) for (const e of G.en) {
     if (b.dead || e.dead || e.y < 0) continue;
-    if (Math.abs(b.x - e.x) < E.hitW && Math.abs(b.y - e.y) < E.hitH) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, '#5df28a'); boom(.1, .3); }
+    if (shotHitsEnemy(b, e, E)) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, '#5df28a'); boom(.1, .3); }
   }
   for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { die(b.bomb ? 'UNA BOMBA' : 'UNA BALA DIRIGIDA', b); return; }
   prunePlayerShots(G, W); pruneEnemyShots(G); G.en = G.en.filter(e => !e.dead);

@@ -27,3 +27,13 @@
   Los enemigos nuevos no necesitan caja de choque: basta con su dibujo (`e.spr`).
 - **Porqué:** con la caja central de antes las alas no colisionaban (solo contaban 13 de los 33 px de ancho).
 - **Alternativas descartadas:** colisión exacta con cualquier píxel de la bala (los roces matarían); caja ancha (mataría en los huecos).
+
+## 2026-12-20 — Caja de impacto de las balas del jugador: una por enemigo, igual en juego y laboratorio
+- **Decisión:** cada enemigo lleva en su ficha de `src/enemies/index.js` su caja de impacto (`hitW`, `hitH`:
+  distancia al centro). El juego y el laboratorio la usan con la misma función, `shotHitsEnemy`. Los dibujos de
+  prueba del laboratorio (cangrejo, pájaro, dardo, ojo) usan la del murciélago (36×24 px). Un enemigo nuevo tiene
+  que traer su caja en la ficha, y si aparece en el laboratorio se añade a `LAB_FICHA` en `src/lab/main.js`.
+- **Porqué:** el laboratorio usaba 34×28 escrito a mano y el juego 36×24; lo que se probaba no era lo que se jugaba.
+  Con unos 20 enemigos de tamaños distintos, cada uno debe probarse con su golpe real.
+- **Alternativas descartadas:** una sola medida para todos (se queda corta con enemigos grandes o pequeños);
+  dejarlo como estaba.

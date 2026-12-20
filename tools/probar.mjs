@@ -60,8 +60,10 @@ const capturar = async (page, nombre) => { if (CAPTURAS) await page.locator('can
 
 // 2. Juego
 console.log('\nJuego (docs/index.html)');
+let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el juego (se compara con el laboratorio)
 {
   const { page, errores } = await abrir('docs/index.html');
+  cajasJuego = await page.evaluate(() => Object.fromEntries(Object.entries(window.__dg.enemies).map(([k, E]) => [k, { hitW: E.hitW, hitH: E.hitH }])));
   check(await page.evaluate(() => window.__dg?.state().st) === 'menu', 'arranca en el menú');
   await page.click('button[data-a=start]');
   check(await page.evaluate(() => window.__dg.state().st) === 'play', 'el botón Jugar empieza la partida');
@@ -188,6 +190,20 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     return { ala: h1 - h0, hueco: L.state().hits - h1 };
   });
   check(golpeAla.ala === 1 && golpeAla.hueco === 0, 'en el laboratorio, la punta del ala recibe golpes y el hueco no (misma colisión que el juego)');
+  // las balas del jugador aciertan con la caja de la ficha del enemigo (la del juego), no con una propia
+  const cajaBat = cajasJuego.murcielago;
+  const aciertos = await page.evaluate(({ hitW, hitH }) => {
+    const L = window.__lab, G = L.world(), r = {};
+    for (const [nombre, dx, dy] of [['dentroX', hitW - .5, 0], ['fueraX', hitW + .5, 0], ['dentroY', 0, hitH - .5], ['fueraY', 0, hitH + .5]]) {
+      G.en = [{ k: 'diana', t: 'crab', x: 200, y: 300, vx: 0, vy: 0, hp: 1 }]; G.eb = [];
+      G.pb = [{ x: 200 + dx, y: 300 + dy, vx: 0, vy: 0, slow: false }]; L.step(1);
+      r[nombre] = G.en[0].fl > 0;   // al acertar se pone a 5 (el dibujo le resta 1 en el mismo paso)
+    }
+    G.en = []; G.pb = [];
+    return r;
+  }, cajaBat);
+  check(aciertos.dentroX && !aciertos.fueraX && aciertos.dentroY && !aciertos.fueraY,
+    `en el laboratorio, una bala acierta justo dentro de la caja del murciélago del juego (${cajaBat.hitW * 2}×${cajaBat.hitH * 2}) y falla justo fuera` + (aciertos.dentroX && !aciertos.fueraX && aciertos.dentroY && !aciertos.fueraY ? '' : ': ' + JSON.stringify(aciertos)));
   await page.check('#hbox');
   await page.evaluate(() => window.__lab.step(240));
   await capturar(page, 'lab-zonas-colision');
@@ -196,10 +212,13 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     await page.click(`#sc button[data-s=${sc}]`);
     const r = await page.evaluate(() => {
       let maxEn = 0, raro = false;
-      for (let i = 0; i < 900; i++) { window.__lab.step(1); const G = window.__lab.world(); maxEn = Math.max(maxEn, G.en.length); if (G.en.some(e => !Number.isFinite(e.x + e.y)) || G.eb.some(b => !Number.isFinite(b.x + b.y))) raro = true; }
-      return { maxEn, raro, scen: window.__lab.state().scen };
+      const cajas = {};
+      for (let i = 0; i < 900; i++) { window.__lab.step(1); const G = window.__lab.world(); maxEn = Math.max(maxEn, G.en.length); if (G.en.some(e => !Number.isFinite(e.x + e.y)) || G.eb.some(b => !Number.isFinite(b.x + b.y))) raro = true; for (const e of G.en) cajas[e.k + '/' + e.t] = window.__lab.hitBox(e); }
+      return { maxEn, raro, scen: window.__lab.state().scen, cajas };
     });
     check(r.scen === sc && r.maxEn > 0 && !r.raro, `escenario "${sc}": aparecen enemigos (máx ${r.maxEn}) y todo se mueve con números válidos`);
+    const malas = Object.entries(r.cajas).filter(([, c]) => c.hitW !== cajaBat.hitW || c.hitH !== cajaBat.hitH).map(([k, c]) => `${k} ${c.hitW}×${c.hitH}`);
+    check(!malas.length, `escenario "${sc}": sus enemigos usan la caja de impacto del murciélago del juego` + (malas.length ? ': ' + malas.join(', ') : ''));
     await capturar(page, 'lab-' + sc);
   }
   for (const t of [1, 2, 3]) {

@@ -10,7 +10,13 @@ export const ENEMIES = {
     waves: 3,
     spawnWave: spawnBatWave,
     update: updateBat,
-    hitW: 18, hitH: 12      // caja de impacto de las balas del jugador
+    hitW: 18, hitH: 12      // caja de impacto de las balas del jugador (distancia al centro: 36×24 px)
     // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
   }
 };
+
+// ¿La bala b del jugador acierta al enemigo e? Caja centrada en el enemigo, medida de su ficha.
+// La usan el juego y el laboratorio, para que un acierto sea igual en los dos.
+export function shotHitsEnemy(b, e, box) {
+  return Math.abs(b.x - e.x) < box.hitW && Math.abs(b.y - e.y) < box.hitH;
+}

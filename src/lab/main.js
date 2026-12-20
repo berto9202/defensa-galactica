@@ -9,6 +9,7 @@ import { SHOT_DEFAULTS, PATTERNS, SHOT_LEVELS, liveVolleys, firePlayer, stepPlay
 import { ENEMY_SHOT_DEFAULTS, inertiaShot, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
 import { spriteHitsShip, drawCollisionZones } from '../core/collision.js';
 import { BAT_DEFAULTS, spawnBatWave, updateBat } from '../enemies/murcielago.js';
+import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
 
 const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
 
@@ -19,6 +20,10 @@ const LAB_SPR = {
   eye: spr(["...ppppp...", "..ppppppp..", ".ppwwwwwpp.", "ppwwkkkwwpp", "ppwwkkkwwpp", ".ppwwwwwpp.", "..ppppppp..", ".p.p.p.p.p."]),
   bird: spr(["o.........o", "oo.......oo", ".oo..y..oo.", "..oooyooo..", "...oywyo...", "....oyo....", ".....o....."])
 };
+// Caja de impacto de las balas: la de la ficha de cada enemigo (la misma que en el juego).
+// Los dibujos de prueba no tienen ficha y usan la del murciélago.
+const LAB_FICHA = { bat: 'murcielago' };
+const labHitBox = e => ENEMIES[LAB_FICHA[e.k]] || ENEMIES.murcielago;
 const SC = {
   murcielagos: ['Murciélagos verdes', 'Cruzan arriba y luego hacen la Λ junto al borde. Se configuran en la tarjeta de arriba.'],
   dianas: ['Dianas fijas', 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.'],
@@ -139,7 +144,7 @@ function update() {
   }
   for (const b of G.pb) for (const e of G.en) {
     if (b.dead || e.dead || e.y < 0 || (e.k === 'bat' && !b.slow && $('bonly').checked)) continue;
-    if (Math.abs(b.x - e.x) < 17 && Math.abs(b.y - e.y) < 14) { b.dead = true; e.fl = 5; if (e.k !== 'diana' && --e.hp <= 0) { e.dead = true; explode(G, e.x, e.y, '#ff9a3c'); snd(160, .15, 'sawtooth', .03, -80); } }
+    if (shotHitsEnemy(b, e, labHitBox(e))) { b.dead = true; e.fl = 5; if (e.k !== 'diana' && --e.hp <= 0) { e.dead = true; explode(G, e.x, e.y, '#ff9a3c'); snd(160, .15, 'sawtooth', .03, -80); } }
   }
   for (const b of G.eb) if (shotHitsShip(b, P)) { b.dead = true; hitMe(); }
   for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.l--; }
@@ -203,6 +208,7 @@ window.__lab = {
   defaults: DEFAULTS, scenarios: Object.keys(SC),
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
-  world: () => G
+  world: () => G,
+  hitBox: e => { const { hitW, hitH } = labHitBox(e); return { hitW, hitH }; }
 };
 segUI(); setType(1); setLv(0); setSc('murcielagos'); requestAnimationFrame(loop);

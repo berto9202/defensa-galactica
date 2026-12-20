@@ -8,7 +8,7 @@ import { makeWorld, movePlayer, explode, stepParticles, drawParticles, stepStars
 import { SHOT_DEFAULTS, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
 import { ENEMY_SHOT_DEFAULTS, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
 import { spriteHitsShip } from '../core/collision.js';
-import { ENEMIES } from '../enemies/index.js';
+import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
 import { LEVELS } from '../levels.js';
 
 const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
@@ -93,7 +93,7 @@ function update() {
   }
   for (const b of G.pb) for (const e of G.en) {
     if (b.dead || e.dead || e.y < 0) continue;
-    if (Math.abs(b.x - e.x) < E.hitW && Math.abs(b.y - e.y) < E.hitH) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, '#5df28a'); boom(.1, .3); }
+    if (shotHitsEnemy(b, e, E)) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, '#5df28a'); boom(.1, .3); }
   }
   for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { die(b.bomb ? 'UNA BOMBA' : 'UNA BALA DIRIGIDA', b); return; }
   prunePlayerShots(G, W); pruneEnemyShots(G); G.en = G.en.filter(e => !e.dead);

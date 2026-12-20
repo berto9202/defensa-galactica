@@ -14,9 +14,7 @@
 - Elegir el próximo enemigo y escribir su ficha con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- Ninguna en curso.
-- Candidata: unificar la caja de impacto de las balas del jugador contra los enemigos (el laboratorio
-  usa 17×14 y el juego 18×12). Ver "Fuera de alcance" en `tasks/colisiones-nave.md`.
+- `tasks/caja-impacto-balas.md`: caja de impacto de las balas igual en juego y laboratorio (hecha en la rama `caja-impacto-balas`, falta unirla a `main`).
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
