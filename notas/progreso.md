@@ -14,7 +14,8 @@
 - Elegir el próximo enemigo y escribir su ficha con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- `tasks/barra-tactil.md`: la barra llega a los extremos (hecha en la rama `barra-tactil`; falta probarla en el móvil).
+- `tasks/barra-tactil.md`: la barra llega a los extremos (en `main`; falta que Berto la pruebe en el móvil).
+- `tasks/fichas-disparo.md`: fichas para mejorar y anclar el disparo (spec escrita en la rama `fichas-disparo`; pendiente de 3 dudas y de la aprobación de Berto).
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

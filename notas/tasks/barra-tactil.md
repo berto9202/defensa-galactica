@@ -28,4 +28,4 @@ Si se siente cómoda en el móvil lo decide Berto probándola.
 ## Fuera de alcance
 
 ## Siguiente paso
-Que Berto la pruebe en el móvil.
+Unida a `main` el 2026-12-20. Que Berto la pruebe en el móvil.
