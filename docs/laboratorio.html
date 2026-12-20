@@ -66,9 +66,29 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .keys{font-size:13px;color:var(--dim)}
 kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
 #desc{font-size:13px;color:var(--dim);margin:8px 0 0}
+button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
+/* menú de fichas (el mismo bloque va en juego.html) */
+#fov{position:absolute;inset:8px;display:flex;align-items:flex-start;justify-content:center;background:#04061ae6;border-radius:6px;padding:12px;overflow:auto}
+#fov[hidden],.fbtn[hidden]{display:none}
+.fpanel{width:100%;max-width:400px;text-align:center}
+.fpanel h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
+.fsub,.fnota{margin:6px 0;font-size:13px;color:var(--dim)}
+.fsel{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fsel button{text-align:center;min-height:36px;padding:4px}
+.fmejs{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fmejs b{text-align:center;color:var(--dim);font-weight:400}
+.fmejs button{text-align:center;min-height:40px;padding:3px 2px;font-size:12px;line-height:1.15}
+.fmejs button small{display:block;font-size:10px;opacity:.8}
+.fmejs button.e1{border-color:#5df28a;color:#5df28a}
+.fmejs button.e2{border-color:var(--acc);color:var(--acc);opacity:1}
+.fnota i{font-style:normal}.fnota .c1{color:#5df28a}.fnota .c2{color:var(--acc)}
+.fpanel .btns{margin:10px 0 4px}
+.fpanel .btns button{width:100%;text-align:center;font:12px "Press Start 2P",monospace;min-height:44px}
+.fpanel .btns button.main{background:var(--acc);color:#2a1600;border-color:#fff3b0}
+.fbtn{position:absolute;bottom:18px;right:18px;min-height:30px;padding:4px 8px;font:9px "Press Start 2P",monospace;background:#1a1f55cc;text-align:center;color:var(--acc)}
 </style>
 <div class="wrap">
-  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas></div>
+  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas><button class="fbtn" id="fbtn" hidden>FICHAS</button><div id="fov" hidden><div class="fpanel" id="fpn"></div></div></div>
   <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><button class="fire" id="fb">FUEGO</button></div></div>
   <div>
     <h1>Laboratorio de disparos</h1>
@@ -151,6 +171,15 @@ kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a
       <div class="lv" id="sc"></div>
       <p id="desc"></p>
       <div class="rng" id="distBox"><span>Distancia de las dianas</span><output id="o_dist"></output><input type="range" id="dist" min="80" max="480" step="10" value="120"></div>
+    </section>
+
+    <section class="card"><h2>Fichas</h2>
+      <p class="sub2">Se usan en el escenario "Fichas". Con el menú abierto (botón FICHAS sobre la pantalla o tecla <kbd>M</kbd>) todo se para.</p>
+      <div class="rng"><span>Probabilidad de que caiga al limpiar una oleada</span><output id="o_fprob"></output><input type="range" id="fprob" min="0" max="1" step=".05" value=".35"><small>Tras la última oleada del nivel (la 3) cae siempre</small></div>
+      <div class="rng"><span>Velocidad de caída</span><output id="o_fvel"></output><input type="range" id="fvel" min=".4" max="4" step=".1" value="1.4"><small>Píxeles por fotograma. Más lenta = llega a tu altura cuando la siguiente oleada ya está disparando</small></div>
+      <div class="rng"><span>Precio de comprar una mejora</span><output id="o_fcom"></output><input type="range" id="fcom" min="1" max="4" step="1" value="1"></div>
+      <div class="rng"><span>Precio de anclar una mejora</span><output id="o_fanc"></output><input type="range" id="fanc" min="1" max="6" step="1" value="2"><small>Lo anclado no se pierde al morir</small></div>
+      <div class="row"><button id="fgive">Dar ficha</button><button id="fdrop">Soltar una ficha ahora</button></div>
     </section>
 
     <section class="card"><h2>Disparo enemigo</h2>
@@ -648,6 +677,121 @@ function shotHitsEnemy(b, e, box) {
   return Math.abs(b.x - e.x) < box.hitW && Math.abs(b.y - e.y) < box.hitH;
 }
 
+// ── src/core/fichas.js ──
+// Fichas: caen entre oleadas y sirven para comprar disparos y anclarlos (lo anclado no se pierde al morir).
+// Reglas en notas/tasks/fichas-disparo.md. Lo usan el juego y el laboratorio.
+//  · 9 mejoras: Lento 1-3, Rápido 1-3 y Combinado 1-3. Cada una: 0 bloqueada, 1 comprada, 2 anclada.
+//  · Comprar pide la anterior comprada (el Combinado N, además, Lento N y Rápido N). Anclar pide la anterior anclada.
+//  · El disparo es { s: balas lentas 0-3, f: balas rápidas 0-3 }; usar las dos pide el Combinado del número mayor.
+
+const FICHA_DEFAULTS = {
+  fprob: .35,  // probabilidad de que caiga una ficha al limpiar una oleada (tras la última de un nivel cae siempre)
+  fvel: 1.4,   // velocidad de caída, en píxeles por fotograma
+  fcom: 1,     // fichas que cuesta comprar una mejora
+  fanc: 2      // fichas que cuesta anclarla
+};
+
+const FICHA_TIPOS = [['L', 'Lento'], ['R', 'Rápido'], ['C', 'Combinado']];
+
+// Dibujo propio: moneda dorada con una cruz brillante
+const FICHA_SPR = spr(["...yyy...", ".yyoooyy.", ".yoyyyoy.", "yoyywyyoy", "yoywwwyoy", "yoyywyyoy", ".yoyyyoy.", ".yyoooyy.", "...yyy..."]);
+
+// n: fichas guardadas · own: estado de cada mejora · sel: disparo elegido · drop: ficha cayendo (o null)
+function fichaNueva() {
+  return { n: 0, own: { L: [2, 0, 0], R: [0, 0, 0], C: [0, 0, 0] }, sel: { s: 1, f: 0 }, drop: null };
+}
+
+const fichaTiene = (F, t, n) => n === 0 || F.own[t][n - 1] > 0;
+
+function fichaPuedeComprar(F, cfg, t, n) {
+  if (F.own[t][n - 1] !== 0 || F.n < cfg.fcom || !fichaTiene(F, t, n - 1)) return false;
+  return t !== 'C' || (F.own.L[n - 1] > 0 && F.own.R[n - 1] > 0);
+}
+function fichaPuedeAnclar(F, cfg, t, n) {
+  return F.own[t][n - 1] === 1 && F.n >= cfg.fanc && (n === 1 || F.own[t][n - 2] === 2);
+}
+function fichaComprar(F, cfg, t, n) {
+  if (!fichaPuedeComprar(F, cfg, t, n)) return false;
+  F.n -= cfg.fcom; F.own[t][n - 1] = 1; return true;
+}
+function fichaAnclar(F, cfg, t, n) {
+  if (!fichaPuedeAnclar(F, cfg, t, n)) return false;
+  F.n -= cfg.fanc; F.own[t][n - 1] = 2; return true;
+}
+
+// ¿Se puede disparar s lentas y f rápidas con lo que tienes?
+function fichaPuedeUsar(F, s, f) {
+  if (s + f === 0 || !fichaTiene(F, 'L', s) || !fichaTiene(F, 'R', f)) return false;
+  return !(s && f) || F.own.C[Math.max(s, f) - 1] > 0;
+}
+function fichaElegir(F, s, f) {
+  if (!fichaPuedeUsar(F, s, f)) return false;
+  F.sel = { s, f }; return true;
+}
+// El mejor disparo posible: el que más balas suma; si empatan, el que lleva más rápidas
+function fichaMejor(F) {
+  let b = null;
+  for (let s = 0; s <= 3; s++) for (let f = 0; f <= 3; f++)
+    if (fichaPuedeUsar(F, s, f) && (!b || s + f > b.s + b.f || (s + f === b.s + b.f && f > b.f))) b = { s, f };
+  return b;
+}
+
+// Al morir: se pierde lo no anclado, las fichas guardadas y la que caía; pasas al mejor disparo anclado
+function fichaMorir(F) {
+  for (const [t] of FICHA_TIPOS) F.own[t] = F.own[t].map(v => v === 2 ? 2 : 0);
+  F.n = 0; F.drop = null; F.sel = fichaMejor(F);
+}
+
+// Al limpiar una oleada puede caer una ficha desde arriba (siempre si seguro = true)
+function fichaOleadaLimpia(F, cfg, seguro) {
+  if (seguro || Math.random() < cfg.fprob) F.drop = { x: rnd(60, W - 60), y: -FICHA_SPR.height };
+}
+// Mueve la ficha que cae. Devuelve true si la nave la acaba de coger.
+function fichaPaso(F, G, cfg) {
+  const d = F.drop; if (!d) return false;
+  d.y += cfg.fvel;
+  if (spriteHitsShip(G.P, FICHA_SPR, d.x, d.y)) { F.n++; F.drop = null; return true; }
+  if (d.y > H + FICHA_SPR.height) F.drop = null;
+  return false;
+}
+function fichaDibujar(x, F, fl) {
+  const d = F.drop; if (!d) return;
+  x.save(); x.translate(d.x, d.y); x.scale(Math.max(.2, Math.abs(Math.cos(fl * .08))), 1);
+  x.drawImage(FICHA_SPR, -FICHA_SPR.width / 2, -FICHA_SPR.height / 2); x.restore();
+}
+
+/* menú de fichas (HTML). Los botones llevan data-fa: sel, buy, anc o close. */
+function fichaMenuHTML(F, cfg) {
+  const { s, f } = F.sel;
+  const selector = (nom, k) => `<div class="fsel"><span>${nom}</span>` + [0, 1, 2, 3].map(n => {
+    const ns = k === 's' ? n : s, nf = k === 'f' ? n : f;
+    const ok = fichaPuedeUsar(F, ns, nf) || fichaPuedeUsar(F, k === 's' ? n : 0, k === 'f' ? n : 0);
+    return `<button data-fa="sel" data-k="${k}" data-n="${n}" class="${(k === 's' ? s : f) === n ? 'on' : ''}"${ok ? '' : ' disabled'}>${n}</button>`;
+  }).join('') + '</div>';
+  // Tabla 3×3 de mejoras: cada casilla es un botón con el paso siguiente (comprar, anclar o ya anclada)
+  const casilla = (t, n) => {
+    const v = F.own[t][n - 1];
+    if (v === 2) return `<button class="e2" disabled title="anclada">⚓<small>anclada</small></button>`;
+    if (v === 1) return `<button class="e1" data-fa="anc" data-t="${t}" data-n="${n}"${fichaPuedeAnclar(F, cfg, t, n) ? '' : ' disabled'}>Anclar<small>${cfg.fanc} fichas</small></button>`;
+    return `<button class="e0" data-fa="buy" data-t="${t}" data-n="${n}"${fichaPuedeComprar(F, cfg, t, n) ? '' : ' disabled'}>Comprar<small>${cfg.fcom} ficha${cfg.fcom > 1 ? 's' : ''}</small></button>`;
+  };
+  const tabla = '<div class="fmejs"><span></span><b>1</b><b>2</b><b>3</b>' +
+    FICHA_TIPOS.map(([t, nom]) => `<span>${nom}</span>` + [1, 2, 3].map(n => casilla(t, n)).join('')).join('') + '</div>';
+  return `<h2>Fichas: ${F.n}</h2><p class="fsub">Tu disparo</p>${selector('Lentas', 's')}${selector('Rápidas', 'f')}` +
+    `<p class="fnota">Para usar las dos a la vez hace falta el Combinado del número mayor.</p>` +
+    `<p class="fsub">Mejoras</p>${tabla}<p class="fnota"><i class="c1">■</i> comprada (se pierde al morir) · <i class="c2">■</i> anclada</p><div class="btns"><button data-fa="close" class="main">Continuar</button></div>`;
+}
+// Aplica un botón del menú. Si la combinación pedida no se puede, cambia de tipo (la otra a 0).
+function fichaMenuAccion(F, cfg, d) {
+  const n = +d.n;
+  if (d.fa === 'buy') fichaComprar(F, cfg, d.t, n);
+  if (d.fa === 'anc') fichaAnclar(F, cfg, d.t, n);
+  if (d.fa === 'sel') {
+    const s = d.k === 's' ? n : F.sel.s, f = d.k === 'f' ? n : F.sel.f;
+    if (!fichaElegir(F, s, f)) fichaElegir(F, d.k === 's' ? n : 0, d.k === 'f' ? n : 0);
+  }
+}
+
 // ── src/lab/main.js ──
 // LABORATORIO: probar cada mecánica por separado con barras de ajuste.
 // Usa los mismos módulos que el juego; sus valores iniciales salen de los *_DEFAULTS de cada módulo.
@@ -670,11 +814,12 @@ const SC = {
   dianas: ['Dianas fijas', 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.'],
   embestida: ['Embestida', 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.'],
   rodeo: ['Rodeo por abajo', 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.'],
-  tiradores: ['Tiradores con inercia', 'Se mueven a tirones y paran. Si disparan en marcha, la bala sale rápida; si están parados, cae despacio y se acumulan muchas.']
+  tiradores: ['Tiradores con inercia', 'Se mueven a tirones y paran. Si disparan en marcha, la bala sale rápida; si están parados, cae despacio y se acumulan muchas.'],
+  fichas: ['Fichas', 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.']
 };
 
 /* barras de ajuste: valores iniciales desde los módulos */
-const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS };
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS };
 const cfg = {};
 const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
 for (const id of RANGES) {
@@ -701,6 +846,9 @@ document.addEventListener('click', e => {
 let G = makeWorld();
 let batType = 1, batMode = 'abajo', batExit = 'abajo', wave = 1, batT = 0, batGo = false;
 let pS = 1, pF = 0, lvl = 0, scen = 'dianas', shots = [], T = 0, hits = 0, spawnT = 0, deadFlash = 0;
+// Fichas (escenario "Fichas"): F estado · fMenu menú abierto (el laboratorio se para) · fOla hay oleada en marcha
+let F = fichaNueva(), fMenu = false, fOla = false;
+const batScen = () => scen === 'murcielagos' || scen === 'fichas';
 const batOpts = () => ({ variant: batType, mode: batMode, exit: batExit, open: $('bopen').checked, eyes: $('beye').checked });
 
 /* panel */
@@ -713,17 +861,34 @@ function paint() {
   lvl = SHOT_LEVELS.findIndex(l => l[1] === pS && l[2] === pF);
   onIn('#lv button', 'l', lvl); onIn('#pS button', 'n', pS); onIn('#pF button', 'n', pF);
 }
-function setLv(i) { i = clamp(i, 0, 7); pS = SHOT_LEVELS[i][1]; pF = SHOT_LEVELS[i][2]; paint(); }
-clickOn('pS', d => { pS = +d.n; paint(); });
-clickOn('pF', d => { pF = +d.n; paint(); });
+function syncShot() { pS = F.sel.s; pF = F.sel.f; paint(); }
+function setLv(i) { if (scen === 'fichas') return syncShot(); i = clamp(i, 0, 7); pS = SHOT_LEVELS[i][1]; pF = SHOT_LEVELS[i][2]; paint(); }
+clickOn('pS', d => { if (scen === 'fichas') { fichaMenuAccion(F, cfg, { fa: 'sel', k: 's', n: d.n }); return syncShot(); } pS = +d.n; paint(); });
+clickOn('pF', d => { if (scen === 'fichas') { fichaMenuAccion(F, cfg, { fa: 'sel', k: 'f', n: d.n }); return syncShot(); } pF = +d.n; paint(); });
 clickOn('lv', d => setLv(+d.l));
-function setSc(k) { scen = k; batGo = false; G.en = []; G.eb = []; spawnT = 0; onIn('#sc button', 's', k); $('desc').textContent = SC[k][1]; $('distBox').hidden = k !== 'dianas'; }
+function setSc(k) {
+  scen = k; batGo = false; G.en = []; G.eb = []; spawnT = 0; onIn('#sc button', 's', k); $('desc').textContent = SC[k][1]; $('distBox').hidden = k !== 'dianas';
+  $('fbtn').hidden = k !== 'fichas'; cerrarMenu(); F = fichaNueva(); fOla = false; if (k === 'fichas') syncShot();
+}
 clickOn('sc', d => setSc(d.s));
 function setType(t) { batType = t; onIn('#bt button', 't', t); }
-clickOn('bt', d => { setType(+d.t); if (scen !== 'murcielagos') setSc('murcielagos'); batWave(1); });
+clickOn('bt', d => { setType(+d.t); if (!batScen()) setSc('murcielagos'); batWave(1); });
 function setWave(w) { wave = w; onIn('#bw button', 'w', w); }
-function batWave(w) { batGo = true; setWave(w); G.en = G.en.filter(e => e.k !== 'bat'); spawnBatWave(G, w, cfg); }
-clickOn('bw', d => { if (scen !== 'murcielagos') setSc('murcielagos'); batWave(+d.w); });
+function batWave(w) { batGo = true; setWave(w); G.en = G.en.filter(e => e.k !== 'bat'); spawnBatWave(G, w, cfg); fOla = true; }
+clickOn('bw', d => { if (!batScen()) setSc('murcielagos'); batWave(+d.w); });
+
+/* menú de fichas: se abre al coger una ficha, con el botón FICHAS o con M; mientras está abierto, todo se para */
+function pintarMenu() { $('fpn').innerHTML = fichaMenuHTML(F, cfg); }
+function abrirMenu() { fMenu = true; pintarMenu(); $('fov').hidden = false; $('fov').scrollTop = 0; $('fpn').querySelector('button.main').focus({ preventScroll: true }); }
+function cerrarMenu() { fMenu = false; $('fov').hidden = true; }
+$('fpn').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.fa === 'close') return cerrarMenu();
+  fichaMenuAccion(F, cfg, b.dataset); syncShot(); pintarMenu(); snd(700, .08, 'triangle');
+});
+$('fbtn').onclick = () => { if (scen === 'fichas') abrirMenu(); };
+$('fgive').onclick = () => { if (scen !== 'fichas') setSc('fichas'); F.n++; if (fMenu) pintarMenu(); };
+$('fdrop').onclick = () => { if (scen !== 'fichas') setSc('fichas'); fichaOleadaLimpia(F, cfg, true); };
 function segUI() { onIn('#bm button', 'm', batMode); onIn('#bex button', 'e', batExit); }
 clickOn('bm', d => { batMode = d.m; segUI(); });
 clickOn('bex', d => { batExit = d.e; segUI(); });
@@ -737,10 +902,18 @@ $('copy').onclick = async () => {
 
 setupInput({
   track: $('trk'), fireBtn: $('fb'), buttonSpace: false,
-  onKey: (k, first) => { if (!first) return; if (k >= '1' && k <= '8') setLv(+k - 1); if (k === 'u') $('up').click(); if (k === 'k') die(); }
+  onKey: (k, first) => {
+    if (!first) return;
+    if (scen === 'fichas' && (k === 'm' || (k === 'escape' && fMenu))) return fMenu ? cerrarMenu() : abrirMenu();
+    if (fMenu) return;
+    if (k >= '1' && k <= '8') setLv(+k - 1); if (k === 'u') $('up').click(); if (k === 'k') die();
+  }
 });
 
-function die() { explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); setLv(0); G.P.inv = 120; deadFlash = 40; }
+function die() {
+  explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); G.P.inv = 120; deadFlash = 40;
+  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else setLv(0);
+}
 function hitMe(e) {
   if (G.P.inv > 0) return; hits++; if (e) e.dead = true;
   if ($('god').checked) { G.P.inv = 40; explode(G, G.P.x, PY, '#36d6ff', 10); snd(250, .2, 'triangle', .04); } else die();
@@ -753,7 +926,7 @@ function rodeoPos(s) {
 }
 function spawn() {
   const P = G.P, en = G.en;
-  if (scen === 'murcielagos' && !en.length && --batT <= 0) { batT = 70; if ($('brep').checked || !batGo) { if (batGo && wave === 3 && $('btn').checked) setType(batType % 3 + 1); batWave(batGo ? wave % 3 + 1 : 1); } }
+  if (batScen() && !en.length && --batT <= 0) { batT = 70; if ($('brep').checked || !batGo) { if (batGo && wave === 3 && $('btn').checked) setType(batType % 3 + 1); batWave(batGo ? wave % 3 + 1 : 1); } }
   if (scen === 'dianas') { const ty = H - 44 - cfg.dist; if (en.length < 8 && --spawnT <= 0) { spawnT = 40; const used = en.map(e => e.slot); for (let i = 0; i < 8; i++) if (!used.includes(i)) { en.push({ k: 'diana', t: 'crab', slot: i, x: 135 + i * 30, y: ty, vx: 0, vy: 0, hp: 1 }); break; } } for (const e of en) e.y = ty; }
   if (scen === 'embestida' && --spawnT <= 0) { spawnT = 150; const cx = clamp(P.x + rnd(-60, 60), 70, W - 70); for (let i = 0; i < 5; i++) en.push({ k: 'emb', t: i % 2 ? 'bird' : 'dart', x: cx + (i - 2) * 30, y: -20 - Math.abs(i - 2) * 18, vx: 0, vy: 1, hp: 1 }); }
   if (scen === 'rodeo' && --spawnT <= 0) { spawnT = 900; for (const m of [0, 1]) for (let i = 0; i < 9; i++) en.push({ k: 'rodeo', t: m ? 'eye' : 'crab', i, m, s: -i * 34, x: -99, y: -99, vx: 0, vy: 0, hp: 1 }); }
@@ -761,10 +934,11 @@ function spawn() {
 }
 
 function update() {
+  if (fMenu) return;   // con el menú de fichas abierto, el laboratorio se para
   T++; G.fl++; spawn();
   const P = G.P;
   movePlayer(G);
-  if (((input.keys[' '] || input.keys.z) && $('auto').checked) || input.fire || input.tap) { if (firePlayer(G, cfg, pS, pF)) shots.push(T); }
+  if (((input.keys[' '] || input.keys.z) && $('auto').checked) || input.fire || input.tap) { if (firePlayer(G, cfg, ...(scen === 'fichas' ? [F.sel.s, F.sel.f] : [pS, pF]))) shots.push(T); }
   input.tap = false;
   stepPlayerShots(G, cfg);
   stepEnemyShots(G, cfg);
@@ -792,6 +966,10 @@ function update() {
   prunePlayerShots(G, W); pruneEnemyShots(G);
   G.en = G.en.filter(e => !e.dead); G.parts = G.parts.filter(p => p.l > 0);
   shots = shots.filter(t => T - t < 120);
+  if (scen === 'fichas') {
+    if (fOla && !G.en.length) { fOla = false; fichaOleadaLimpia(F, cfg, wave === 3); }
+    if (fichaPaso(F, G, cfg)) { snd(880, .12, 'triangle', .05); setTimeout(() => snd(1320, .18, 'triangle', .05), 90); abrirMenu(); }
+  }
 }
 
 function draw() {
@@ -817,6 +995,7 @@ function draw() {
     if (e.fl > 0) { e.fl--; x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); }
     x.restore();
   }
+  fichaDibujar(x, F, fl);
   drawPlayerShots(x, G);
   for (const b of G.eb) drawEnemyShot(x, b, fl, $('bbomb').checked);
   drawShip(x, G);
@@ -824,9 +1003,10 @@ function draw() {
   for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 18); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } x.globalAlpha = 1;
   if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
-  x.fillText(lvl < 0 ? `LENTOS: ${PATTERNS[pS].toUpperCase()} · RÁPIDOS: ${PATTERNS[pF].toUpperCase()}` : `NIVEL ${lvl + 1}: ${SHOT_LEVELS[lvl][0].toUpperCase()}`, 8, 16);
+  if (scen === 'fichas') x.fillText(`FICHAS ${F.n} · LENTAS ${F.sel.s} · RÁPIDAS ${F.sel.f}`, 8, 16);
+  else x.fillText(lvl < 0 ? `LENTOS: ${PATTERNS[pS].toUpperCase()} · RÁPIDOS: ${PATTERNS[pF].toUpperCase()}` : `NIVEL ${lvl + 1}: ${SHOT_LEVELS[lvl][0].toUpperCase()}`, 8, 16);
   x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
-  if (scen === 'murcielagos') { x.textAlign = 'left'; x.fillStyle = '#5df28a'; x.fillText(`OLEADA ${wave}`, 8, H - 10); }
+  if (batScen()) { x.textAlign = 'left'; x.fillStyle = '#5df28a'; x.fillText(`OLEADA ${wave}`, 8, H - 10); }
 }
 
 let last = performance.now(), acc = 0, uiT = 0, manual = false;
@@ -845,12 +1025,13 @@ function loop(now) {
 }
 // Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
 window.__lab = {
-  state: () => ({ scen, wave, batType, hits, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }),
+  state: () => ({ T, scen, wave, batType, hits, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }),
   defaults: DEFAULTS, scenarios: Object.keys(SC),
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   world: () => G,
-  hitBox: e => { const { hitW, hitH } = labHitBox(e); return { hitW, hitH }; }
+  hitBox: e => { const { hitW, hitH } = labHitBox(e); return { hitW, hitH }; },
+  fichas: { F: () => F, menu: () => fMenu, abrir: abrirMenu, cerrar: cerrarMenu, morir: die, sync: syncShot }
 };
 segUI(); setType(1); setLv(0); setSc('murcielagos'); requestAnimationFrame(loop);
 

@@ -66,9 +66,29 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .keys{font-size:13px;color:var(--dim)}
 kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
 #desc{font-size:13px;color:var(--dim);margin:8px 0 0}
+button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
+/* menú de fichas (el mismo bloque va en juego.html) */
+#fov{position:absolute;inset:8px;display:flex;align-items:flex-start;justify-content:center;background:#04061ae6;border-radius:6px;padding:12px;overflow:auto}
+#fov[hidden],.fbtn[hidden]{display:none}
+.fpanel{width:100%;max-width:400px;text-align:center}
+.fpanel h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
+.fsub,.fnota{margin:6px 0;font-size:13px;color:var(--dim)}
+.fsel{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fsel button{text-align:center;min-height:36px;padding:4px}
+.fmejs{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fmejs b{text-align:center;color:var(--dim);font-weight:400}
+.fmejs button{text-align:center;min-height:40px;padding:3px 2px;font-size:12px;line-height:1.15}
+.fmejs button small{display:block;font-size:10px;opacity:.8}
+.fmejs button.e1{border-color:#5df28a;color:#5df28a}
+.fmejs button.e2{border-color:var(--acc);color:var(--acc);opacity:1}
+.fnota i{font-style:normal}.fnota .c1{color:#5df28a}.fnota .c2{color:var(--acc)}
+.fpanel .btns{margin:10px 0 4px}
+.fpanel .btns button{width:100%;text-align:center;font:12px "Press Start 2P",monospace;min-height:44px}
+.fpanel .btns button.main{background:var(--acc);color:#2a1600;border-color:#fff3b0}
+.fbtn{position:absolute;bottom:18px;right:18px;min-height:30px;padding:4px 8px;font:9px "Press Start 2P",monospace;background:#1a1f55cc;text-align:center;color:var(--acc)}
 </style>
 <div class="wrap">
-  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas></div>
+  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas><button class="fbtn" id="fbtn" hidden>FICHAS</button><div id="fov" hidden><div class="fpanel" id="fpn"></div></div></div>
   <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><button class="fire" id="fb">FUEGO</button></div></div>
   <div>
     <h1>Laboratorio de disparos</h1>
@@ -151,6 +171,15 @@ kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a
       <div class="lv" id="sc"></div>
       <p id="desc"></p>
       <div class="rng" id="distBox"><span>Distancia de las dianas</span><output id="o_dist"></output><input type="range" id="dist" min="80" max="480" step="10" value="120"></div>
+    </section>
+
+    <section class="card"><h2>Fichas</h2>
+      <p class="sub2">Se usan en el escenario "Fichas". Con el menú abierto (botón FICHAS sobre la pantalla o tecla <kbd>M</kbd>) todo se para.</p>
+      <div class="rng"><span>Probabilidad de que caiga al limpiar una oleada</span><output id="o_fprob"></output><input type="range" id="fprob" min="0" max="1" step=".05" value=".35"><small>Tras la última oleada del nivel (la 3) cae siempre</small></div>
+      <div class="rng"><span>Velocidad de caída</span><output id="o_fvel"></output><input type="range" id="fvel" min=".4" max="4" step=".1" value="1.4"><small>Píxeles por fotograma. Más lenta = llega a tu altura cuando la siguiente oleada ya está disparando</small></div>
+      <div class="rng"><span>Precio de comprar una mejora</span><output id="o_fcom"></output><input type="range" id="fcom" min="1" max="4" step="1" value="1"></div>
+      <div class="rng"><span>Precio de anclar una mejora</span><output id="o_fanc"></output><input type="range" id="fanc" min="1" max="6" step="1" value="2"><small>Lo anclado no se pierde al morir</small></div>
+      <div class="row"><button id="fgive">Dar ficha</button><button id="fdrop">Soltar una ficha ahora</button></div>
     </section>
 
     <section class="card"><h2>Disparo enemigo</h2>

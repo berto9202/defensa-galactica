@@ -212,6 +212,66 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   }, cajaBat);
   check(aciertos.dentroX && !aciertos.fueraX && aciertos.dentroY && !aciertos.fueraY,
     `en el laboratorio, una bala acierta justo dentro de la caja del murciélago del juego (${cajaBat.hitW * 2}×${cajaBat.hitH * 2}) y falla justo fuera` + (aciertos.dentroX && !aciertos.fueraX && aciertos.dentroY && !aciertos.fueraY ? '' : ': ' + JSON.stringify(aciertos)));
+  // Fichas: reglas de compra, anclaje, elección y muerte, pulsando los botones del menú
+  await page.click('#sc button[data-s=fichas]');
+  const fr = await page.evaluate(() => {
+    const L = window.__lab, Fx = L.fichas, F = () => Fx.F(), r = {}, $ = id => document.getElementById(id);
+    const act = (fa, t, n) => { const b = document.querySelector(`#fpn button[data-fa=${fa}][data-t=${t}][data-n="${n}"]`); if (!b || b.disabled) return false; b.click(); return true; };
+    const sel = (k, n) => document.querySelector(`#fpn button[data-fa=sel][data-k=${k}][data-n="${n}"]`).click();
+    const dar = (k = 1) => { for (let i = 0; i < k; i++) $('fgive').click(); };
+    r.inicio = JSON.stringify(F().own) === '{"L":[2,0,0],"R":[0,0,0],"C":[0,0,0]}' && F().sel.s === 1 && F().sel.f === 0 && F().n === 0;
+    Fx.abrir(); r.menuAbre = !$('fov').hidden;
+    r.sinFichas = !act('buy', 'R', 1);
+    dar(); r.compraR1 = act('buy', 'R', 1) && F().n === 0 && F().own.R[0] === 1;
+    dar(); r.escalon = !act('buy', 'R', 3) && act('buy', 'R', 2);
+    dar(); r.combo1 = act('buy', 'C', 1);
+    dar(); r.combo2SinLento2 = !act('buy', 'C', 2) && act('buy', 'L', 2) && F().n === 0;
+    sel('f', 1); r.sel11 = F().sel.s === 1 && F().sel.f === 1;          // con Combinado 1
+    sel('s', 2); r.sel20 = F().sel.s === 2 && F().sel.f === 0;          // 2 + 1 pediría Combinado 2: cambia a solo lentas
+    dar(2); r.anclaEscalon = !act('anc', 'R', 2) && act('anc', 'R', 1) && F().n === 0;
+    dar(2); r.anclaR2 = act('anc', 'R', 2);
+    dar(2); r.anclaC1 = act('anc', 'C', 1);
+    dar(1); r.compraR3 = act('buy', 'R', 3);
+    dar(3); sel('f', 3); sel('s', 0);
+    r.antes = JSON.stringify(F().own) + ` fichas ${F().n} disparo ${F().sel.s}+${F().sel.f}`;
+    Fx.cerrar(); Fx.morir();
+    r.despues = JSON.stringify(F().own) + ` fichas ${F().n} disparo ${F().sel.s}+${F().sel.f}`;
+    r.ejemplo = r.despues === '{"L":[2,0,0],"R":[2,2,0],"C":[2,0,0]} fichas 0 disparo 0+2';
+    return r;
+  });
+  const frMal = Object.entries(fr).filter(([k, v]) => v === false).map(([k]) => k);
+  check(!frMal.length, 'fichas: requisitos y precios de comprar y anclar, combinaciones y elección de disparo' + (frMal.length ? ': fallan ' + frMal.join(', ') : ''));
+  check(fr.ejemplo, `fichas: el ejemplo de Berto al morir (${fr.antes} → ${fr.despues})`);
+  // el disparo que sale es el elegido (tras morir: 2 rápidas, ninguna lenta)
+  await page.evaluate(() => { const G = window.__lab.world(); G.pb = []; G.P.cs = G.P.cf = 0; });
+  await page.keyboard.down(' '); await page.evaluate(() => window.__lab.step(1)); await page.keyboard.up(' ');
+  const salen = await page.evaluate(() => { const G = window.__lab.world(); return { lentas: G.pb.filter(b => b.slow).length, rapidas: G.pb.filter(b => !b.slow).length }; });
+  check(salen.lentas === 0 && salen.rapidas === 2, `fichas: sale el disparo elegido (${salen.lentas} lentas y ${salen.rapidas} rápidas)`);
+  // caída: probabilidad 0 en la oleada 1 → nada; probabilidad 1 → cae; tras la oleada 3 cae siempre
+  const caida = await page.evaluate(() => {
+    const L = window.__lab, F = () => L.fichas.F(), G = L.world(), r = {};
+    const barra = (id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input')); };
+    const limpia = w => { document.querySelector(`#bw button[data-w="${w}"]`).click(); F().drop = null; for (const e of G.en) e.dead = true; L.step(1); return !!F().drop; };
+    barra('fprob', 0); r.ola1prob0 = !limpia(1); r.ola3prob0 = limpia(3);
+    barra('fprob', 1); r.ola1prob1 = limpia(1);
+    barra('fprob', window.__lab.defaults.fprob);
+    // si llega al fondo sin tocar la nave, se pierde
+    const n0 = F().n; G.en = []; G.eb = [];
+    F().drop = { x: G.P.x > 240 ? 60 : 420, y: 600 }; L.step(60); r.sePierde = !F().drop && F().n === n0 && !L.fichas.menu();
+    // si cae sobre la nave, suma una y abre el menú con todo parado
+    F().drop = { x: G.P.x, y: 540 }; let k = 0; while (F().drop && k++ < 100) L.step(1);
+    r.coge = F().n === n0 + 1 && L.fichas.menu() && !document.getElementById('fov').hidden;
+    const t0 = L.state().T; L.step(30); r.pausa = L.state().T === t0;
+    L.fichas.cerrar(); F().drop = { x: 300, y: 200 }; L.step(1);
+    return r;
+  });
+  const caMal = Object.entries(caida).filter(([, v]) => !v).map(([k]) => k);
+  check(!caMal.length, 'fichas: caen al limpiar oleada (siempre tras la 3), se pierden si llegan al fondo y cogerlas abre el menú en pausa' + (caMal.length ? ': fallan ' + caMal.join(', ') : ''));
+  await capturar(page, 'lab-fichas-cae');
+  await page.evaluate(() => window.__lab.fichas.abrir());
+  await capturar(page, 'lab-fichas-menu');
+  await page.evaluate(() => window.__lab.fichas.cerrar());
+
   await page.check('#hbox');
   await page.evaluate(() => window.__lab.step(240));
   await capturar(page, 'lab-zonas-colision');
@@ -229,6 +289,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     check(!malas.length, `escenario "${sc}": sus enemigos usan la caja de impacto del murciélago del juego` + (malas.length ? ': ' + malas.join(', ') : ''));
     await capturar(page, 'lab-' + sc);
   }
+  await page.click('#sc button[data-s=murcielagos]');
   for (const t of [1, 2, 3]) {
     await page.click(`#bt button[data-t="${t}"]`);
     const r = await page.evaluate(() => { window.__lab.step(1500); return window.__lab.state(); });
