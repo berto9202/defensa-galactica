@@ -14,7 +14,7 @@
 - Elegir el próximo enemigo y escribir su ficha con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- `tasks/caja-impacto-balas.md`: caja de impacto de las balas igual en juego y laboratorio (hecha en la rama `caja-impacto-balas`, falta unirla a `main`).
+- `tasks/caja-impacto-balas.md`: caja de impacto de las balas igual en juego y laboratorio (hecha, en `main`).
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

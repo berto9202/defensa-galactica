@@ -56,4 +56,4 @@ lo baja a 4 en el mismo paso; se corrigió la prueba (`fl > 0`), no el juego.
 - El pájaro de los tiradores se encoge al aletear y su colisión con la nave usa el dibujo entero (ya apuntado en `colisiones-nave.md`).
 
 ## Siguiente paso
-Hecha en la rama `caja-impacto-balas`. Falta que Berto diga si se sube y se une a `main`.
+Ninguno: unida a `main` el 2026-12-20.
