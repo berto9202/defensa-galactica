@@ -16,7 +16,7 @@
 ## Tareas abiertas
 - `tasks/barra-tactil.md`: la barra llega a los extremos (en `main`; falta que Berto la pruebe en el móvil).
 - `tasks/fichas-disparo.md`: fichas para mejorar y anclar el disparo, hecha y en `main` (juego y laboratorio); rama borrada.
-- `tasks/ficha-sin-menu.md`: coger una ficha ya no abre el menú (hecha en la rama `ficha-sin-menu`; falta subirla).
+- `tasks/ficha-sin-menu.md`: coger una ficha ya no abre el menú (en `main`; rama borrada).
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

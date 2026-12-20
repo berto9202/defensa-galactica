@@ -31,4 +31,4 @@ La ficha suena y se suma al contador; el menú se abre con el botón FICHAS, la 
 - Al cerrar el menú de fichas o la pausa no hay un momento de invulnerabilidad.
 
 ## Siguiente paso
-Que Berto lo juegue.
+Unida a `main` el 2026-12-20. Que Berto lo juegue.
