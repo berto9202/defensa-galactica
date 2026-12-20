@@ -14,14 +14,12 @@
 - Elegir el próximo enemigo y escribir su ficha con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- `tasks/barra-tactil.md`: la barra llega a los extremos (en `main`; falta que Berto la pruebe en el móvil).
-- `tasks/fichas-disparo.md`: fichas para mejorar y anclar el disparo, hecha y en `main` (juego y laboratorio); rama borrada.
-- `tasks/ficha-sin-menu.md`: coger una ficha ya no abre el menú (en `main`; rama borrada).
+- Ninguna en curso. Barra táctil, fichas y ficha sin menú: hechas y validadas por Berto jugando (2026-12-20).
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
   No tienen por qué ser coherentes entre sí, pero cada uno con un comportamiento propio reconocible.
 
 ## Bloqueos o dudas para Berto
-- Jugar con las fichas: ¿la probabilidad (0,35), la velocidad de caída (1,4) y los precios (1 y 2) están bien?
-- Jugar con las colisiones nuevas: ¿la dificultad sigue bien ahora que las alas reciben golpes?
+- Ninguna. Berto validó jugando las colisiones, la barra y las fichas (2026-12-20). Los números de las fichas
+  (`FICHA_DEFAULTS`) puede retocarlos más adelante según avance el juego.
