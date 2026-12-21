@@ -16,7 +16,7 @@
   con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- [Laboratorio por fases](tasks/laboratorio-fases.md) (rama `laboratorio-fases`): ficha aprobada, en curso.
+- [Laboratorio por fases](tasks/laboratorio-fases.md) (rama `laboratorio-fases`): hecha y unida a `main`; falta que Berto la valide.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

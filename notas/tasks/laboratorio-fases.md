@@ -1,6 +1,6 @@
 # Tarea: el laboratorio empieza por la fase que quieres probar
 
-**Estado:** en curso
+**Estado:** hecha, falta que Berto la valide en el laboratorio
 **Carril:** spec
 **Rama:** laboratorio-fases
 **Fecha:** 2026-12-21
@@ -48,20 +48,37 @@ y que "Copiar ajustes para Claude" copie solo esas barras.
   (puede que se rehaga parte del laboratorio cuando el juego crezca).
 
 ## Checklist
-- [ ] Tarjeta "¿Qué quieres probar?" arriba con los dos grupos: captura del laboratorio
-- [ ] Se recuerda la última fase: prueba de recarga en `probar.mjs`
-- [ ] Cada fase muestra solo sus tarjetas y los comunes plegados: comprobación por fase en `probar.mjs`
-- [ ] Copiar solo la fase y los comunes cambiados: comprobación del texto en `probar.mjs`
-- [ ] `node tools/probar.mjs --capturas` en verde
+- [x] Tarjeta "¿Qué quieres probar?" arriba con los dos grupos: captura `.capturas/lab-panel.png` (tras recargar sale
+      Tiradores marcado, solo su tarjeta "Disparo enemigo", Medidas y "Ajustes comunes" plegado)
+- [x] Se recuerda la última fase: prueba de recarga en `probar.mjs`
+- [x] Cada fase muestra solo sus tarjetas y los comunes plegados: comprobación por fase en `probar.mjs`
+- [x] Copiar solo la fase y los comunes cambiados: comprobación del texto en `probar.mjs`
+- [x] `node tools/probar.mjs --capturas` en verde
 
 ## Pruebas
 ```
-<salida>
+  ✔ fase "murcielagos": solo se ven sus tarjetas (cBat,cEnem) y los comunes plegados
+  ✔ fase "murcielagos": copiar lleva sus valores y no los de otras fases
+  ✔ fase "fichas": solo se ven sus tarjetas (cBat,cEnem,cFichas) y los comunes plegados
+  ✔ fase "fichas": copiar lleva sus valores y no los de otras fases
+  ✔ fase "dianas": solo se ven sus tarjetas (distBox) y los comunes plegados
+  ✔ fase "dianas": copiar lleva sus valores y no los de otras fases
+  ✔ fase "embestida" / "rodeo": solo se ven sus tarjetas (ninguna) y los comunes plegados; copiar, ídem
+  ✔ fase "tiradores": solo se ven sus tarjetas (cEnem) y los comunes plegados
+  ✔ fase "tiradores": copiar lleva sus valores y no los de otras fases
+  ✔ copiar lleva los ajustes comunes cambiados (y no la velocidad del laboratorio): {"cap":3}
+  ✔ al volver a abrir el laboratorio sale la última fase elegida (tiradores)
+  ✔ sin errores en la consola
+✔ Todo correcto
 ```
+Notas de la implementación:
+- La velocidad del juego (General) no se copia: es una herramienta del laboratorio, no un valor del juego.
+- Las casillas de las tarjetas de la fase se copian con su id (`bopen`, `beye`…), como las barras.
+- Arreglado de paso: la barra "Distancia de las dianas" no se escondía nunca (el CSS de `.rng` ganaba al `hidden`).
 
 ## Fuera de alcance
 - Plegar en subapartados la tarjeta de los murciélagos (es larga, pero todo es suyo).
 - Recordar los valores de las barras entre visitas (chocaría con que los `*_DEFAULTS` sean la única fuente de verdad).
 
 ## Siguiente paso
-Programarlo.
+Que Berto lo pruebe: abrir el laboratorio, cambiar de fase, recargar y copiar ajustes. Si le vale, borrar la rama.

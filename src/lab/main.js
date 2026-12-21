@@ -25,24 +25,29 @@ const LAB_SPR = {
 // Los dibujos de prueba no tienen ficha y usan la del murciélago.
 const LAB_FICHA = { bat: 'murcielago' };
 const labHitBox = e => ENEMIES[LAB_FICHA[e.k]] || ENEMIES.murcielago;
+// Fases del laboratorio. g: grupo ('juego' = fases del juego, 'disparo' = pruebas de disparo).
+// t: tarjetas propias (ids del HTML); solo se ven esas, y "Copiar ajustes" copia solo sus valores.
+// Un enemigo nuevo añade aquí su fase con su tarjeta.
 const SC = {
-  murcielagos: ['Murciélagos verdes', 'Cruzan arriba y luego hacen la Λ junto al borde. Se configuran en la tarjeta de arriba.'],
-  dianas: ['Dianas fijas', 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.'],
-  embestida: ['Embestida', 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.'],
-  rodeo: ['Rodeo por abajo', 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.'],
-  tiradores: ['Tiradores con inercia', 'Se mueven a tirones y paran. Si disparan en marcha, la bala sale rápida; si están parados, cae despacio y se acumulan muchas.'],
-  fichas: ['Fichas', 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.']
+  murcielagos: { g: 'juego', n: 'Murciélagos verdes', t: ['cBat', 'cEnem'], d: 'Cruzan arriba y luego hacen la Λ junto al borde. Se configuran en la tarjeta de abajo.' },
+  fichas: { g: 'juego', n: 'Fichas', t: ['cFichas', 'cBat', 'cEnem'], d: 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.' },
+  dianas: { g: 'disparo', n: 'Dianas fijas', t: ['distBox'], d: 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.' },
+  embestida: { g: 'disparo', n: 'Embestida', t: [], d: 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.' },
+  rodeo: { g: 'disparo', n: 'Rodeo por abajo', t: [], d: 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.' },
+  tiradores: { g: 'disparo', n: 'Tiradores con inercia', t: ['cEnem'], d: 'Se mueven a tirones y paran. Si disparan en marcha, la bala sale rápida; si están parados, cae despacio y se acumulan muchas.' }
 };
+const SC_TARJETAS = [...new Set(Object.values(SC).flatMap(f => f.t))];
+const SC_GUARDA = 'dg-lab-fase';   // la última fase elegida se recuerda en el navegador
 
 /* barras de ajuste: valores iniciales desde los módulos */
 const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS };
-const cfg = {};
+const cfg = {}, CFG_INI = {};   // CFG_INI: valor de partida de cada barra, para copiar solo los comunes cambiados
 const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
 for (const id of RANGES) {
   const i = $(id), o = $('o_' + id);
   if (id in DEFAULTS) i.value = DEFAULTS[id];
   const u = () => { cfg[id] = +i.value; o.textContent = i.value; };
-  i.addEventListener('input', u); u();
+  i.addEventListener('input', u); u(); CFG_INI[id] = cfg[id];
   // botones − y + junto al valor
   const mk = (t, d) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'st'; b.textContent = t;
@@ -71,7 +76,7 @@ const batOpts = () => ({ variant: batType, mode: batMode, exit: batExit, open: $
 const onIn = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(v)));
 const clickOn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
 $('lv').innerHTML = SHOT_LEVELS.map((l, i) => `<button data-l="${i}">${i + 1} · ${l[0]}</button>`).join('');
-$('sc').innerHTML = Object.entries(SC).map(([k, v]) => `<button data-s="${k}">${v[0]}</button>`).join('');
+for (const [id, g] of [['scJ', 'juego'], ['scP', 'disparo']]) $(id).innerHTML = Object.entries(SC).filter(([, f]) => f.g === g).map(([k, f]) => `<button data-s="${k}">${f.n}</button>`).join('');
 for (const id of ['pS', 'pF']) $(id).insertAdjacentHTML('beforeend', PATTERNS.map((n, i) => `<button data-n="${i}">${n}</button>`).join(''));
 function paint() {
   lvl = SHOT_LEVELS.findIndex(l => l[1] === pS && l[2] === pF);
@@ -83,10 +88,12 @@ clickOn('pS', d => { if (scen === 'fichas') { fichaMenuAccion(F, cfg, { fa: 'sel
 clickOn('pF', d => { if (scen === 'fichas') { fichaMenuAccion(F, cfg, { fa: 'sel', k: 'f', n: d.n }); return syncShot(); } pF = +d.n; paint(); });
 clickOn('lv', d => setLv(+d.l));
 function setSc(k) {
-  scen = k; batGo = false; G.en = []; G.eb = []; spawnT = 0; onIn('#sc button', 's', k); $('desc').textContent = SC[k][1]; $('distBox').hidden = k !== 'dianas';
+  scen = k; batGo = false; G.en = []; G.eb = []; spawnT = 0; onIn('button[data-s]', 's', k); $('desc').textContent = SC[k].d;
+  for (const id of SC_TARJETAS) $(id).hidden = !SC[k].t.includes(id);
+  try { localStorage.setItem(SC_GUARDA, k); } catch (e) { /* sin almacenamiento: no se recuerda */ }
   $('fbtn').hidden = k !== 'fichas'; cerrarMenu(); F = fichaNueva(); fOla = false; if (k === 'fichas') syncShot();
 }
-clickOn('sc', d => setSc(d.s));
+clickOn('scJ', d => setSc(d.s)); clickOn('scP', d => setSc(d.s));
 function setType(t) { batType = t; onIn('#bt button', 't', t); }
 clickOn('bt', d => { setType(+d.t); if (!batScen()) setSc('murcielagos'); batWave(1); });
 function setWave(w) { wave = w; onIn('#bw button', 'w', w); }
@@ -110,8 +117,19 @@ clickOn('bm', d => { batMode = d.m; segUI(); });
 clickOn('bex', d => { batExit = d.e; segUI(); });
 $('up').onclick = () => { setLv(lvl < 0 ? 0 : lvl + 1); snd(780, .15, 'triangle'); };
 $('die').onclick = () => die();
+// Ajustes de la fase: sus tarjetas y, de los comunes, solo lo que se ha cambiado (sin la velocidad del laboratorio)
+function ajustesFase() {
+  const o = { fase: scen };
+  for (const id of SC[scen].t) for (const i of $(id).querySelectorAll('input')) o[i.id] = i.type === 'checkbox' ? i.checked : cfg[i.id];
+  if (batScen()) Object.assign(o, { tipo: batType, oleada: wave, patron: batMode, salida: batExit });
+  const com = {};
+  for (const i of $('comunes').querySelectorAll('input[type=range]')) if (i.id !== 'gs' && cfg[i.id] !== CFG_INI[i.id]) com[i.id] = cfg[i.id];
+  if (scen !== 'fichas' && (pS !== 1 || pF !== 0)) Object.assign(com, { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] });
+  if (Object.keys(com).length) o.comunesCambiados = com;
+  return o;
+}
 $('copy').onclick = async () => {
-  const t = 'Ajustes del laboratorio: ' + JSON.stringify({ nivel: lvl < 0 ? 'personalizado' : lvl + 1, lentos: PATTERNS[pS], rapidos: PATTERNS[pF], tipo: batType, abrirse: $('bopen').checked, ojosPorTipo: $('beye').checked, bombas: $('bbomb').checked, siguienteTipo: $('btn').checked, oleada: wave, encadenar: $('brep').checked, patron: batMode, salida: batExit, soloLentas: $('bonly').checked, escenario: scen, autodisparo: $('auto').checked, ...cfg });
+  const t = `Ajustes del laboratorio (${SC[scen].n}): ` + JSON.stringify(ajustesFase());
   try { await navigator.clipboard.writeText(t); $('copy').textContent = '¡Copiado! Pégamelo en el chat'; } catch (e) { $('copy').textContent = t; }
   setTimeout(() => $('copy').textContent = 'Copiar ajustes para Claude', 4000);
 };
@@ -243,10 +261,12 @@ function loop(now) {
 window.__lab = {
   state: () => ({ T, scen, wave, batType, hits, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }),
   defaults: DEFAULTS, scenarios: Object.keys(SC),
+  ajustes: ajustesFase, tarjetas: () => SC_TARJETAS.filter(id => !$(id).hidden), comunesAbiertos: () => $('comunes').open,
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   world: () => G,
   hitBox: e => { const { hitW, hitH } = labHitBox(e); return { hitW, hitH }; },
   fichas: { F: () => F, menu: () => fMenu, abrir: abrirMenu, cerrar: cerrarMenu, morir: die, sync: syncShot }
 };
-segUI(); setType(1); setLv(0); setSc('murcielagos'); requestAnimationFrame(loop);
+let faseGuardada = null; try { faseGuardada = localStorage.getItem(SC_GUARDA); } catch (e) { /* sin almacenamiento */ }
+segUI(); setType(1); setLv(0); setSc(faseGuardada in SC ? faseGuardada : 'murcielagos'); requestAnimationFrame(loop);
