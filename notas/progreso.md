@@ -25,5 +25,5 @@
   "Campos de …" (asteroides, minas o almacenaje con contenedores que forman laberinto).
 
 ## Bloqueos o dudas para Berto
-- Ninguna. Puede retocar más adelante los números de las fichas (`FICHA_DEFAULTS`). Extras sin hacer, por si los
-  quiere: aviso "+1 FICHA" al cogerla e invulnerabilidad breve al volver del menú.
+- Ninguna. Las fichas se quedan como están: Berto descarta los extras ("+1 FICHA", invulnerabilidad al volver del
+  menú) y, si quiere, retocará más adelante los números (`FICHA_DEFAULTS`).

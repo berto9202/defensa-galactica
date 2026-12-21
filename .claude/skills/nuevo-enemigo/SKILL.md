@@ -21,11 +21,11 @@ Tres entregas, cada una comprobada. No saltes a la siguiente sin el visto bueno 
    (ids = claves de `<PREFIJO>_DEFAULTS`) y sus valores en el "Copiar ajustes para Claude".
 3. Si el enemigo trae una regla medible nueva (p. ej. "nunca baja de la línea X"), añádela a `tools/probar.mjs`.
 4. `node tools/probar.mjs --capturas` en verde. Mira las capturas del escenario tú mismo y describe lo que ves.
-5. Commit y pide permiso para push. Dile a Berto qué barras probar primero y qué buscar.
+5. Commit, une a `main` sin preguntar y pide permiso para push. Dile a Berto qué barras probar primero y qué buscar.
 
 ## 3. Al juego
 1. Cuando Berto pegue sus ajustes: pásalos a `<PREFIJO>_DEFAULTS` (pega el texto en la nota, en "Ajustes de Berto").
 2. Añade sus niveles a `src/levels.js` y, si hace falta, el texto del menú.
 3. `node tools/probar.mjs` en verde: las barras arrancan con los nuevos valores y el bot limpia sus oleadas.
    Apunta en la nota cuánto tarda el bot y cuántas balas hay como máximo, para comparar con otros niveles.
-4. Commit, pide permiso para push y pregunta si se une a `main`.
+4. Commit, une a `main` sin preguntar y pide permiso para push. Cuando Berto valide el enemigo en el juego, borra la rama.

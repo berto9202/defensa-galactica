@@ -17,4 +17,6 @@ description: Usar antes de empezar cualquier cambio de código o contenido que n
 6. Escribe un checklist de 2 a 6 pasos. Cada paso lleva la prueba que lo demostrará.
 7. Añade la tarea a "Tareas abiertas" en `notas/progreso.md`.
 8. Implementa paso a paso. Marca cada casilla solo después de pegar la prueba (skill `verificar`).
-9. Al terminar: commit en la rama (incluido `docs/`) y pregunta a Berto si hace push.
+9. Al terminar cada entrega: commit en la rama (incluido `docs/`) y únela a `main` sin preguntar
+   (`git switch main && git merge --no-ff <slug> && git switch <slug>`). Pregunta a Berto si hace push.
+   La rama sigue viva para los ajustes; cuando Berto valide el resultado, bórrala (`git branch -d <slug>`).

@@ -29,8 +29,9 @@ Spec aprobada → escenario con barras en el laboratorio → Berto ajusta y pega
 - Lo que no se puede probar con el bot (si "se siente bien") lo decide Berto en el laboratorio: dilo así.
 - Haz solo lo que pide la nota. Lo que descubras de más va a "Fuera de alcance".
 - Una decisión que afecte al futuro va al final de `notas/decisiones.md` (fecha, decisión, porqué).
-- Git: una rama por tarea (`enemigo-<nombre>`, `nivel-<n>`…). Commit también de `docs/`.
-  Pide permiso antes de `git push`, de unir a `main` y de borrar ficheros.
+- Git: una rama por tarea (`enemigo-<nombre>`, `nivel-<n>`…) creada desde `main`. Commit también de `docs/`.
+  Cada entrega con las pruebas en verde se une a `main` **sin preguntar**; la rama sigue viva para los ajustes y se
+  borra cuando Berto valida el resultado. Pide permiso antes de `git push` y de borrar ficheros.
 
 ## Reglas del código (las comprueba tools/build.mjs)
 - Módulos ES con imports de **una sola línea** y llaves: `import { a, b } from './x.js';`
