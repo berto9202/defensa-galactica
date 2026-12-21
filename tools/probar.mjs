@@ -89,6 +89,9 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     check(izq === 18 && der === W - 18 && Math.abs(centro - W / 2) < 1, `barra: a 20 px del borde la nave va a tope a cada lado y en el centro va al centro (${izq.toFixed(0)} · ${centro.toFixed(0)} · ${der.toFixed(0)})`);
   }
 
+  // Las pruebas de muerte, colisiones y fichas van sin rocas (una roca al azar podría cambiar el resultado);
+  // los asteroides tienen sus pruebas propias y el bot juega con ellos
+  await page.evaluate(() => window.__dg.rocas(0));
   // Morir repite la oleada y devuelve los puntos del principio de la oleada
   const muerte = await page.evaluate(() => {
     const d = window.__dg; d.manual(true); d.start();
@@ -194,6 +197,37 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   await page.evaluate(() => { const d = window.__dg; d.start(); d.manual(true); d.step(5); d.fichas.F().n = 2; d.fichas.abrir(); });
   await capturar(page, 'juego-fichas-menu');
   await page.evaluate(() => window.__dg.fichas.cerrar());
+
+  // Asteroides en el juego (notas/tasks/enemigo-asteroides.md)
+  const astJ = await page.evaluate(() => {
+    const d = window.__dg, r = {}, A = d.elements.asteroide, G = () => d.world(); d.manual(true); d.rocas(0); d.start(); d.step(1);
+    r.ritmoDeLosDefaults = d.cfg().arate === A.defaults.arate;
+    // una bala la rompe, se gasta y suma sus puntos (antes de que entren los murciélagos)
+    d.goto(0, 1); G().P.inv = 9999; G().ast = [];
+    const roca = d.asteroides.aparecer(0); Object.assign(roca, { x: 240, y: 300, vx: 0, vy: .05 });
+    const s0 = d.state().score; G().pb = [{ x: 240, y: 300, vx: 0, vy: 0, slow: false }]; d.step(1);
+    r.balaRompeYPuntua = roca.dead && G().pb.length === 0 && d.state().score === s0 + A.puntos[0] && G().ast.length === 2;
+    // no impiden acabar la oleada: con rocas en pantalla, limpiar los murciélagos pasa a la oleada 2
+    const queda = G().ast[0]; Object.assign(queda, { y: 80, vy: .01 });
+    for (const e of G().en) e.dead = true; for (let i = 0; i < 120; i++) { G().P.inv = 9999; d.step(1); }
+    r.noBloqueanOleada = d.state().wave === 2 && G().ast.includes(queda);
+    // tocarla mata, se señala como asteroide y al volver ya no quedan rocas
+    G().ast = []; G().eb = []; G().P.inv = 0;
+    const c = d.asteroides.aparecer(1); Object.assign(c, { x: G().P.x, y: 598, vx: 0, vy: .01 }); d.step(1);
+    r.mata = d.state().st === 'dead' && d.state().killer === 'UN ASTEROIDE';
+    d.step(200); r.alVolverSinRocas = d.state().st === 'play' && G().ast.length === 0;
+    // salen solas al ritmo marcado: con 40 por minuto, en un minuto unas 40; con ast: 0 en el nivel, ninguna
+    const cuenta = () => { const vistas = new Set(); for (let i = 0; i < 3600; i++) { G().P.inv = 9999; d.step(1); for (const a of G().ast) vistas.add(a); } return vistas.size; };
+    d.goto(0, 1); G().ast = []; d.rocas(40); r.en1min40 = cuenta(); r.ritmo = r.en1min40 >= 20 && r.en1min40 <= 65;
+    d.rocas(null); d.levels[0].ast = 0; d.goto(0, 1); G().ast = []; r.nivelSinRocas = cuenta() === 0; delete d.levels[0].ast;
+    d.rocas(0); G().ast = [];
+    return r;
+  });
+  const astJMal = Object.entries(astJ).filter(([k, v]) => v === false).map(([k]) => k);
+  check(!astJMal.length, `asteroides en el juego: salen con las rocas por minuto de los defaults (o las del nivel; con 0, ninguna), una bala los rompe y suma, no impiden acabar la oleada, matan y se borran al morir (40/min → ${astJ.en1min40} en un minuto)` + (astJMal.length ? ': fallan ' + astJMal.join(', ') : ''));
+  await page.evaluate(() => { const d = window.__dg; d.start(); d.manual(true); d.step(200); for (const [t, x, y] of [[0, 110, 260], [1, 330, 200], [2, 250, 380]]) Object.assign(d.asteroides.aparecer(t), { x, y }); d.world().P.inv = 9999; d.step(20); });
+  await capturar(page, 'juego-asteroides');
+  await page.evaluate(() => window.__dg.rocas(null));   // el bot juega con las rocas de cada nivel
 
   // Bot invulnerable que juega cada oleada de cada nivel y vigila las reglas de diseño
   const niveles = await page.evaluate(() => window.__dg.levels.map(l => ({ ...l, waves: window.__dg.enemies[l.enemy].waves })));

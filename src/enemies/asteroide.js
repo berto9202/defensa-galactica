@@ -12,7 +12,7 @@ import { spr } from '../core/sprites.js';
 
 // Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
 export const AST_DEFAULTS = {
-  arate: 4,     // rocas por minuto (de media, al azar)
+  arate: 6,     // rocas por minuto (de media, al azar). Cada nivel puede cambiarlo con `ast` en src/levels.js
   apg: 3,       // peso del tamaño grande al aparecer
   apm: 4,       // peso del mediano
   app: 3,       // peso del pequeño
