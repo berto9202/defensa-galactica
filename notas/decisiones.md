@@ -63,3 +63,9 @@
 - **Porqué:** Berto trabaja solo y en orden, y al final siempre pedía unir y borrar la rama: preguntar cada vez
   frenaba el trabajo y daba pie a líos entre ramas.
 - **Alternativas descartadas:** trabajar directamente en `main` (se pierde la rama donde ir ajustando la tarea).
+
+## 2026-12-21 — Push sin preguntar (completa la anterior)
+- **Decisión:** tras cada commit se hace push de la rama, y de `main` cuando se une, sin pedir permiso. Al validar
+  una tarea su rama se borra también en GitHub. Solo borrar ficheros sigue necesitando permiso.
+- **Porqué:** Claude trabaja en un servidor y Berto lee las fichas y notas nuevas desde la app de GitHub o el
+  navegador, sin depender del chat.

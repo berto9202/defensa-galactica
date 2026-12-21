@@ -15,5 +15,5 @@ description: Usar cuando Berto diga "cerramos", "lo dejamos aquí" o al terminar
 4. Si se tomó alguna decisión que afecte al futuro, añádela al final de `notas/decisiones.md`.
 5. Si creaste un artículo nuevo en `notas/`, añádelo a `notas/index.md`.
 6. No marques como hecha ninguna tarea sin prueba pegada en su nota.
-7. Haz commit de las notas en la rama actual. Pregunta antes de hacer push.
+7. Haz commit de las notas en la rama actual y haz push sin preguntar (y de `main` si la uniste).
 8. Termina con un resumen de 3 líneas: qué se hizo, qué queda y el siguiente paso.

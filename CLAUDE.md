@@ -31,7 +31,8 @@ Spec aprobada → escenario con barras en el laboratorio → Berto ajusta y pega
 - Una decisión que afecte al futuro va al final de `notas/decisiones.md` (fecha, decisión, porqué).
 - Git: una rama por tarea (`enemigo-<nombre>`, `nivel-<n>`…) creada desde `main`. Commit también de `docs/`.
   Cada entrega con las pruebas en verde se une a `main` **sin preguntar**; la rama sigue viva para los ajustes y se
-  borra cuando Berto valida el resultado. Pide permiso antes de `git push` y de borrar ficheros.
+  borra (también en GitHub) cuando Berto valida el resultado. **Push sin preguntar** después de cada commit, de la
+  rama y de `main`: Berto lee las fichas y las notas desde la app de GitHub. Pide permiso antes de borrar ficheros.
 
 ## Reglas del código (las comprueba tools/build.mjs)
 - Módulos ES con imports de **una sola línea** y llaves: `import { a, b } from './x.js';`

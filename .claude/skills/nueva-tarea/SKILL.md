@@ -12,11 +12,13 @@ description: Usar antes de empezar cualquier cambio de código o contenido que n
    - **spec** si es una mecánica nueva, una fase, cambia una regla de `notas/decisiones.md`
      o toca más de 3 ficheros.
    - **tarea** en cualquier otro caso.
-5. En carril spec: rellena la sección *Spec*, enséñasela a Berto y **para** hasta que la apruebe.
+5. En carril spec: rellena la sección *Spec*, haz commit y push de la rama (`git push -u origin <slug>`) para que
+   Berto la lea en GitHub, enséñasela y **para** hasta que la apruebe.
    Si la mecánica se puede probar con barras, la primera entrega es el escenario del laboratorio.
 6. Escribe un checklist de 2 a 6 pasos. Cada paso lleva la prueba que lo demostrará.
 7. Añade la tarea a "Tareas abiertas" en `notas/progreso.md`.
-8. Implementa paso a paso. Marca cada casilla solo después de pegar la prueba (skill `verificar`).
+8. Implementa paso a paso. Tras cada commit, push de la rama sin preguntar. Marca cada casilla solo después de pegar la prueba (skill `verificar`).
 9. Al terminar cada entrega: commit en la rama (incluido `docs/`) y únela a `main` sin preguntar
-   (`git switch main && git merge --no-ff <slug> && git switch <slug>`). Pregunta a Berto si hace push.
-   La rama sigue viva para los ajustes; cuando Berto valide el resultado, bórrala (`git branch -d <slug>`).
+   (`git switch main && git merge --no-ff <slug> && git push origin main && git switch <slug>`).
+   La rama sigue viva para los ajustes; cuando Berto valide el resultado, bórrala aquí y en GitHub
+   (`git branch -d <slug> && git push origin --delete <slug>`).
