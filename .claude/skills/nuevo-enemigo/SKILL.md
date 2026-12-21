@@ -12,7 +12,8 @@ Tres entregas, cada una comprobada. No saltes a la siguiente sin el visto bueno 
 2. Copia `notas/tasks/_plantilla-enemigo.md` a `notas/tasks/enemigo-<nombre>.md` y rellena la ficha.
    Diseño original: puede usar ideas del género, pero no copia enemigos, sprites ni niveles de otros juegos.
 3. Crea la rama `enemigo-<nombre>` desde `main` y añade la tarea a `notas/progreso.md`.
-4. Enseña la ficha y **para** hasta que Berto la apruebe (marca "Aprobada" con la fecha).
+4. Commit y push de la rama (`git push -u origin enemigo-<nombre>`) para que Berto la lea en GitHub.
+   Enseña la ficha y **para** hasta que Berto la apruebe (marca "Aprobada" con la fecha).
 
 ## 2. Laboratorio
 1. `src/enemies/<nombre>.js` con un prefijo propio (`<PREFIJO>_DEFAULTS`, `<PREFIJO>_OPTIONS`, spawn y update),
@@ -21,11 +22,11 @@ Tres entregas, cada una comprobada. No saltes a la siguiente sin el visto bueno 
    (ids = claves de `<PREFIJO>_DEFAULTS`) y sus valores en el "Copiar ajustes para Claude".
 3. Si el enemigo trae una regla medible nueva (p. ej. "nunca baja de la línea X"), añádela a `tools/probar.mjs`.
 4. `node tools/probar.mjs --capturas` en verde. Mira las capturas del escenario tú mismo y describe lo que ves.
-5. Commit, une a `main` sin preguntar y pide permiso para push. Dile a Berto qué barras probar primero y qué buscar.
+5. Commit, une a `main` y haz push de los dos sin preguntar. Dile a Berto qué barras probar primero y qué buscar.
 
 ## 3. Al juego
 1. Cuando Berto pegue sus ajustes: pásalos a `<PREFIJO>_DEFAULTS` (pega el texto en la nota, en "Ajustes de Berto").
 2. Añade sus niveles a `src/levels.js` y, si hace falta, el texto del menú.
 3. `node tools/probar.mjs` en verde: las barras arrancan con los nuevos valores y el bot limpia sus oleadas.
    Apunta en la nota cuánto tarda el bot y cuántas balas hay como máximo, para comparar con otros niveles.
-4. Commit, une a `main` sin preguntar y pide permiso para push. Cuando Berto valide el enemigo en el juego, borra la rama.
+4. Commit, une a `main` y haz push sin preguntar. Cuando Berto valide el enemigo en el juego, borra la rama aquí y en GitHub.
