@@ -17,7 +17,7 @@
   con la skill `nuevo-enemigo`. Su fase entra en el laboratorio en el grupo "Fases del juego".
 
 ## Tareas abiertas
-- Ninguna.
+- [Asteroides](tasks/enemigo-asteroides.md) (rama `enemigo-asteroides`): ficha escrita, falta la aprobación de Berto.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
