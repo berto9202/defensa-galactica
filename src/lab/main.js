@@ -1,13 +1,13 @@
 // LABORATORIO: probar cada mecánica por separado con barras de ajuste.
 // Usa los mismos módulos que el juego; sus valores iniciales salen de los *_DEFAULTS de cada módulo.
 import { W, H, PY, FONT, clamp, rnd } from '../core/base.js';
-import { spr } from '../core/sprites.js';
+import { spr, sprRepintar, SPR_PRUEBA } from '../core/sprites.js';
 import { snd } from '../core/audio.js';
 import { input, setupInput, placeKnob } from '../core/input.js';
 import { makeWorld, movePlayer, explode, drawShip } from '../core/world.js';
 import { SHOT_DEFAULTS, PATTERNS, SHOT_LEVELS, liveVolleys, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
 import { ENEMY_SHOT_DEFAULTS, inertiaShot, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
-import { spriteHitsShip, drawCollisionZones } from '../core/collision.js';
+import { spriteHitsShip, spriteMask, drawCollisionZones } from '../core/collision.js';
 import { BAT_DEFAULTS, spawnBatWave, updateBat } from '../enemies/murcielago.js';
 import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
 import { FICHA_DEFAULTS, fichaNueva, fichaMorir, fichaOleadaLimpia, fichaPaso, fichaDibujar, fichaMenuHTML, fichaMenuAccion } from '../core/fichas.js';
@@ -264,7 +264,12 @@ window.__lab = {
   ajustes: ajustesFase, tarjetas: () => SC_TARJETAS.filter(id => !$(id).hidden), comunesAbiertos: () => $('comunes').open,
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
-  world: () => G,
+  world: () => G, sprites: SPR_PRUEBA,
+  formaDeDibujoVaciado: () => {
+    const c = spr(['.w.', 'www']); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let pintados = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) pintados++;
+    const r = { pintados, forma: spriteMask(c).on.reduce((a, b) => a + b, 0), esperada: 4 * 9 }; sprRepintar(); return r;
+  },
   hitBox: e => { const { hitW, hitH } = labHitBox(e); return { hitW, hitH }; },
   fichas: { F: () => F, menu: () => fMenu, abrir: abrirMenu, cerrar: cerrarMenu, morir: die, sync: syncShot }
 };

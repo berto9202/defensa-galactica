@@ -2,7 +2,7 @@
 // Al morir se congela la escena señalando lo que te mató y se repite la oleada en la que estabas.
 // El disparo lo marcan las fichas (src/core/fichas.js): caen entre oleadas y sirven para comprar y anclar disparos.
 import { W, H, PY, FONT, clamp } from '../core/base.js';
-import { MINI_SHIP, SHIP } from '../core/sprites.js';
+import { MINI_SHIP, SHIP, SPR_PRUEBA } from '../core/sprites.js';
 import { audio, audioCtx, snd, boom } from '../core/audio.js';
 import { input, setupInput, placeKnob, firePressed } from '../core/input.js';
 import { makeWorld, movePlayer, explode, stepParticles, drawParticles, stepStars, drawBackground, drawShip } from '../core/world.js';
@@ -190,7 +190,7 @@ window.__dg = {
   step: (n = 1) => { for (let i = 0; i < n; i++) step(); draw(); },
   start: () => start(),
   goto: (l, w = 1) => { lvl = l; startWave(w); st = 'play'; ov.hidden = true; },
-  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES, ship: SHIP,
+  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES, ship: SHIP, sprites: SPR_PRUEBA,
   fichas: { F: () => F, abrir: abrirFichas, cerrar: () => { if (st === 'fichas') resume(); } }
 };
 showMenu(); requestAnimationFrame(loop);
