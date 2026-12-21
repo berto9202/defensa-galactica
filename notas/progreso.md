@@ -17,6 +17,8 @@
 
 ## Tareas abiertas
 - [Laboratorio por fases](tasks/laboratorio-fases.md) (rama `laboratorio-fases`): hecha y unida a `main`; falta que Berto la valide.
+- [Sprites que desaparecen](tasks/sprites-desaparecen.md) (rama `sprites-desaparecen`): hecha y unida a `main`;
+  falta que Berto confirme jugando que no vuelve a pasar.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

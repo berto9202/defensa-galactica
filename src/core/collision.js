@@ -2,16 +2,24 @@
 //  · balas y bombas: matan si su CENTRO cae sobre un píxel de la nave (alas incluidas, huecos no)
 //  · enemigos: matan si algún píxel de su dibujo toca un píxel de la nave
 import { PY } from './base.js';
-import { SHIP } from './sprites.js';
+import { SHIP, PAL, sprCanvas } from './sprites.js';
 
-// Máscara de un dibujo: qué píxeles no son transparentes. Se calcula una vez por dibujo.
+// Máscara de un dibujo: qué píxeles no son transparentes. Se calcula una vez por dibujo, a partir de sus filas de
+// letras (c.filas) y no de los píxeles del canvas, que el navegador puede vaciar con la pestaña en segundo plano.
 const COL_MASKS = new WeakMap();
 export function spriteMask(c) {
   let m = COL_MASKS.get(c);
   if (!m) {
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     m = { w: c.width, h: c.height, on: new Uint8Array(c.width * c.height) };
-    for (let i = 0; i < m.on.length; i++) m.on[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    if (c.filas) {
+      const s = c.escala;
+      c.filas.forEach((r, j) => [...r].forEach((ch, i) => {
+        if (PAL[ch]) for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) m.on[(j * s + y) * m.w + i * s + x] = 1;
+      }));
+    } else {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 0; i < m.on.length; i++) m.on[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    }
     COL_MASKS.set(c, m);
   }
   return m;
@@ -44,9 +52,8 @@ const COL_TINTS = new WeakMap();
 function tinted(spr) {
   let t = COL_TINTS.get(spr);
   if (!t) {
-    const m = spriteMask(spr); t = document.createElement('canvas'); t.width = m.w; t.height = m.h;
-    const g = t.getContext('2d'); g.fillStyle = '#ff2a2a';
-    for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.on[j * m.w + i]) g.fillRect(i, j, 1, 1);
+    const m = spriteMask(spr);
+    t = sprCanvas(m.w, m.h, g => { g.fillStyle = '#ff2a2a'; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.on[j * m.w + i]) g.fillRect(i, j, 1, 1); });
     COL_TINTS.set(spr, t);
   }
   return t;

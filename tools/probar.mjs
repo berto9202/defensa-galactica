@@ -10,6 +10,7 @@
 //  · que el laboratorio arranca con los mismos valores que los *_DEFAULTS
 //  · que cada escenario del laboratorio funciona
 //  · que el laboratorio enseña y copia solo lo de la fase elegida, y la recuerda al volver
+//  · que los dibujos se repintan si el navegador los vacía con la pestaña en segundo plano
 //
 // Playwright no es una dependencia del juego: vive fuera del repo, en ~/.local/share/dg-pruebas
 // (o en la carpeta que diga DG_PRUEBAS). Las librerías de sistema que le faltan a Chromium
@@ -57,6 +58,15 @@ async function abrir(fichero) {
   await page.waitForTimeout(300);
   return { page, errores };
 }
+// Simula que el navegador vacía los dibujos (pestaña en segundo plano) y que se vuelve a la pestaña con el evento ev
+async function vaciarYVolver(page, gancho, ev) {
+  return page.evaluate(([gancho, ev]) => {
+    const S = window[gancho].sprites, antes = S.pixeles(); S.vaciar(); const vacios = S.pixeles();
+    if (ev === 'pageshow') dispatchEvent(new Event('pageshow')); else document.dispatchEvent(new Event(ev));
+    return { antes, vacios, despues: S.pixeles() };
+  }, [gancho, ev]);
+}
+const dibujosVuelven = (r, ev) => check(r.antes > 0 && r.vacios === 0 && r.despues === r.antes, `los dibujos vaciados por el navegador se repintan con ${ev} (${r.antes} → ${r.vacios} → ${r.despues} píxeles)`);
 const capturar = async (page, nombre) => { if (CAPTURAS) await page.locator('canvas#g').screenshot({ path: resolve(ROOT, '.capturas', nombre + '.png') }); };
 
 // 2. Juego
@@ -66,6 +76,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   const { page, errores } = await abrir('docs/index.html');
   cajasJuego = await page.evaluate(() => Object.fromEntries(Object.entries(window.__dg.enemies).map(([k, E]) => [k, { hitW: E.hitW, hitH: E.hitH }])));
   check(await page.evaluate(() => window.__dg?.state().st) === 'menu', 'arranca en el menú');
+  for (const ev of ['visibilitychange', 'pageshow']) dibujosVuelven(await vaciarYVolver(page, '__dg', ev), ev);
   await page.click('button[data-a=start]');
   check(await page.evaluate(() => window.__dg.state().st) === 'play', 'el botón Jugar empieza la partida');
 
@@ -242,6 +253,9 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   if (sinBarra.length) info('valores de los módulos sin barra en el laboratorio: ' + sinBarra.join(', '));
 
   await page.evaluate(() => window.__lab.manual(true));
+  // la forma de colisión de un dibujo sale de sus filas de letras: aunque el navegador lo vacíe, sigue entera
+  const forma = await page.evaluate(() => window.__lab.formaDeDibujoVaciado());
+  check(forma.pintados === 0 && forma.forma === forma.esperada, `la forma de colisión de un dibujo vaciado por el navegador sigue entera (${forma.forma} de ${forma.esperada} píxeles)`);
   // el laboratorio usa la misma colisión que el juego: una bala en la punta de un ala cuenta como golpe
   const golpeAla = await page.evaluate(() => {
     const L = window.__lab, G = L.world(), h0 = L.state().hits; G.en = []; G.eb = []; G.P.inv = 0;
@@ -250,6 +264,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     return { ala: h1 - h0, hueco: L.state().hits - h1 };
   });
   check(golpeAla.ala === 1 && golpeAla.hueco === 0, 'en el laboratorio, la punta del ala recibe golpes y el hueco no (misma colisión que el juego)');
+  dibujosVuelven(await vaciarYVolver(page, '__lab', 'visibilitychange'), 'visibilitychange en el laboratorio');
   // las balas del jugador aciertan con la caja de la ficha del enemigo (la del juego), no con una propia
   const cajaBat = cajasJuego.murcielago;
   const aciertos = await page.evaluate(({ hitW, hitH }) => {
