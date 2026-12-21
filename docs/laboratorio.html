@@ -129,9 +129,8 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <div class="rng"><span>Peso del tamaño pequeño</span><output id="o_app"></output><input type="range" id="app" min="0" max="10" step="1" value="3"><small>Con 3 / 4 / 3 salen un 30 % grandes, un 40 % medianas y un 30 % pequeñas</small></div>
       <div class="rng"><span>Velocidad mínima</span><output id="o_avmin"></output><input type="range" id="avmin" min="0.3" max="5" step="0.1" value="0.8"></div>
       <div class="rng"><span>Velocidad máxima</span><output id="o_avmax"></output><input type="range" id="avmax" min="0.3" max="5" step="0.1" value="2"><small>Píxeles por fotograma. Cada roca va a una velocidad al azar entre las dos</small></div>
-      <div class="rng"><span>Ángulo mínimo con la horizontal</span><output id="o_aang"></output><input type="range" id="aang" min="5" max="90" step="5" value="20"><small>En grados. Nunca van en horizontal ni hacia arriba; con 90 solo bajan en vertical. Los trozos también lo cumplen</small></div>
+      <div class="rng"><span>Ángulo mínimo con la horizontal</span><output id="o_aang"></output><input type="range" id="aang" min="5" max="90" step="5" value="20"><small>En grados. Nunca van en horizontal ni hacia arriba; con 90 solo bajan en vertical. Los trozos también lo cumplen: al partirse, cada uno sale con dirección y velocidad nuevas al azar</small></div>
       <div class="rng"><span>Giro máximo</span><output id="o_agiro"></output><input type="range" id="agiro" min="0" max="2" step="0.1" value="0.5"><small>Vueltas por segundo. Cada roca gira a su velocidad, en un sentido u otro</small></div>
-      <div class="rng"><span>Empujón lateral de los trozos</span><output id="o_aemp"></output><input type="range" id="aemp" min="0" max="4" step="0.1" value="1.2"><small>Al partirse, un trozo sale hacia cada lado con la velocidad de la roca más este empujón</small></div>
       <div class="rng"><span>Probabilidad de soltar ficha</span><output id="o_aficha"></output><input type="range" id="aficha" min="0" max="0.5" step="0.01" value="0.05"><small>Al partirse o al desaparecer el pequeño. Al salir de la pantalla no sueltan nada</small></div>
     </section>
 
@@ -744,7 +743,6 @@ const AST_DEFAULTS = {
   avmax: 2,     // velocidad máxima
   aang: 20,     // ángulo mínimo con la horizontal, en grados (90 = solo en vertical)
   agiro: .5,    // giro máximo, en vueltas por segundo (cada roca gira a su velocidad, en un sentido u otro)
-  aemp: 1.2,    // empujón lateral de los trozos al partirse
   aficha: .05   // probabilidad de soltar una ficha al partirse o desaparecer
 };
 
@@ -886,16 +884,16 @@ function astPaso(G, cfg, ritmo) {
   G.ast = G.ast.filter(a => !a.fuera && !a.dead);
 }
 
-// Rompe la roca a: si no es pequeña, se parte en dos del tamaño siguiente, uno hacia cada lado.
+// Rompe la roca a: si no es pequeña, se parte en dos del tamaño siguiente. Cada trozo sale con dirección y
+// velocidad nuevas al azar, con las mismas reglas que una roca que entra (no hereda la de la roca: así no ganan
+// velocidad ni se apartan siempre de la nave).
 // Devuelve { puntos, ficha } (ficha = true si debe soltar una ficha en a.x, a.y).
 function astRomper(G, a, cfg) {
   a.dead = true;
   if (a.t < 2) {
-    const v = Math.hypot(a.vx, a.vy), off = astRad(a.t + 1) * .6;
-    for (const lado of [-1, 1]) {
-      const vx = a.vx + lado * cfg.aemp, vy = a.vy;
-      astRoca(G, cfg, a.t + 1, a.x + lado * off, a.y, Math.atan2(vy, vx), Math.max(v, Math.hypot(vx, vy)));
-    }
+    const m = cfg.aang * AST_GRADO, off = astRad(a.t + 1) * .6;
+    for (const lado of [-1, 1])   // nacen uno a cada lado del centro para no salir montados
+      astRoca(G, cfg, a.t + 1, a.x + lado * off, a.y, rnd(m, Math.PI - m), rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax)));
   }
   return { puntos: AST_PUNTOS[a.t], ficha: Math.random() < cfg.aficha };
 }
