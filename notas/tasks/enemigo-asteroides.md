@@ -1,6 +1,6 @@
 # Enemigo: asteroides
 
-**Estado:** en el juego (falta que Berto lo valide jugando)
+**Estado:** en el juego (validado por Berto el 2026-12-21: se pasó el juego y está bien así; rama borrada)
 **Rama:** enemigo-asteroides
 **Fecha:** 2026-12-21
 
@@ -150,4 +150,4 @@ Notas de la entrega 3:
 - Que las rocas paren las balas enemigas o choquen con los enemigos (Berto: no).
 
 ## Siguiente paso
-Que Berto juegue con asteroides. Si le vale, borrar la rama y plantear el campo de asteroides.
+Ninguno. Lo siguiente es el campo de asteroides (spec aparte).
