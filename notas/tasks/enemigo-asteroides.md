@@ -1,6 +1,6 @@
 # Enemigo: asteroides
 
-**Estado:** ficha
+**Estado:** laboratorio (entrega 2 hecha, falta que Berto ajuste)
 **Rama:** enemigo-asteroides
 **Fecha:** 2026-12-21
 
@@ -77,13 +77,14 @@
   - Tocar una roca mata; las balas enemigas y los murciélagos las atraviesan.
   - La fase "Asteroides" solo enseña su tarjeta y copia sus valores.
   Si las rocas se ven bien y si el ritmo es divertido lo decides tú en el laboratorio.
-- **Aprobada:** ☐
+- **Aprobada:** ☑ 2026-12-21 (con los cambios de Berto: un golpe, giran, entran por la mitad superior y siempre bajan, sin máximo)
 
 ## Checklist
-- [ ] Fichas: pueden caer varias a la vez (las de oleada, sin cambios): pruebas de fichas en verde
-- [ ] `src/enemies/asteroide.js` con `AST_DEFAULTS`, registrado en `src/enemies/index.js` como elemento
-- [ ] Fase "Asteroides" y tarjeta en el laboratorio; las barras arrancan con los `AST_DEFAULTS`
-- [ ] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba
+- [x] Fichas: pueden caer varias a la vez (`F.drops`, `fichaSoltar`); las de oleada, sin cambios: pruebas de fichas en verde
+- [x] `src/enemies/asteroide.js` con `AST_DEFAULTS`, registrado en `src/enemies/index.js` como elemento (`ELEMENTS`)
+- [x] Fase "Asteroides" y tarjeta en el laboratorio; las barras arrancan con los `AST_DEFAULTS`
+- [x] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba (menos "no impiden acabar la
+      oleada", que se prueba en la entrega 3, cuando entren en el juego)
 - [ ] Berto pega los ajustes y pasan a `AST_DEFAULTS`
 - [ ] Rocas por minuto en los niveles de `src/levels.js` que elija Berto; el bot sigue limpiando todas las oleadas
 - [ ] `node tools/probar.mjs` en verde al final
@@ -92,9 +93,18 @@
 <!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
 
 ## Pruebas
+Entrega 2 (laboratorio), 2026-12-21:
 ```
-<salida>
+  ✔ fichas: caen al limpiar oleada (siempre tras la 3), se pierden si llegan al fondo, cogerlas no para el juego y el botón FICHAS abre el menú en pausa
+  ✔ escenario "asteroides": aparecen enemigos (máx 4) y todo se mueve con números válidos
+  ✔ asteroides: entran por la mitad superior y siempre bajan, se parten (grande → 2 medianos → 2 pequeños → nada), sueltan fichas (varias a la vez), al salir se borran sin ficha, las balas enemigas los atraviesan, giran sin cambiar de tamaño y matan
+  ✔ fase "asteroides": solo se ven sus tarjetas (cAst) y los comunes plegados
+  ✔ fase "asteroides": copiar lleva sus valores y no los de otras fases
+✔ Todo correcto
 ```
+Capturas miradas: `lab-asteroides.png` (grande gris, mediana marrón y pequeña gris, nítidas) y las 16 posiciones de
+giro de cada roca: siguen enteras, sin huecos; en diagonal el borde sale algo más dentado y la pequeña (5×5) cambia
+bastante de forma al girar. Si se ven bien girando lo decide Berto.
 
 ## Fuera de alcance
 - Campo de asteroides (spec aparte, después de cerrar las rocas).
@@ -102,4 +112,5 @@
 - Que las rocas paren las balas enemigas o choquen con los enemigos (Berto: no).
 
 ## Siguiente paso
-Que Berto apruebe la ficha (o cambie números o reglas).
+Que Berto pruebe la fase "Asteroides" del laboratorio y pegue sus ajustes. Después, entrega 3: rocas por minuto en
+los niveles que elija y comprobación de que no impiden acabar la oleada.

@@ -10,6 +10,7 @@
 //  · que el laboratorio arranca con los mismos valores que los *_DEFAULTS
 //  · que cada escenario del laboratorio funciona
 //  · que el laboratorio enseña y copia solo lo de la fase elegida, y la recuerda al volver
+//  · las reglas de los asteroides (cómo entran, se parten, sueltan fichas, se borran y matan)
 //  · que los dibujos se repintan si el navegador los vacía con la pestaña en segundo plano
 //
 // Playwright no es una dependencia del juego: vive fuera del repo, en ~/.local/share/dg-pruebas
@@ -154,13 +155,13 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     G().pb = []; G().P.cs = G().P.cf = 0; d.input.keys[' '] = true; d.step(1); d.input.keys[' '] = false;
     r.disparoInicial = G().pb.length === 1 && G().pb[0].slow;
     // tras la última oleada de un nivel cae siempre; tras la última del juego, ninguna
-    const limpia = (l, w) => { d.goto(l, w); F().drop = null; for (const e of G().en) e.dead = true; d.step(1); return !!F().drop; };
+    const limpia = (l, w) => { d.goto(l, w); F().drops = []; for (const e of G().en) e.dead = true; d.step(1); return F().drops.length > 0; };
     const ult = d.levels.length - 1, olas = d.enemies[d.levels[ult].enemy].waves;
     r.caeFinNivel = limpia(0, d.enemies[d.levels[0].enemy].waves);
     r.noCaeFinJuego = !limpia(ult, olas);
     // cogerla: suma una y el juego sigue (el menú NO se abre solo)
     d.goto(0, 1); G().eb = []; G().P.inv = 9999;   // sin vaciar G.en: vaciarlo cuenta como oleada limpia y soltaría otra ficha
-    F().drop = { x: G().P.x, y: 540 }; let k = 0; while (F().drop && k++ < 100) d.step(1);
+    F().drops = [{ x: G().P.x, y: 540 }]; let k = 0; while (F().drops.length && k++ < 100) d.step(1);
     r.coge = F().n === 1 && d.state().st === 'play' && ov.hidden;
     const fl0 = G().fl; d.step(5); r.sigue = G().fl === fl0 + 5;
     // el menú se abre a mano y para el juego
@@ -318,20 +319,20 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   const caida = await page.evaluate(() => {
     const L = window.__lab, F = () => L.fichas.F(), G = L.world(), r = {};
     const barra = (id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input')); };
-    const limpia = w => { document.querySelector(`#bw button[data-w="${w}"]`).click(); F().drop = null; for (const e of G.en) e.dead = true; L.step(1); return !!F().drop; };
+    const limpia = w => { document.querySelector(`#bw button[data-w="${w}"]`).click(); F().drops = []; for (const e of G.en) e.dead = true; L.step(1); return F().drops.length > 0; };
     barra('fprob', 0); r.ola1prob0 = !limpia(1); r.ola3prob0 = limpia(3);
     barra('fprob', 1); r.ola1prob1 = limpia(1);
     barra('fprob', window.__lab.defaults.fprob);
     // si llega al fondo sin tocar la nave, se pierde
     const n0 = F().n; G.en = []; G.eb = [];
-    F().drop = { x: G.P.x > 240 ? 60 : 420, y: 600 }; L.step(60); r.sePierde = !F().drop && F().n === n0 && !L.fichas.menu();
+    F().drops = [{ x: G.P.x > 240 ? 60 : 420, y: 600 }]; L.step(60); r.sePierde = !F().drops.length && F().n === n0 && !L.fichas.menu();
     // si cae sobre la nave, suma una y todo sigue; el menú se abre a mano y lo para
-    F().drop = { x: G.P.x, y: 540 }; let k = 0; while (F().drop && k++ < 100) L.step(1);
+    F().drops = [{ x: G.P.x, y: 540 }]; let k = 0; while (F().drops.length && k++ < 100) L.step(1);
     r.coge = F().n === n0 + 1 && !L.fichas.menu() && document.getElementById('fov').hidden;
     const t1 = L.state().T; L.step(5); r.sigue = L.state().T === t1 + 5;
     document.getElementById('fbtn').click(); r.botonAbre = L.fichas.menu();
     const t0 = L.state().T; L.step(30); r.pausa = L.state().T === t0;
-    L.fichas.cerrar(); F().drop = { x: 300, y: 200 }; L.step(1);
+    L.fichas.cerrar(); F().drops = [{ x: 300, y: 200 }]; L.step(1);
     return r;
   });
   const caMal = Object.entries(caida).filter(([, v]) => !v).map(([k]) => k);
@@ -349,10 +350,11 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   await page.click('#comunes > summary');
   for (const sc of await page.evaluate(() => window.__lab.scenarios)) {
     await page.click(`button[data-s=${sc}]`);
+    if (sc === 'asteroides') await page.evaluate(() => { for (const t of [0, 1, 2]) window.__lab.asteroides.aparecer(t); });
     const r = await page.evaluate(() => {
       let maxEn = 0, raro = false;
       const cajas = {};
-      for (let i = 0; i < 900; i++) { window.__lab.step(1); const G = window.__lab.world(); maxEn = Math.max(maxEn, G.en.length); if (G.en.some(e => !Number.isFinite(e.x + e.y)) || G.eb.some(b => !Number.isFinite(b.x + b.y))) raro = true; for (const e of G.en) cajas[e.k + '/' + e.t] = window.__lab.hitBox(e); }
+      for (let i = 0; i < 900; i++) { window.__lab.step(1); const G = window.__lab.world(); maxEn = Math.max(maxEn, G.en.length + G.ast.length); if ([...G.en, ...G.ast].some(e => !Number.isFinite(e.x + e.y)) || G.eb.some(b => !Number.isFinite(b.x + b.y))) raro = true; for (const e of G.en) cajas[e.k + '/' + e.t] = window.__lab.hitBox(e); }
       return { maxEn, raro, scen: window.__lab.state().scen, cajas };
     });
     check(r.scen === sc && r.maxEn > 0 && !r.raro, `escenario "${sc}": aparecen enemigos (máx ${r.maxEn}) y todo se mueve con números válidos`);
@@ -366,15 +368,70 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     const r = await page.evaluate(() => { window.__lab.step(1500); return window.__lab.state(); });
     check(r.batType === t && r.scen === 'murcielagos', `murciélagos tipo ${t}: ${r.en} en pantalla, ${r.bombs} bombas y ${r.aimed} dirigidas tras 25 s`);
   }
+  // Asteroides: reglas de notas/tasks/enemigo-asteroides.md
+  await page.click('button[data-s=asteroides]');
+  const ast = await page.evaluate(() => {
+    const L = window.__lab, A = L.asteroides, G = L.world(), F = L.fichas.F(), cfg = () => L.state().cfg, r = {}, W = 480, H = 640;
+    // (la barra de ficha llega a 0,5: para probar con 1, la prueba sube su máximo solo aquí)
+    const barra = (id, v) => { const i = document.getElementById(id); if (v > +i.max) i.max = v; i.value = v; i.dispatchEvent(new Event('input')); };
+    const m = cfg().aang * Math.PI / 180, baja = a => a.vy > 0 && Math.atan2(a.vy, Math.abs(a.vx)) >= m - 1e-9, vivas = () => G.ast.filter(a => !a.dead);
+    barra('arate', 0);   // que no aparezcan rocas solas durante la prueba
+    // aparecer: por la mitad superior (arriba o laterales), siempre bajando y, desde un lateral, hacia dentro
+    G.ast = []; for (let i = 0; i < 600; i++) A.aparecer();
+    r.entranArribaOLados = G.ast.every(a => a.y < 0 || ((a.x < 0 || a.x > W) && a.y <= H / 2));
+    r.porLosLados = G.ast.some(a => a.x < 0) && G.ast.some(a => a.x > W) && G.ast.some(a => a.y < 0);
+    r.bajan = G.ast.every(baja);
+    r.haciaDentro = G.ast.every(a => (a.x >= 0 || a.vx > 0) && (a.x <= W || a.vx < 0));
+    r.tresTamanos = [0, 1, 2].every(t => G.ast.some(a => a.t === t));
+    // partirse: grande → 2 medianos → 2 pequeños → nada; los trozos también bajan (con el empujón máximo)
+    barra('aficha', 0); barra('aemp', 4); F.drops = [];
+    G.ast = []; for (let i = 0; i < 100; i++) A.aparecer(0);
+    for (const a of vivas()) A.romper(a); const med = vivas();
+    r.grandeEn2Medianos = med.length === 200 && med.every(a => a.t === 1);
+    for (const a of med) A.romper(a); const peq = vivas();
+    r.medianoEn2Pequenos = peq.length === 400 && peq.every(a => a.t === 2);
+    r.trozosBajan = [...med, ...peq].every(baja);
+    for (const a of peq) A.romper(a); r.pequenoDesaparece = vivas().length === 0;
+    r.prob0SinFichas = F.drops.length === 0;
+    barra('aemp', L.defaults.aemp);
+    // fichas: con probabilidad 1, una en cada rotura (y pueden caer varias a la vez)
+    barra('aficha', 1); G.ast = [];
+    const g = A.aparecer(0); g.x = 240; g.y = 100; A.romper(g); r.fichaAlPartir = F.drops.length === 1;
+    for (const a of vivas()) A.romper(a); r.variasALaVez = F.drops.length === 3;
+    L.step(1); r.siguenCayendo = F.drops.length === 3;
+    // al salir de la pantalla se borra sin soltar ficha, aunque la probabilidad sea 1
+    F.drops = []; G.ast = []; const s = A.aparecer(2); Object.assign(s, { x: 240, y: H + 15, vx: 0, vy: 1 }); L.step(2);
+    r.saleSinFicha = G.ast.length === 0 && F.drops.length === 0;
+    barra('aficha', L.defaults.aficha);
+    // una bala del jugador rompe la roca y se gasta; una bala enemiga la atraviesa
+    G.ast = []; G.eb = []; const b = A.aparecer(1); Object.assign(b, { x: 240, y: 200, vx: 0, vy: .01 });
+    G.eb = [{ x: 240, y: 200, vx: 0, vy: .5, a: 1 }]; L.step(1); r.balaEnemigaAtraviesa = G.eb.length === 1 && !b.dead;
+    G.eb = []; G.pb = [{ x: 240, y: 200, vx: 0, vy: 0, slow: false }]; L.step(1);
+    r.balaRompe = b.dead && G.pb.length === 0 && vivas().length === 2 && vivas().every(a => a.t === 2);
+    // giro: todas las posiciones de un tamaño miden lo mismo, y el dibujo cambia al girar
+    r.giroMismoTamano = A.dibujos.every(fs => fs.every(ps => ps.every(c => c.width === fs[0][0].width && c.height === fs[0][0].height)));
+    G.ast = []; const gi = A.aparecer(0); Object.assign(gi, { x: 240, y: 100, vx: 0, vy: .01, vgiro: 1 / 60 }); const d0 = gi.spr; L.step(8);
+    r.gira = gi.spr !== d0;
+    // tocar la nave cuenta como golpe
+    G.ast = []; G.P.inv = 0; const h0 = L.state().hits; const c = A.aparecer(1); Object.assign(c, { x: G.P.x, y: 598, vx: 0, vy: .01 }); L.step(1);
+    r.mataALaNave = L.state().hits === h0 + 1;
+    G.ast = []; F.drops = []; barra('arate', L.defaults.arate);
+    return r;
+  });
+  const astMal = Object.entries(ast).filter(([, v]) => !v).map(([k]) => k);
+  check(!astMal.length, 'asteroides: entran por la mitad superior y siempre bajan, se parten (grande → 2 medianos → 2 pequeños → nada), sueltan fichas (varias a la vez), al salir se borran sin ficha, las balas enemigas los atraviesan, giran sin cambiar de tamaño y matan' + (astMal.length ? ': fallan ' + astMal.join(', ') : ''));
+  await page.evaluate(() => { const A = window.__lab.asteroides, G = window.__lab.world(); for (const [t, x] of [[0, 120], [1, 250], [2, 360]]) Object.assign(A.aparecer(t), { x, y: 200, vx: 0, vy: .2 }); window.__lab.step(30); });
+  await capturar(page, 'lab-asteroides');
+
   // Fases: solo se ven sus tarjetas (la tabla de notas/tasks/laboratorio-fases.md) y se copian solo sus valores
-  const TARJETAS_FASE = { murcielagos: ['cBat', 'cEnem'], fichas: ['cBat', 'cFichas', 'cEnem'], dianas: ['distBox'], embestida: [], rodeo: [], tiradores: ['cEnem'] };
+  const TARJETAS_FASE = { murcielagos: ['cBat', 'cEnem'], fichas: ['cBat', 'cFichas', 'cEnem'], asteroides: ['cAst'], dianas: ['distBox'], embestida: [], rodeo: [], tiradores: ['cEnem'] };
   for (const [fase, esperadas] of Object.entries(TARJETAS_FASE)) {
     await page.click(`button[data-s=${fase}]`);
     const r = await page.evaluate(() => ({ vis: window.__lab.tarjetas(), aj: window.__lab.ajustes(), abiertos: window.__lab.comunesAbiertos() }));
     const vis = [...r.vis].sort().join(','), esp = [...esperadas].sort().join(',');
     check(vis === esp && !r.abiertos, `fase "${fase}": solo se ven sus tarjetas (${esp || 'ninguna'}) y los comunes plegados` + (vis === esp ? '' : `: se ven ${vis || 'ninguna'}`));
-    const debe = { murcielagos: ['bn', 'tfm', 'eh', 'tipo'], fichas: ['fprob', 'bn', 'eh', 'tipo'], dianas: ['dist'], embestida: [], rodeo: [], tiradores: ['eh'] }[fase];
-    const noDebe = ['fprob', 'bn', 'dist', 'eh', 'tipo', 'cap'].filter(k => !debe.includes(k));
+    const debe = { murcielagos: ['bn', 'tfm', 'eh', 'tipo'], fichas: ['fprob', 'bn', 'eh', 'tipo'], asteroides: ['arate', 'aficha', 'acon'], dianas: ['dist'], embestida: [], rodeo: [], tiradores: ['eh'] }[fase];
+    const noDebe = ['fprob', 'bn', 'dist', 'eh', 'tipo', 'cap', 'arate'].filter(k => !debe.includes(k));
     const faltan = debe.filter(k => !(k in r.aj)), sobran = noDebe.filter(k => k in r.aj);
     check(r.aj.fase === fase && !faltan.length && !sobran.length && !r.aj.comunesCambiados, `fase "${fase}": copiar lleva sus valores y no los de otras fases` + (faltan.length || sobran.length ? `: faltan ${faltan} · sobran ${sobran}` : ''));
   }

@@ -2,7 +2,9 @@
 
 export const PAL = {
   r: '#ff5a4e', y: '#ffd23f', w: '#ffffff', g: '#5df28a', c: '#36d6ff', p: '#c77dff', k: '#1a1030',
-  b: '#7fb2ff', o: '#ff9a3c', d: '#2a9a55', B: '#3d6bff', m: '#ff4fd8'
+  b: '#7fb2ff', o: '#ff9a3c', d: '#2a9a55', B: '#3d6bff', m: '#ff4fd8',
+  // rocas: gris (a), gris oscuro (A), brillo (l), marrón (n), marrón oscuro (N), marrón claro (q)
+  a: '#8a8496', A: '#56506a', l: '#c4bfd0', n: '#8f6b4c', N: '#5a4231', q: '#b8916a'
 };
 
 // Los dibujos se pintan una vez en un canvas aparte y luego se copian en cada fotograma. Al dejar la pestaña

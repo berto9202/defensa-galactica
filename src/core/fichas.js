@@ -19,9 +19,9 @@ export const FICHA_TIPOS = [['L', 'Lento'], ['R', 'Rápido'], ['C', 'Combinado']
 // Dibujo propio: moneda dorada con una cruz brillante
 export const FICHA_SPR = spr(["...yyy...", ".yyoooyy.", ".yoyyyoy.", "yoyywyyoy", "yoywwwyoy", "yoyywyyoy", ".yoyyyoy.", ".yyoooyy.", "...yyy..."]);
 
-// n: fichas guardadas · own: estado de cada mejora · sel: disparo elegido · drop: ficha cayendo (o null)
+// n: fichas guardadas · own: estado de cada mejora · sel: disparo elegido · drops: fichas cayendo (pueden ser varias)
 export function fichaNueva() {
-  return { n: 0, own: { L: [2, 0, 0], R: [0, 0, 0], C: [0, 0, 0] }, sel: { s: 1, f: 0 }, drop: null };
+  return { n: 0, own: { L: [2, 0, 0], R: [0, 0, 0], C: [0, 0, 0] }, sel: { s: 1, f: 0 }, drops: [] };
 }
 
 const fichaTiene = (F, t, n) => n === 0 || F.own[t][n - 1] > 0;
@@ -62,25 +62,31 @@ export function fichaMejor(F) {
 // Al morir: se pierde lo no anclado, las fichas guardadas y la que caía; pasas al mejor disparo anclado
 export function fichaMorir(F) {
   for (const [t] of FICHA_TIPOS) F.own[t] = F.own[t].map(v => v === 2 ? 2 : 0);
-  F.n = 0; F.drop = null; F.sel = fichaMejor(F);
+  F.n = 0; F.drops = []; F.sel = fichaMejor(F);
 }
 
+// Suelta una ficha en (x, y) que cae hacia abajo (la usan los asteroides al romperse)
+export function fichaSoltar(F, x, y) { F.drops.push({ x, y }); }
 // Al limpiar una oleada puede caer una ficha desde arriba (siempre si seguro = true)
 export function fichaOleadaLimpia(F, cfg, seguro) {
-  if (seguro || Math.random() < cfg.fprob) F.drop = { x: rnd(60, W - 60), y: -FICHA_SPR.height };
+  if (seguro || Math.random() < cfg.fprob) fichaSoltar(F, rnd(60, W - 60), -FICHA_SPR.height);
 }
-// Mueve la ficha que cae. Devuelve true si la nave la acaba de coger.
+// Mueve las fichas que caen. Devuelve true si la nave acaba de coger alguna.
 export function fichaPaso(F, G, cfg) {
-  const d = F.drop; if (!d) return false;
-  d.y += cfg.fvel;
-  if (spriteHitsShip(G.P, FICHA_SPR, d.x, d.y)) { F.n++; F.drop = null; return true; }
-  if (d.y > H + FICHA_SPR.height) F.drop = null;
-  return false;
+  let coge = false;
+  for (const d of F.drops) {
+    d.y += cfg.fvel;
+    if (spriteHitsShip(G.P, FICHA_SPR, d.x, d.y)) { F.n++; d.fin = true; coge = true; }
+    else if (d.y > H + FICHA_SPR.height) d.fin = true;
+  }
+  F.drops = F.drops.filter(d => !d.fin);
+  return coge;
 }
 export function fichaDibujar(x, F, fl) {
-  const d = F.drop; if (!d) return;
-  x.save(); x.translate(d.x, d.y); x.scale(Math.max(.2, Math.abs(Math.cos(fl * .08))), 1);
-  x.drawImage(FICHA_SPR, -FICHA_SPR.width / 2, -FICHA_SPR.height / 2); x.restore();
+  for (const d of F.drops) {
+    x.save(); x.translate(d.x, d.y); x.scale(Math.max(.2, Math.abs(Math.cos(fl * .08))), 1);
+    x.drawImage(FICHA_SPR, -FICHA_SPR.width / 2, -FICHA_SPR.height / 2); x.restore();
+  }
 }
 
 /* menú de fichas (HTML). Los botones llevan data-fa: sel, buy, anc o close. */

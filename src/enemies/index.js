@@ -1,6 +1,7 @@
 // Registro de enemigos. Para añadir uno nuevo: crea src/enemies/<nombre>.js con sus valores
 // por defecto, su oleada y su movimiento, y añádelo aquí y a tools/build.mjs.
 import { BAT_DEFAULTS, BAT_OPTIONS, BAT_VARIANT_NAMES, spawnBatWave, updateBat } from './murcielago.js';
+import { AST_DEFAULTS, AST_CAJAS, AST_PUNTOS } from './asteroide.js';
 
 export const ENEMIES = {
   murcielago: {
@@ -13,6 +14,12 @@ export const ENEMIES = {
     hitW: 18, hitH: 12      // caja de impacto de las balas del jugador (distancia al centro: 36×24 px)
     // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
   }
+};
+
+// Elementos: cosas que cruzan la pantalla en cualquier nivel, sin formar oleadas ni contar para acabarlas.
+// Cada nivel de src/levels.js dice cuántos salen. cajas: caja de impacto de las balas por tamaño.
+export const ELEMENTS = {
+  asteroide: { defaults: AST_DEFAULTS, cajas: AST_CAJAS, puntos: AST_PUNTOS }
 };
 
 // ¿La bala b del jugador acierta al enemigo e? Caja centrada en el enemigo, medida de su ficha.
