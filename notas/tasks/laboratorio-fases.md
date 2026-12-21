@@ -1,6 +1,6 @@
 # Tarea: el laboratorio empieza por la fase que quieres probar
 
-**Estado:** abierta
+**Estado:** en curso
 **Carril:** spec
 **Rama:** laboratorio-fases
 **Fecha:** 2026-12-21
@@ -44,7 +44,8 @@ y que "Copiar ajustes para Claude" copie solo esas barras.
   - que al recargar la página sale la última fase elegida;
   - lo que ya comprobaba (todas las barras existen, cada escenario funciona).
   Si la página se entiende mejor y es fácil elegir la fase lo decide Berto mirándola.
-- **Aprobada:** ☐
+- **Aprobada:** ☑ 2026-12-21. Berto: copiar los comunes solo si cambian; las pruebas de disparo se quedan de momento
+  (puede que se rehaga parte del laboratorio cuando el juego crezca).
 
 ## Checklist
 - [ ] Tarjeta "¿Qué quieres probar?" arriba con los dos grupos: captura del laboratorio
@@ -63,4 +64,4 @@ y que "Copiar ajustes para Claude" copie solo esas barras.
 - Recordar los valores de las barras entre visitas (chocaría con que los `*_DEFAULTS` sean la única fuente de verdad).
 
 ## Siguiente paso
-Que Berto apruebe la ficha.
+Programarlo.
