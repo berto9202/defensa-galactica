@@ -12,27 +12,34 @@
   Al morir se borran todas, igual que las balas enemigas. Esta misma pieza servirá después para el campo de asteroides.
 - **Aspecto:** rocas de pixel art originales, grises y marrones, con cráteres oscuros. Tres tamaños:
 
-  | Tamaño | Dibujo | Golpes | Al romperse | Puntos |
-  |---|---|---|---|---|
-  | Grande | ~39×39 px | 2 | 2 medianos | 50 |
-  | Mediano | ~24×24 px | 1 | 2 pequeños | 100 |
-  | Pequeño | ~15×15 px | 1 | desaparece | 150 |
+  | Tamaño | Dibujo | Al primer golpe | Puntos |
+  |---|---|---|---|
+  | Grande | ~39×39 px | 2 medianos | 50 |
+  | Mediano | ~24×24 px | 2 pequeños | 100 |
+  | Pequeño | ~15×15 px | desaparece | 150 |
 
-  Dos formas distintas por tamaño (y su espejo) para que no se vean todas iguales. No giran: el pixel art girado se
-  ve mal. Al recibir un golpe que no lo rompe, parpadea en blanco.
-- **Movimiento:** entran por arriba, en un punto al azar, y bajan en línea recta, algo inclinados (sin pasarse del
-  ángulo máximo), a velocidad constante. Salen por abajo o por un lado. No chocan entre ellas.
-  **Nunca entran por los lados a la altura de la nave**, para que siempre se vean venir.
-  Los trozos salen del punto donde se rompió la roca, uno hacia cada lado, con la velocidad de la roca más un empujón lateral.
+  Todos se rompen con un golpe. Hay dos formas distintas por tamaño para que no se vean todas iguales.
+  **Giran sobre sí mismos** mientras se mueven, cada uno a su velocidad y en su sentido. Para que el giro siga
+  pareciendo pixel art, se gira la rejilla de letras del dibujo (16 posiciones por vuelta) y no la imagen: los
+  píxeles siguen siendo cuadrados y la colisión sigue la forma de cada posición.
+- **Movimiento:**
+  - Entran por cualquier punto de la **mitad superior**: el borde de arriba o los laterales hasta media pantalla.
+  - Van en línea recta y a velocidad constante, en **cualquier dirección que baje**. Nunca van en horizontal ni hacia
+    arriba: la dirección forma al menos el ángulo mínimo con la horizontal. Desde un lateral, siempre hacia dentro.
+  - No chocan entre ellas.
+  - **Al salir de la pantalla se borran**, sin soltar ficha ni nada.
+  - Los trozos salen del punto donde se rompió la roca, uno hacia cada lado, con la velocidad de la roca más un
+    empujón lateral. Siguen la misma regla: si el empujón los dejara casi en horizontal, se corrige para que bajen.
 - **Disparo:** ninguno.
 - **Qué mata y qué para:**
   - Tocar una roca con la nave mata (píxel a píxel, como los murciélagos).
   - Las balas del jugador se gastan contra las rocas: una roca delante de un murciélago le hace de escudo.
-  - Las balas enemigas y los murciélagos las atraviesan.
+  - Las balas enemigas y los enemigos las atraviesan.
 - **Aparición:** "cualquier momento, cualquier tamaño".
   - Cada nivel dice cuántas rocas salen por minuto (de media, al azar). Con 0, ninguna.
   - El tamaño se elige al azar con unos pesos (por ejemplo 30 % grande, 40 % mediano, 30 % pequeño).
-  - Hay un máximo de rocas en pantalla, contando los trozos.
+  - No hay máximo de rocas en pantalla: lo limita la frecuencia. En las fases con otros enemigos serán raras; las
+    fases donde abunden serán el campo de asteroides o los contenedores.
   Qué niveles llevan rocas y cuántas se decide en la entrega 3, con tus ajustes del laboratorio.
 - **Fichas:** cada vez que una roca se parte, y cada vez que un pequeño desaparece, hay una probabilidad baja (para
   empezar, 0,05) de que salga una ficha desde ese punto. Cae igual que las demás y hay que cogerla.
@@ -45,28 +52,29 @@
 
   | Barra | Inicial | Rango |
   |---|---|---|
-  | Rocas por minuto | 6 | 0 – 40 |
+  | Rocas por minuto | 4 | 0 – 40 |
   | Peso grande / mediano / pequeño | 3 / 4 / 3 | 0 – 10 cada uno |
   | Velocidad mínima / máxima | 0,8 / 2 | 0,3 – 5 |
-  | Inclinación máxima (grados) | 25 | 0 – 60 |
+  | Ángulo mínimo con la horizontal (grados) | 20 | 5 – 90 (90 = solo en vertical) |
+  | Giro máximo (vueltas por segundo) | 0,5 | 0 – 2 |
   | Empujón lateral de los trozos | 1,2 | 0 – 4 |
-  | Golpes del grande / mediano | 2 / 1 | 1 – 6 |
   | Probabilidad de ficha | 0,05 | 0 – 0,5 |
-  | Máximo de rocas en pantalla | 8 | 1 – 30 |
 
   Botones "Soltar grande", "Soltar mediano" y "Soltar pequeño" para probar sin esperar.
 - **Riesgos:**
   - Romper una grande justo encima de la nave lanza los trozos contra ti. Es parte del riesgo, pero si resulta
     injusto se puede bajar el empujón lateral.
-  - Con muchas rocas, los murciélagos quedan tapados y la oleada se alarga.
+  - Una roca que entra por un lateral con poca inclinación cruza toda la pantalla: si tapa demasiado, se sube el
+    ángulo mínimo.
   - Que salgan demasiadas fichas: la probabilidad empieza baja y la ajustas tú.
 - **Cómo se comprueba con el bot** (`tools/probar.mjs`):
   - Una grande se parte en 2 medianas y una mediana en 2 pequeñas; la pequeña desaparece.
   - Con probabilidad de ficha 1 sale una ficha en cada rotura; con 0, ninguna. Pueden caer dos fichas a la vez.
   - Las rocas no impiden acabar la oleada.
-  - Ninguna roca entra por los lados por debajo de la mitad de la pantalla.
-  - Nunca hay más rocas que el máximo.
-  - Tocar una roca mata.
+  - Todas entran por la mitad superior y todas (trozos incluidos) bajan con al menos el ángulo mínimo.
+  - Al salir de la pantalla se borran sin soltar ficha.
+  - El giro no cambia de tamaño las rocas, y la colisión sigue a la posición girada.
+  - Tocar una roca mata; las balas enemigas y los murciélagos las atraviesan.
   - La fase "Asteroides" solo enseña su tarjeta y copia sus valores.
   Si las rocas se ven bien y si el ritmo es divertido lo decides tú en el laboratorio.
 - **Aprobada:** ☐
@@ -91,7 +99,7 @@
 ## Fuera de alcance
 - Campo de asteroides (spec aparte, después de cerrar las rocas).
 - Que las rocas suelten otras mejoras además de fichas.
-- Que las rocas paren las balas enemigas o choquen con los murciélagos.
+- Que las rocas paren las balas enemigas o choquen con los enemigos (Berto: no).
 
 ## Siguiente paso
 Que Berto apruebe la ficha (o cambie números o reglas).
