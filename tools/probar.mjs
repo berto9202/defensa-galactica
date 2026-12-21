@@ -384,16 +384,20 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     r.haciaDentro = G.ast.every(a => (a.x >= 0 || a.vx > 0) && (a.x <= W || a.vx < 0));
     r.tresTamanos = [0, 1, 2].every(t => G.ast.some(a => a.t === t));
     // partirse: grande → 2 medianos → 2 pequeños → nada; los trozos también bajan (con el empujón máximo)
-    barra('aficha', 0); barra('aemp', 4); F.drops = [];
+    barra('aficha', 0); F.drops = [];
     G.ast = []; for (let i = 0; i < 100; i++) A.aparecer(0);
     for (const a of vivas()) A.romper(a); const med = vivas();
     r.grandeEn2Medianos = med.length === 200 && med.every(a => a.t === 1);
     for (const a of med) A.romper(a); const peq = vivas();
     r.medianoEn2Pequenos = peq.length === 400 && peq.every(a => a.t === 2);
     r.trozosBajan = [...med, ...peq].every(baja);
+    // los trozos no heredan la velocidad: la suya está entre la mínima y la máxima, y no siempre se apartan
+    const vel = a => Math.hypot(a.vx, a.vy), c0 = cfg();
+    r.trozosSinAcelerar = [...med, ...peq].every(a => vel(a) >= c0.avmin - 1e-9 && vel(a) <= c0.avmax + 1e-9);
+    r.trozosACualquierLado = med.filter((a, i) => i % 2 === 0).some(a => a.vx > 0) && med.filter((a, i) => i % 2 === 1).some(a => a.vx < 0)
+      && med.filter((a, i) => i % 2 === 0).some(a => a.vx < 0);   // el trozo izquierdo también puede ir a la derecha y al revés
     for (const a of peq) A.romper(a); r.pequenoDesaparece = vivas().length === 0;
     r.prob0SinFichas = F.drops.length === 0;
-    barra('aemp', L.defaults.aemp);
     // fichas: con probabilidad 1, una en cada rotura (y pueden caer varias a la vez)
     barra('aficha', 1); G.ast = [];
     const g = A.aparecer(0); g.x = 240; g.y = 100; A.romper(g); r.fichaAlPartir = F.drops.length === 1;
@@ -419,7 +423,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     return r;
   });
   const astMal = Object.entries(ast).filter(([, v]) => !v).map(([k]) => k);
-  check(!astMal.length, 'asteroides: entran por la mitad superior y siempre bajan, se parten (grande → 2 medianos → 2 pequeños → nada), sueltan fichas (varias a la vez), al salir se borran sin ficha, las balas enemigas los atraviesan, giran sin cambiar de tamaño y matan' + (astMal.length ? ': fallan ' + astMal.join(', ') : ''));
+  check(!astMal.length, 'asteroides: entran por la mitad superior y siempre bajan, se parten (grande → 2 medianos → 2 pequeños → nada) con trozos de dirección y velocidad nuevas, sueltan fichas (varias a la vez), al salir se borran sin ficha, las balas enemigas los atraviesan, giran sin cambiar de tamaño y matan' + (astMal.length ? ': fallan ' + astMal.join(', ') : ''));
   await page.evaluate(() => { const A = window.__lab.asteroides, G = window.__lab.world(); for (const [t, x] of [[0, 120], [1, 250], [2, 360]]) Object.assign(A.aparecer(t), { x, y: 200, vx: 0, vy: .2 }); window.__lab.step(30); });
   await capturar(page, 'lab-asteroides');
 

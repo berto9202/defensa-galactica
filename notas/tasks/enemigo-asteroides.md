@@ -28,8 +28,8 @@
     arriba: la dirección forma al menos el ángulo mínimo con la horizontal. Desde un lateral, siempre hacia dentro.
   - No chocan entre ellas.
   - **Al salir de la pantalla se borran**, sin soltar ficha ni nada.
-  - Los trozos salen del punto donde se rompió la roca, uno hacia cada lado, con la velocidad de la roca más un
-    empujón lateral. Siguen la misma regla: si el empujón los dejara casi en horizontal, se corrige para que bajen.
+  - Los trozos salen del punto donde se rompió la roca con dirección y velocidad nuevas al azar, con las mismas
+    reglas que una roca que entra (ver "Cambios tras probar").
 - **Disparo:** ninguno.
 - **Qué mata y qué para:**
   - Tocar una roca con la nave mata (píxel a píxel, como los murciélagos).
@@ -57,13 +57,11 @@
   | Velocidad mínima / máxima | 0,8 / 2 | 0,3 – 5 |
   | Ángulo mínimo con la horizontal (grados) | 20 | 5 – 90 (90 = solo en vertical) |
   | Giro máximo (vueltas por segundo) | 0,5 | 0 – 2 |
-  | Empujón lateral de los trozos | 1,2 | 0 – 4 |
   | Probabilidad de ficha | 0,05 | 0 – 0,5 |
 
   Botones "Soltar grande", "Soltar mediano" y "Soltar pequeño" para probar sin esperar.
 - **Riesgos:**
-  - Romper una grande justo encima de la nave lanza los trozos contra ti. Es parte del riesgo, pero si resulta
-    injusto se puede bajar el empujón lateral.
+  - Romper una grande justo encima de la nave puede lanzar un trozo contra ti. Es parte del riesgo.
   - Una roca que entra por un lateral con poca inclinación cruza toda la pantalla: si tapa demasiado, se sube el
     ángulo mínimo.
   - Que salgan demasiadas fichas: la probabilidad empieza baja y la ajustas tú.
@@ -88,6 +86,16 @@
 - [ ] Berto pega los ajustes y pasan a `AST_DEFAULTS`
 - [ ] Rocas por minuto en los niveles de `src/levels.js` que elija Berto; el bot sigue limpiando todas las oleadas
 - [ ] `node tools/probar.mjs` en verde al final
+
+## Cambios tras probar
+- 2026-12-21 — Berto: los trozos ganaban siempre velocidad y, si la roca venía en vertical, se apartaban siempre de
+  la nave. Ahora **cada trozo sale con dirección y velocidad nuevas al azar**, con las mismas reglas que una roca
+  que entra (baja con al menos el ángulo mínimo, velocidad entre la mínima y la máxima). Se quita la barra
+  "Empujón lateral de los trozos" (`aemp`). Prueba nueva: los trozos no aceleran y pueden ir hacia cualquier lado.
+  ```
+  ✔ asteroides: entran por la mitad superior y siempre bajan, se parten (grande → 2 medianos → 2 pequeños → nada) con trozos de dirección y velocidad nuevas, sueltan fichas (varias a la vez), al salir se borran sin ficha, las balas enemigas los atraviesan, giran sin cambiar de tamaño y matan
+  ✔ Todo correcto
+  ```
 
 ## Ajustes de Berto
 <!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
