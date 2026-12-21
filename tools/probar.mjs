@@ -9,6 +9,7 @@
 //  · que las colisiones con la nave siguen la forma de los dibujos (mapa píxel a píxel)
 //  · que el laboratorio arranca con los mismos valores que los *_DEFAULTS
 //  · que cada escenario del laboratorio funciona
+//  · que el laboratorio enseña y copia solo lo de la fase elegida, y la recuerda al volver
 //
 // Playwright no es una dependencia del juego: vive fuera del repo, en ~/.local/share/dg-pruebas
 // (o en la carpeta que diga DG_PRUEBAS). Las librerías de sistema que le faltan a Chromium
@@ -264,7 +265,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   check(aciertos.dentroX && !aciertos.fueraX && aciertos.dentroY && !aciertos.fueraY,
     `en el laboratorio, una bala acierta justo dentro de la caja del murciélago del juego (${cajaBat.hitW * 2}×${cajaBat.hitH * 2}) y falla justo fuera` + (aciertos.dentroX && !aciertos.fueraX && aciertos.dentroY && !aciertos.fueraY ? '' : ': ' + JSON.stringify(aciertos)));
   // Fichas: reglas de compra, anclaje, elección y muerte, pulsando los botones del menú
-  await page.click('#sc button[data-s=fichas]');
+  await page.click('button[data-s=fichas]');
   const fr = await page.evaluate(() => {
     const L = window.__lab, Fx = L.fichas, F = () => Fx.F(), r = {}, $ = id => document.getElementById(id);
     const act = (fa, t, n) => { const b = document.querySelector(`#fpn button[data-fa=${fa}][data-t=${t}][data-n="${n}"]`); if (!b || b.disabled) return false; b.click(); return true; };
@@ -325,12 +326,14 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   await capturar(page, 'lab-fichas-menu');
   await page.evaluate(() => window.__lab.fichas.cerrar());
 
+  await page.click('#comunes > summary');   // la casilla está en los ajustes comunes, plegados al empezar
   await page.check('#hbox');
   await page.evaluate(() => window.__lab.step(240));
   await capturar(page, 'lab-zonas-colision');
   await page.uncheck('#hbox');
+  await page.click('#comunes > summary');
   for (const sc of await page.evaluate(() => window.__lab.scenarios)) {
-    await page.click(`#sc button[data-s=${sc}]`);
+    await page.click(`button[data-s=${sc}]`);
     const r = await page.evaluate(() => {
       let maxEn = 0, raro = false;
       const cajas = {};
@@ -342,12 +345,36 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     check(!malas.length, `escenario "${sc}": sus enemigos usan la caja de impacto del murciélago del juego` + (malas.length ? ': ' + malas.join(', ') : ''));
     await capturar(page, 'lab-' + sc);
   }
-  await page.click('#sc button[data-s=murcielagos]');
+  await page.click('button[data-s=murcielagos]');
   for (const t of [1, 2, 3]) {
     await page.click(`#bt button[data-t="${t}"]`);
     const r = await page.evaluate(() => { window.__lab.step(1500); return window.__lab.state(); });
     check(r.batType === t && r.scen === 'murcielagos', `murciélagos tipo ${t}: ${r.en} en pantalla, ${r.bombs} bombas y ${r.aimed} dirigidas tras 25 s`);
   }
+  // Fases: solo se ven sus tarjetas (la tabla de notas/tasks/laboratorio-fases.md) y se copian solo sus valores
+  const TARJETAS_FASE = { murcielagos: ['cBat', 'cEnem'], fichas: ['cBat', 'cFichas', 'cEnem'], dianas: ['distBox'], embestida: [], rodeo: [], tiradores: ['cEnem'] };
+  for (const [fase, esperadas] of Object.entries(TARJETAS_FASE)) {
+    await page.click(`button[data-s=${fase}]`);
+    const r = await page.evaluate(() => ({ vis: window.__lab.tarjetas(), aj: window.__lab.ajustes(), abiertos: window.__lab.comunesAbiertos() }));
+    const vis = [...r.vis].sort().join(','), esp = [...esperadas].sort().join(',');
+    check(vis === esp && !r.abiertos, `fase "${fase}": solo se ven sus tarjetas (${esp || 'ninguna'}) y los comunes plegados` + (vis === esp ? '' : `: se ven ${vis || 'ninguna'}`));
+    const debe = { murcielagos: ['bn', 'tfm', 'eh', 'tipo'], fichas: ['fprob', 'bn', 'eh', 'tipo'], dianas: ['dist'], embestida: [], rodeo: [], tiradores: ['eh'] }[fase];
+    const noDebe = ['fprob', 'bn', 'dist', 'eh', 'tipo', 'cap'].filter(k => !debe.includes(k));
+    const faltan = debe.filter(k => !(k in r.aj)), sobran = noDebe.filter(k => k in r.aj);
+    check(r.aj.fase === fase && !faltan.length && !sobran.length && !r.aj.comunesCambiados, `fase "${fase}": copiar lleva sus valores y no los de otras fases` + (faltan.length || sobran.length ? `: faltan ${faltan} · sobran ${sobran}` : ''));
+  }
+  const cambiado = await page.evaluate(() => {
+    const barra = (id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input')); };
+    barra('cap', 3); barra('gs', .5); const c = window.__lab.ajustes().comunesCambiados;
+    barra('cap', window.__lab.defaults.cap); barra('gs', 1); return c;
+  });
+  check(cambiado && cambiado.cap === 3 && !('gs' in cambiado) && Object.keys(cambiado).length === 1, 'copiar lleva los ajustes comunes cambiados (y no la velocidad del laboratorio): ' + JSON.stringify(cambiado));
+  await page.click('button[data-s=tiradores]');
+  await page.reload(); await page.waitForTimeout(300);
+  const tras = await page.evaluate(() => ({ scen: window.__lab.state().scen, vis: window.__lab.tarjetas() }));
+  check(tras.scen === 'tiradores' && tras.vis.join() === 'cEnem', `al volver a abrir el laboratorio sale la última fase elegida (${tras.scen})`);
+  if (CAPTURAS) await page.screenshot({ path: resolve(ROOT, '.capturas', 'lab-panel.png'), fullPage: true });
+
   check(!errores.length, 'sin errores en la consola' + (errores.length ? ':\n      ' + errores.join('\n      ') : ''));
   await page.close();
 }

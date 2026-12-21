@@ -69,6 +69,13 @@ kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a
 button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
 #fov{position:absolute;inset:8px;display:flex;align-items:flex-start;justify-content:center;background:#04061ae6;border-radius:6px;padding:12px;overflow:auto}
 #fov[hidden]{display:none}
+#comunes{padding:0}
+#comunes>summary{cursor:pointer;padding:12px 14px}
+#comunes>summary h2{display:inline;margin:0}
+#comunes>summary span{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+#comunes[open]>summary{border-bottom:1px solid var(--line)}
+#comunes>.card{border:0;border-radius:0;margin:0;background:none}
+[hidden]{display:none!important}
 /* menú de fichas (mismo aspecto en juego.html y laboratorio.html) */
 .fpanel,.panel.fp{width:100%;max-width:400px;text-align:center}
 .fpanel h2,.panel.fp h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
@@ -99,9 +106,20 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
   <div>
     <h1>Laboratorio de disparos</h1>
     <p class="lead">Prueba aquí cada mecánica por separado. Lo que funcione, lo pasamos al juego.</p>
+    <section class="card" id="cFase"><h2>¿Qué quieres probar?</h2>
+      <p class="sub2">Fases del juego</p>
+      <div class="lv" id="scJ"></div>
+      <p class="sub2">Pruebas de disparo</p>
+      <div class="lv" id="scP"></div>
+      <p id="desc"></p>
+      <div class="rng" id="distBox"><span>Distancia de las dianas</span><output id="o_dist"></output><input type="range" id="dist" min="80" max="480" step="10" value="120"></div>
+      <p class="sub2">Debajo solo salen las barras de esta fase; lo que vale para todas está al final, en "Ajustes comunes".</p>
+      <div class="row"><button id="copy">Copiar ajustes para Claude</button></div>
+    </section>
+
     <p class="lock">Las barras están bloqueadas para que el scroll no las mueva. Toca una fila para desbloquear su barra, o usa − y +.</p>
 
-    <section class="card"><h2>Enemigo: murciélagos verdes</h2>
+    <section class="card" id="cBat"><h2>Enemigo: murciélagos verdes</h2>
       <div class="lv w3" id="bt"><button data-t="1">Tipo 1<small>bombas cercanas</small></button><button data-t="2">Tipo 2<small>bombas + dirigidas</small></button><button data-t="3">Tipo 3<small>bombas + dirigidas + ola</small></button></div>
       <label class="chk"><input type="checkbox" id="btn" checked> Tras la oleada 3, pasar al siguiente tipo</label>
       <div class="lv w3" id="bw"><button data-w="1">Oleada 1<small>desde la derecha</small></button><button data-w="2">Oleada 2<small>invertida</small></button><button data-w="3">Oleada 3<small>las dos a la vez</small></button></div>
@@ -149,10 +167,26 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <div class="rng"><span>Duración de la ola</span><output id="o_bwp"></output><input type="range" id="bwp" min="1" max="8" step=".5" value="3"><small>En vueltas de la Λ: lo que tarda en ir y volver</small></div>
     </section>
 
+    <section class="card" id="cFichas"><h2>Fichas</h2>
+      <p class="sub2">Con el menú abierto (botón FICHAS bajo FUEGO o tecla <kbd>F</kbd>) todo se para.</p>
+      <div class="rng"><span>Probabilidad de que caiga al limpiar una oleada</span><output id="o_fprob"></output><input type="range" id="fprob" min="0" max="1" step=".05" value=".35"><small>Tras la última oleada del nivel (la 3) cae siempre</small></div>
+      <div class="rng"><span>Velocidad de caída</span><output id="o_fvel"></output><input type="range" id="fvel" min=".4" max="4" step=".1" value="1.4"><small>Píxeles por fotograma. Más lenta = llega a tu altura cuando la siguiente oleada ya está disparando</small></div>
+      <div class="rng"><span>Precio de comprar una mejora</span><output id="o_fcom"></output><input type="range" id="fcom" min="1" max="4" step="1" value="1"></div>
+      <div class="rng"><span>Precio de anclar una mejora</span><output id="o_fanc"></output><input type="range" id="fanc" min="1" max="6" step="1" value="2"><small>Lo anclado no se pierde al morir</small></div>
+      <div class="row"><button id="fgive">Dar ficha</button><button id="fdrop">Soltar una ficha ahora</button></div>
+    </section>
+
+    <section class="card" id="cEnem"><h2>Disparo enemigo</h2>
+      <div class="rng"><span>Herencia del movimiento del enemigo</span><output id="o_eh"></output><input type="range" id="eh" min="0" max="1.5" step=".1" value="1"></div>
+      <div class="rng"><span>Gravedad de la bala</span><output id="o_eg"></output><input type="range" id="eg" min="0" max=".2" step=".01" value=".05"><small>Si el enemigo está parado, la bala cae despacio y va acelerando</small></div>
+      <div class="rng"><span>Velocidad inicial</span><output id="o_ev"></output><input type="range" id="ev" min="0" max="5" step=".25" value=".5"></div>
+    </section>
+
     <section class="card"><h2>Medidas</h2>
       <div class="stats"><div><b id="sRate">0</b><span>ráfagas/seg</span></div><div><b id="sSlow">0/0</b><span>ráfagas lentas</span></div><div><b id="sFast">0/0</b><span>ráfagas rápidas</span></div></div>
     </section>
 
+    <details class="card" id="comunes"><summary><h2>Ajustes comunes</h2><span>Valen para todas las fases: tu disparo, balas y general</span></summary>
     <section class="card"><h2>Tu disparo</h2>
       <div class="lv" id="lv"></div>
       <div class="row"><button id="up">Subir nivel (U)</button><button id="die">Morir: pierdes mejoras (K)</button></div>
@@ -163,7 +197,6 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <div class="rng"><span>Separación mínima entre ráfagas</span><output id="o_gap"></output><input type="range" id="gap" min="0" max="20" step="1" value="6"><small>En fotogramas. Con 0, solo manda el cupo</small></div>
       <label class="chk"><input type="checkbox" id="auto" checked> Con teclado, mantener Espacio dispara solo</label>
     </section>
-
     <section class="card"><h2>Bala lenta</h2>
       <div class="rng"><span>Velocidad al salir</span><output id="o_s0"></output><input type="range" id="s0" min=".5" max="5" step=".25" value="1.25"></div>
       <div class="rng"><span>Aceleración</span><output id="o_sac"></output><input type="range" id="sac" min=".02" max=".5" step=".01" value=".14"></div>
@@ -172,35 +205,13 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <h2 style="margin-top:16px">Bala rápida</h2>
       <div class="rng"><span>Velocidad</span><output id="o_fv"></output><input type="range" id="fv" min="6" max="16" step=".5" value="11"></div>
     </section>
-
-    <section class="card"><h2>Escenario</h2>
-      <div class="lv" id="sc"></div>
-      <p id="desc"></p>
-      <div class="rng" id="distBox"><span>Distancia de las dianas</span><output id="o_dist"></output><input type="range" id="dist" min="80" max="480" step="10" value="120"></div>
-    </section>
-
-    <section class="card"><h2>Fichas</h2>
-      <p class="sub2">Se usan en el escenario "Fichas". Con el menú abierto (botón FICHAS bajo FUEGO o tecla <kbd>F</kbd>) todo se para.</p>
-      <div class="rng"><span>Probabilidad de que caiga al limpiar una oleada</span><output id="o_fprob"></output><input type="range" id="fprob" min="0" max="1" step=".05" value=".35"><small>Tras la última oleada del nivel (la 3) cae siempre</small></div>
-      <div class="rng"><span>Velocidad de caída</span><output id="o_fvel"></output><input type="range" id="fvel" min=".4" max="4" step=".1" value="1.4"><small>Píxeles por fotograma. Más lenta = llega a tu altura cuando la siguiente oleada ya está disparando</small></div>
-      <div class="rng"><span>Precio de comprar una mejora</span><output id="o_fcom"></output><input type="range" id="fcom" min="1" max="4" step="1" value="1"></div>
-      <div class="rng"><span>Precio de anclar una mejora</span><output id="o_fanc"></output><input type="range" id="fanc" min="1" max="6" step="1" value="2"><small>Lo anclado no se pierde al morir</small></div>
-      <div class="row"><button id="fgive">Dar ficha</button><button id="fdrop">Soltar una ficha ahora</button></div>
-    </section>
-
-    <section class="card"><h2>Disparo enemigo</h2>
-      <div class="rng"><span>Herencia del movimiento del enemigo</span><output id="o_eh"></output><input type="range" id="eh" min="0" max="1.5" step=".1" value="1"></div>
-      <div class="rng"><span>Gravedad de la bala</span><output id="o_eg"></output><input type="range" id="eg" min="0" max=".2" step=".01" value=".05"><small>Si el enemigo está parado, la bala cae despacio y va acelerando</small></div>
-      <div class="rng"><span>Velocidad inicial</span><output id="o_ev"></output><input type="range" id="ev" min="0" max="5" step=".25" value=".5"></div>
-    </section>
-
     <section class="card"><h2>General</h2>
       <label class="chk"><input type="checkbox" id="god" checked> Invencible (los golpes se cuentan, pero no mueres)</label>
       <label class="chk"><input type="checkbox" id="hbox"> Mostrar zonas de colisión (rojo: lo que choca; amarillo: el centro de cada bala, que es lo que tiene que caer sobre la nave)</label>
       <div class="rng"><span>Velocidad del juego</span><output id="o_gs"></output><input type="range" id="gs" min=".25" max="1" step=".25" value="1"></div>
-      <div class="row"><button id="copy">Copiar ajustes para Claude</button></div>
       <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>1</kbd>–<kbd>8</kbd> nivel · en móvil, la barra y el botón FUEGO (mantenlo para disparar seguido)</p>
     </section>
+    </details>
   </div>
 </div>
 <!--SCRIPT-->

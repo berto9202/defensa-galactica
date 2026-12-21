@@ -16,7 +16,7 @@
   con la skill `nuevo-enemigo`.
 
 ## Tareas abiertas
-- Ninguna.
+- [Laboratorio por fases](tasks/laboratorio-fases.md) (rama `laboratorio-fases`): hecha y unida a `main`; falta que Berto la valide.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
