@@ -1,6 +1,6 @@
 # Tarea: la nave, los enemigos y las fichas desaparecen al volver al navegador
 
-**Estado:** hecha, falta que Berto confirme que no vuelve a pasar
+**Estado:** hecha (validada por Berto y rama borrada el 2026-12-21)
 **Carril:** tarea
 **Rama:** sprites-desaparecen
 **Fecha:** 2026-12-21
@@ -46,4 +46,4 @@ Que no vuelva a pasar en el móvil o en el PC lo confirma Berto jugando.
 - Nada.
 
 ## Siguiente paso
-Que Berto juegue, cambie de pestaña o de app varias veces y vuelva. Si le vale, borrar la rama.
+Ninguno.

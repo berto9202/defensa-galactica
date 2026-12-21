@@ -69,3 +69,19 @@
   una tarea su rama se borra también en GitHub. Solo borrar ficheros sigue necesitando permiso.
 - **Porqué:** Claude trabaja en un servidor y Berto lee las fichas y notas nuevas desde la app de GitHub o el
   navegador, sin depender del chat.
+
+## 2026-12-21 — El laboratorio se organiza por fases
+- **Decisión:** el laboratorio empieza con "¿Qué quieres probar?" y recuerda la última fase elegida (solo la fase, no
+  los valores: los `*_DEFAULTS` siguen siendo la única fuente de verdad). Cada fase de `SC` lista sus tarjetas; solo
+  esas se ven y solo sus valores se copian. Los ajustes comunes van plegados al final y se copian solo si cambian.
+  Un enemigo nuevo trae su tarjeta y su fase en el grupo "Fases del juego".
+- **Porqué:** con cada enemigo el laboratorio crecía en barras y costaba encontrar la fase a probar; el texto copiado
+  llevaba valores de todo.
+- **Alternativas descartadas:** copiar siempre los comunes (llena el texto de valores repetidos) o no copiarlos nunca
+  (se perdería lo que Berto toque); recordar también los valores de las barras (chocaría con los `*_DEFAULTS`).
+
+## 2026-12-21 — Los dibujos se pueden repintar y la colisión no lee píxeles
+- **Decisión:** todo dibujo que se pinte una vez y se copie en cada fotograma se crea con `sprCanvas`/`spr`
+  (`src/core/sprites.js`), que lo repinta al volver a la pestaña. La forma de colisión sale de las filas de letras.
+- **Porqué:** el navegador puede vaciar esos canvas con la pestaña en segundo plano: la nave y los enemigos
+  desaparecían y la nave podía quedarse sin forma de colisión.

@@ -1,6 +1,6 @@
 # Tarea: el laboratorio empieza por la fase que quieres probar
 
-**Estado:** hecha, falta que Berto la valide en el laboratorio
+**Estado:** hecha (validada por Berto y rama borrada el 2026-12-21)
 **Carril:** spec
 **Rama:** laboratorio-fases
 **Fecha:** 2026-12-21
@@ -81,4 +81,4 @@ Notas de la implementación:
 - Recordar los valores de las barras entre visitas (chocaría con que los `*_DEFAULTS` sean la única fuente de verdad).
 
 ## Siguiente paso
-Que Berto lo pruebe: abrir el laboratorio, cambiar de fase, recargar y copiar ajustes. Si le vale, borrar la rama.
+Ninguno.

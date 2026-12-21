@@ -18,8 +18,9 @@ Tres entregas, cada una comprobada. No saltes a la siguiente sin el visto bueno 
 ## 2. Laboratorio
 1. `src/enemies/<nombre>.js` con un prefijo propio (`<PREFIJO>_DEFAULTS`, `<PREFIJO>_OPTIONS`, spawn y update),
    siguiendo el modelo de `murcielago.js`. Regístralo en `src/enemies/index.js`.
-2. En el laboratorio: escenario en `SC`, tarjeta con sus barras en `pages/laboratorio.html`
-   (ids = claves de `<PREFIJO>_DEFAULTS`) y sus valores en el "Copiar ajustes para Claude".
+2. En el laboratorio: tarjeta con sus barras en `pages/laboratorio.html` (`<section class="card" id="c<Nombre>">`,
+   ids = claves de `<PREFIJO>_DEFAULTS`) y su fase en `SC` de `src/lab/main.js` con `g: 'juego'` y `t: [sus tarjetas]`.
+   "Copiar ajustes" copia solas las barras y casillas de esas tarjetas. Añade la fase a `TARJETAS_FASE` en `tools/probar.mjs`.
 3. Si el enemigo trae una regla medible nueva (p. ej. "nunca baja de la línea X"), añádela a `tools/probar.mjs`.
 4. `node tools/probar.mjs --capturas` en verde. Mira las capturas del escenario tú mismo y describe lo que ves.
 5. Commit, une a `main` y haz push de los dos sin preguntar. Dile a Berto qué barras probar primero y qué buscar.
