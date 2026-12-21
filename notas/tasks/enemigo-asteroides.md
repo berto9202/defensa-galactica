@@ -1,6 +1,6 @@
 # Enemigo: asteroides
 
-**Estado:** laboratorio (entrega 2 hecha, falta que Berto ajuste)
+**Estado:** en el juego (falta que Berto lo valide jugando)
 **Rama:** enemigo-asteroides
 **Fecha:** 2026-12-21
 
@@ -83,9 +83,11 @@
 - [x] Fase "Asteroides" y tarjeta en el laboratorio; las barras arrancan con los `AST_DEFAULTS`
 - [x] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba (menos "no impiden acabar la
       oleada", que se prueba en la entrega 3, cuando entren en el juego)
-- [ ] Berto pega los ajustes y pasan a `AST_DEFAULTS`
-- [ ] Rocas por minuto en los niveles de `src/levels.js` que elija Berto; el bot sigue limpiando todas las oleadas
-- [ ] `node tools/probar.mjs` en verde al final
+- [x] Berto pega los ajustes y pasan a `AST_DEFAULTS` (solo cambia `arate`: 4 → 6)
+- [x] En todos los niveles con `AST_DEFAULTS.arate`; cada nivel puede cambiarlo con `ast` en `src/levels.js`
+      (Berto: "los asteroides son algo que pasa constantemente", pero quiere poder quitarlos en un nivel)
+- [x] El bot limpia todas las oleadas con rocas; las rocas no impiden acabar la oleada
+- [x] `node tools/probar.mjs --capturas` en verde al final (captura `juego-asteroides.png` mirada)
 
 ## Cambios tras probar
 - 2026-12-21 — Berto: los trozos ganaban siempre velocidad y, si la roca venía en vertical, se apartaban siempre de
@@ -98,7 +100,11 @@
   ```
 
 ## Ajustes de Berto
-<!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
+2026-12-21:
+```
+Ajustes del laboratorio (Asteroides): {"fase":"asteroides","acon":true,"arate":6,"apg":3,"apm":4,"app":3,"avmin":0.8,"avmax":2,"aang":20,"agiro":0.5,"aficha":0.05,"tipo":3,"oleada":3,"patron":"abajo","salida":"abajo"}
+```
+Solo cambia `arate` (4 → 6). `tipo`, `oleada`, `patron` y `salida` son de los murciélagos de fondo y no tocan el juego.
 
 ## Pruebas
 Entrega 2 (laboratorio), 2026-12-21:
@@ -114,11 +120,34 @@ Capturas miradas: `lab-asteroides.png` (grande gris, mediana marrón y pequeña 
 giro de cada roca: siguen enteras, sin huecos; en diagonal el borde sale algo más dentado y la pequeña (5×5) cambia
 bastante de forma al girar. Si se ven bien girando lo decide Berto.
 
+Entrega 3 (juego), 2026-12-21:
+```
+  ✔ asteroides en el juego: salen con las rocas por minuto de los defaults (o las del nivel; con 0, ninguna), una bala los rompe y suma, no impiden acabar la oleada, matan y se borran al morir (40/min → 35 en un minuto)
+  ✔ nivel 1 (murcielago v1), oleada 1: el bot la limpia en 9.2 s · máx 12 balas enemigas · 17 bombas, 0 dirigidas
+  ✔ nivel 1 (murcielago v1), oleada 2: el bot la limpia en 8.7 s · máx 5 balas enemigas · 12 bombas, 0 dirigidas
+  ✔ nivel 1 (murcielago v1), oleada 3: el bot la limpia en 61.7 s · máx 12 balas enemigas · 88 bombas, 0 dirigidas
+  ✔ nivel 2 (murcielago v2), oleada 1: el bot la limpia en 8.8 s · máx 2 balas enemigas · 3 bombas, 0 dirigidas
+  ✔ nivel 2 (murcielago v2), oleada 2: el bot la limpia en 8.3 s · máx 6 balas enemigas · 6 bombas, 1 dirigidas
+  ✔ nivel 2 (murcielago v2), oleada 3: el bot la limpia en 48.6 s · máx 15 balas enemigas · 79 bombas, 27 dirigidas
+  ✔ nivel 3 (murcielago v3), oleada 1: el bot la limpia en 9.4 s · máx 7 balas enemigas · 11 bombas, 1 dirigidas · cogió 1 ficha
+  ✔ nivel 3 (murcielago v3), oleada 2: el bot la limpia en 8.0 s · máx 4 balas enemigas · 8 bombas, 1 dirigidas
+  ✔ nivel 3 (murcielago v3), oleada 3: el bot la limpia en 19.1 s · máx 16 balas enemigas · 49 bombas, 11 dirigidas
+  ✔ al acabar la última oleada sale la pantalla de victoria
+  ✔ Todo correcto
+```
+Notas de la entrega 3:
+- Las rocas siguen en pantalla al pasar de oleada; al morir se borran.
+- Al morir por una roca, la escena congelada la señala como "UN ASTEROIDE".
+- El menú del juego avisa de los asteroides en una línea.
+- Ganchos de prueba nuevos: `__dg.rocas(n)` (fija las rocas por minuto; las pruebas de colisión y fichas van sin
+  rocas para no depender del azar) y `__dg.asteroides.aparecer`.
+- El bot es invulnerable y apunta a los murciélagos, así que las rocas solo le estorban al absorber balas.
+  Si se nota el ritmo y la dificultad lo decide Berto jugando.
+
 ## Fuera de alcance
 - Campo de asteroides (spec aparte, después de cerrar las rocas).
 - Que las rocas suelten otras mejoras además de fichas.
 - Que las rocas paren las balas enemigas o choquen con los enemigos (Berto: no).
 
 ## Siguiente paso
-Que Berto pruebe la fase "Asteroides" del laboratorio y pegue sus ajustes. Después, entrega 3: rocas por minuto en
-los niveles que elija y comprobación de que no impiden acabar la oleada.
+Que Berto juegue con asteroides. Si le vale, borrar la rama y plantear el campo de asteroides.

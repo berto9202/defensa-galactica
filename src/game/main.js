@@ -9,23 +9,27 @@ import { makeWorld, movePlayer, explode, stepParticles, drawParticles, stepStars
 import { SHOT_DEFAULTS, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
 import { ENEMY_SHOT_DEFAULTS, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
 import { spriteHitsShip } from '../core/collision.js';
-import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
+import { astAparecer, astPaso, astRomper, astDibujar } from '../enemies/asteroide.js';
+import { ENEMIES, ELEMENTS, shotHitsEnemy } from '../enemies/index.js';
 import { LEVELS } from '../levels.js';
-import { FICHA_DEFAULTS, fichaNueva, fichaMorir, fichaOleadaLimpia, fichaPaso, fichaDibujar, fichaMenuHTML, fichaMenuAccion } from '../core/fichas.js';
+import { FICHA_DEFAULTS, fichaNueva, fichaMorir, fichaOleadaLimpia, fichaSoltar, fichaPaso, fichaDibujar, fichaMenuHTML, fichaMenuAccion } from '../core/fichas.js';
 
 const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
 const ov = $('ov'), pn = $('pn');
-const SHOT = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...FICHA_DEFAULTS };
+const SHOT = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...FICHA_DEFAULTS, ...ELEMENTS.asteroide.defaults };
 const LIVES = 3;
 
 let hi = 0; try { hi = +localStorage.getItem('dg2-hi') || 0; } catch (e) { }
 let G = makeWorld(), st = 'menu', lvl = 0, wave = 1, score = 0, waveScore = 0, lives = LIVES;
 let msgT = 0, clearT = -1, deadT = 0, killer = null, F = fichaNueva();
+let rocasPrueba = null;   // solo tools/probar.mjs: fija las rocas por minuto (null = las del nivel)
 
 const level = () => LEVELS[lvl];
 const enemy = () => ENEMIES[level().enemy];
 const cfg = () => ({ ...SHOT, ...enemy().defaults });
 const opts = () => ({ ...enemy().options, variant: level().variant });
+// Rocas por minuto de este nivel: las suyas (ast) o las de AST_DEFAULTS
+const ritmoRocas = c => rocasPrueba ?? level().ast ?? c.arate;
 
 setupInput({
   track: $('trk'), fireBtn: $('fb'),
@@ -49,7 +53,7 @@ pn.addEventListener('click', e => {
 function panel(h, fichas = false) { pn.innerHTML = h; pn.classList.toggle('fp', fichas); ov.hidden = false; ov.scrollTop = 0; const b = pn.querySelector('button.main'); if (b) b.focus({ preventScroll: true }); }
 function showMenu() {
   st = 'menu';
-  panel(`<h2>Defensa Galáctica</h2><p>Tres niveles de murciélagos. Cruzan arriba, desaparecen y vuelven desde abajo. Usa la inercia de tu disparo: si disparas moviéndote, la bala se curva.</p>
+  panel(`<h2>Defensa Galáctica</h2><p>Tres niveles de murciélagos. Cruzan arriba, desaparecen y vuelven desde abajo. Usa la inercia de tu disparo: si disparas moviéndote, la bala se curva.</p><p>Cuidado con los asteroides: al romperlos se parten en trozos y, a veces, sueltan una ficha.</p>
 <div class="btns"><button data-a="start" class="main">Jugar</button></div><p class="hint">${LIVES} vidas · Récord: ${hi}</p>`);
 }
 function pause() { st = 'pause'; panel(`<h2>Pausa</h2><div class="btns"><button data-a="resume" class="main">Continuar</button><button data-a="fichas">Fichas (${F.n})</button><button data-a="menu">Salir al menú</button></div>`); }
@@ -84,7 +88,7 @@ function die(what, obj) {
 }
 function afterDeath() {
   if (lives <= 0) { endScreen(false); return; }
-  killer = null; G.P.x = W / 2; G.P.inv = 90; score = waveScore; startWave(wave); st = 'play';
+  killer = null; G.P.x = W / 2; G.P.inv = 90; score = waveScore; G.ast = []; startWave(wave); st = 'play';   // al morir se borran las rocas
 }
 
 function update() {
@@ -103,6 +107,16 @@ function update() {
     if (b.dead || e.dead || e.y < 0) continue;
     if (shotHitsEnemy(b, e, E)) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, '#5df28a'); boom(.1, .3); }
   }
+  // asteroides: no cuentan para acabar la oleada; paran tus balas, las enemigas los atraviesan
+  const A = ELEMENTS.asteroide;
+  for (const b of G.pb) for (const a of G.ast) {
+    if (b.dead || a.dead || !shotHitsEnemy(b, a, A.cajas[a.t])) continue;
+    b.dead = true; const r = astRomper(G, a, c); score += r.puntos;
+    explode(G, a.x, a.y, '#a39d8f', 8 + (2 - a.t) * 6); boom(.06, .2);
+    if (r.ficha) fichaSoltar(F, a.x, a.y);
+  }
+  astPaso(G, c, ritmoRocas(c));
+  for (const a of G.ast) if (P.inv <= 0 && spriteHitsShip(P, a.spr, a.x, a.y)) { die('UN ASTEROIDE', a); return; }
   for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { die(b.bomb ? 'UNA BOMBA' : 'UNA BALA DIRIGIDA', b); return; }
   prunePlayerShots(G, W); pruneEnemyShots(G); G.en = G.en.filter(e => !e.dead);
   stepParticles(G);
@@ -127,6 +141,7 @@ function drawEnemy(e) { if (e.spr && e.y > -30 && e.y < H + 30) x.drawImage(e.sp
 function draw() {
   drawBackground(x);
   if (st === 'menu') return;
+  astDibujar(x, G);
   G.en.forEach(drawEnemy);
   fichaDibujar(x, F, G.fl);
   drawPlayerShots(x, G);
@@ -134,9 +149,9 @@ function draw() {
   if (st !== 'dead') drawShip(x, G);
   if (st === 'dead' && killer) {   // oscurece todo menos lo que te ha matado
     x.fillStyle = '#04061ab8'; x.fillRect(0, 0, W, H);
-    const o = killer.obj, bat = killer.what === 'UN MURCIÉLAGO';
-    if (bat) drawEnemy(o); else drawEnemyShot(x, o, G.fl, false);
-    const r = bat ? 30 : 16;
+    const o = killer.obj, dibujo = !!o.spr;   // murciélago o asteroide: se pinta su dibujo
+    if (dibujo) drawEnemy(o); else drawEnemyShot(x, o, G.fl, false);
+    const r = dibujo ? Math.max(16, o.spr.width / 2 + 8) : 16;
     x.strokeStyle = G.fl % 16 < 8 ? '#ff5a4e' : '#ffd23f'; x.lineWidth = 3;
     x.beginPath(); x.arc(o.x, o.y, r + Math.sin(G.fl * .2) * 3, 0, Math.PI * 2); x.stroke(); x.lineWidth = 1;
     const ty = clamp(o.y > H / 2 ? o.y - r - 18 : o.y + r + 26, 80, H - 90);
@@ -184,13 +199,15 @@ function loop(now) {
 }
 // Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al juego.
 window.__dg = {
-  state: () => ({ st, lvl, wave, lives, score, en: G.en.length, eb: G.eb.length }),
+  state: () => ({ st, lvl, wave, lives, score, en: G.en.length, eb: G.eb.length, ast: G.ast.length, killer: killer && killer.what }),
+  rocas: n => { rocasPrueba = n; },                     // fija las rocas por minuto (null = las del nivel)
+  asteroides: { aparecer: t => astAparecer(G, cfg(), t) },
   clearWave: () => { for (const e of G.en) e.dead = true; },
   manual: on => { manual = on; },                        // detiene el reloj: solo avanza con step()
   step: (n = 1) => { for (let i = 0; i < n; i++) step(); draw(); },
   start: () => start(),
   goto: (l, w = 1) => { lvl = l; startWave(w); st = 'play'; ov.hidden = true; },
-  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES, ship: SHIP, sprites: SPR_PRUEBA,
+  world: () => G, input, cfg, levels: LEVELS, enemies: ENEMIES, elements: ELEMENTS, ship: SHIP, sprites: SPR_PRUEBA,
   fichas: { F: () => F, abrir: abrirFichas, cerrar: () => { if (st === 'fichas') resume(); } }
 };
 showMenu(); requestAnimationFrame(loop);

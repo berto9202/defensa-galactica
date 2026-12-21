@@ -85,3 +85,15 @@
   (`src/core/sprites.js`), que lo repinta al volver a la pestaña. La forma de colisión sale de las filas de letras.
 - **Porqué:** el navegador puede vaciar esos canvas con la pestaña en segundo plano: la nave y los enemigos
   desaparecían y la nave podía quedarse sin forma de colisión.
+
+## 2026-12-21 — Asteroides: un elemento en todos los niveles, no una fase
+- **Decisión:** los asteroides (`src/enemies/asteroide.js`, registrados en `ELEMENTS` de `src/enemies/index.js`) van
+  en `G.ast`, aparte de los enemigos: no cuentan para acabar la oleada, siguen al cambiar de oleada y se borran al
+  morir. Salen en todos los niveles con `AST_DEFAULTS.arate` rocas por minuto; un nivel lo cambia con `ast` en
+  `src/levels.js` (0 = ninguna). Un golpe los parte; los trozos salen con dirección y velocidad nuevas al azar y
+  siempre bajan. Paran las balas del jugador; las balas enemigas y los enemigos los atraviesan. Ahora pueden caer
+  varias fichas a la vez (`F.drops`).
+- **Porqué:** Berto quiere que sea algo que pasa constantemente, pero poder quitarlo en un nivel donde las balas
+  vayan justas. Los trozos que heredaban la velocidad aceleraban y se apartaban siempre de la nave.
+- **Alternativas descartadas:** asteroides como fase propia (serán el campo de asteroides, otra spec); máximo de rocas
+  en pantalla (lo limita la frecuencia); que paren balas enemigas o choquen con enemigos.
