@@ -3,9 +3,10 @@ import { W, H, PY, TAU, clamp, rnd } from './base.js';
 import { SHIP } from './sprites.js';
 import { input } from './input.js';
 
-// P: nave · pb: balas del jugador · eb: balas enemigas · en: enemigos · fl: fotograma
+// P: nave · pb: balas del jugador · eb: balas enemigas · en: enemigos · ast: asteroides (aparte: no cuentan
+// para acabar la oleada) · fl: fotograma
 export function makeWorld() {
-  return { P: { x: W / 2, vx: 0, inv: 0, cs: 0, cf: 0 }, pb: [], eb: [], en: [], parts: [], fl: 0, vid: 0 };
+  return { P: { x: W / 2, vx: 0, inv: 0, cs: 0, cf: 0 }, pb: [], eb: [], en: [], ast: [], parts: [], fl: 0, vid: 0 };
 }
 
 // La nave solo se mueve en horizontal. vx se guarda para la inercia de la bala lenta.
