@@ -549,53 +549,83 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   // Jefe final: reglas de notas/tasks/enemigo-jefe.md
   await page.click('button[data-s=jefe]');
   const jefe = await page.evaluate(() => {
-    const L = window.__lab, Jx = L.jefe, G = L.world(), c = L.state().cfg, r = {}, W = 480, PY = 596, rayo = Math.round(c.jrayo * 60) + 1;
+    const L = window.__lab, Jx = L.jefe, G = L.world(), c = L.state().cfg, r = {}, W = 480, H = 640, PY = 596, rayo = Math.round(c.jrayo * 60) + 1;
     const bala = (x, y) => { G.pb = [{ x, y, vx: 0, vy: 0, slow: false }]; L.step(1); };
+    const barra = (id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input')); };
+    const escudo = 2 * c.jcapa, romperEscudo = () => { for (let i = 0; i < escudo; i++) Jx.darle(); };
     Jx.empezar('contrarios'); let J = Jx.J(); L.step(1);
-    r.empiezaConTodos = J.orbes.length === c.jn && !J.cazadores.length && J.vivo;
+    r.empiezaConTodos = J.orbes.length === c.jn && !J.cazadores.length && J.vivo && J.capas === 2;
     // una bala en un orbe que gira se para y el orbe sigue
     const o = J.orbes[0]; bala(o.x, o.y);
     r.orbeParaLaBala = G.pb.length === 0 && J.orbes.length === c.jn && J.golpes === 0;
+    // escudo: dos capas de jcapa aciertos; mientras, no suelta orbes; al romperse cada capa el núcleo encoge
+    const cajas = [Jx.caja().hitW]; let sueltaConEscudo = false, capas = [];
+    for (let i = 0; i < escudo; i++) { bala(J.x, J.y); if (J.rayo || J.orbes.length !== c.jn || J.cazadores.length) sueltaConEscudo = true; capas.push(J.capas); if (capas.length % c.jcapa === 0) cajas.push(Jx.caja().hitW); }
+    r.escudoNoSuelta = !sueltaConEscudo && J.golpes === escudo;
+    r.capasSeRompen = capas.slice(0, c.jcapa - 1).every(v => v === 2) && capas[c.jcapa - 1] === 1 && capas[escudo - 1] === 0;
+    r.nucleoEncoge = cajas.length === 3 && cajas[0] > cajas[1] && cajas[1] > cajas[2];
     // acierto en el núcleo: rayo a jsuelta orbes; durante el rayo no cuenta otro; al acabar se sueltan
-    bala(J.x, J.y); r.aciertoLanzaRayo = J.golpes === 1 && !!J.rayo && J.rayo.orbes.length === c.jsuelta;
-    bala(J.x, J.y); r.duranteElRayoNoCuenta = J.golpes === 1;
+    bala(J.x, J.y); r.aciertoLanzaRayo = J.golpes === escudo + 1 && !!J.rayo && J.rayo.orbes.length === c.jsuelta;
+    bala(J.x, J.y); r.duranteElRayoNoCuenta = J.golpes === escudo + 1;
     L.step(rayo); r.alAcabarSeSueltan = !J.rayo && J.orbes.length === c.jn - c.jsuelta && J.cazadores.length === c.jsuelta;
     // muere al acierto siguiente a soltar el último orbe; sin victoria mientras queden cazadores
     let k = 0; while (J.orbes.length && k++ < 50) { Jx.darle(); L.step(rayo); }
-    r.golpesHastaSinOrbes = J.golpes === Math.ceil(c.jn / c.jsuelta);
+    r.golpesHastaSinOrbes = J.golpes === escudo + Math.ceil(c.jn / c.jsuelta);
     Jx.darle(); L.step(1); r.muereAlSiguiente = !J.vivo;
     r.noGanaConCazadores = Jx.fin() === null && J.cazadores.length === c.jn;
     // cada cazador muere de una bala; al quitar el último, victoria
-    for (let i = 0; i < 40 && J.cazadores.length; i++) { const h = J.cazadores[0]; bala(h.x, h.y); }
+    for (let i = 0; i < 80 && J.cazadores.length; i++) { const h = J.cazadores[0]; bala(h.x, h.y); }
     r.cazadorMuereDeUnaBala = J.cazadores.length === 0; r.victoria = Jx.fin() !== null;
-    // zona del núcleo, alcance del anillo exterior y bordes
+    // zona del núcleo; abajo del todo, el anillo de fuera llega al borde de la pantalla; no sale por los lados
     Jx.empezar('contrarios'); J = Jx.J(); let fuera = false, maxY = 0, lados = false;
     for (let i = 0; i < 4000; i++) { L.step(1); if (J.y < c.jymin - 1e-6 || J.y > c.jymax + 1e-6) fuera = true; for (const q of J.orbes) { maxY = Math.max(maxY, q.y); if (q.x < 0 || q.x > W) lados = true; } }
-    r.nucleoEnSuZona = !fuera; r.anilloLlegaAlaNave = maxY >= PY - 15; r.orbesNoSalenPorLosLados = !lados;
-    // los cazadores orbitan la nave y no se escapan (con la nave moviéndose)
-    Jx.empezar('contrarios'); J = Jx.J(); for (let i = 0; i < 3; i++) { Jx.darle(); L.step(rayo); }
-    let maxD = 0, raro = false;
-    for (let i = 0; i < 3000; i++) { G.P.x = 240 + 150 * Math.sin(i / 200); L.step(1); for (const h of J.cazadores) { if (!Number.isFinite(h.x + h.y)) raro = true; maxD = Math.max(maxD, Math.hypot(h.x - G.P.x, h.y - (PY - c.jalt))); } }
+    r.nucleoEnSuZona = !fuera; r.anilloLlegaAbajo = c.jymax + c.jr2 >= H && maxY >= PY; r.orbesNoSalenPorLosLados = !lados;
+    // respiración: el anillo de fuera se cierra hasta el de dentro y se abre hasta el de fuera
+    Jx.empezar('trenzados'); J = Jx.J(); let abierto = 0, cerrado = 1e9;
+    for (let i = 0; i < Math.round(c.jresp * 60) + 5; i++) { L.step(1); const ds = J.orbes.map(q => Math.hypot(q.x - J.x, q.y - J.y)); abierto = Math.max(abierto, ...ds); cerrado = Math.min(cerrado, Math.max(...ds)); }
+    r.respira = abierto > c.jr2 - 2 && cerrado < c.jr1 + 2;
+    // al soltar orbes, los que quedan se deslizan sin saltos (con jtrans = 0 saltarían)
+    const maxPaso = () => {
+      Jx.empezar('trenzados'); J = Jx.J(); romperEscudo(); L.step(30);
+      let prev = new Map(J.orbes.map(q => [q, [q.x, q.y]])), m = 0; Jx.darle();
+      for (let i = 0; i < rayo + 60; i++) { L.step(1); for (const q of J.orbes) { const p = prev.get(q); if (p) m = Math.max(m, Math.hypot(q.x - p[0], q.y - p[1])); } prev = new Map(J.orbes.map(q => [q, [q.x, q.y]])); }
+      return Math.round(m * 10) / 10;
+    };
+    const suave = maxPaso(); barra('jtrans', 0); const deGolpe = maxPaso(); barra('jtrans', c.jtrans);
+    r.recolocanSinSaltos = suave < 12 && deGolpe > suave + 5;
+    // los cazadores orbitan la nave, no se escapan y siempre suben y bajan (con la nave moviéndose)
+    Jx.empezar('contrarios'); J = Jx.J(); romperEscudo(); for (let i = 0; i < 3; i++) { Jx.darle(); L.step(rayo); }
+    let maxD = 0, raro = false; const cy = Jx.centroCaza(), viaje = new Map();
+    for (let i = 0; i < 3000; i++) {
+      G.P.x = 240 + 150 * Math.sin(i / 200); L.step(1);
+      for (const h of J.cazadores) {
+        if (!Number.isFinite(h.x + h.y)) raro = true; if (i > 300) maxD = Math.max(maxD, Math.hypot(h.x - G.P.x, h.y - cy));   // pasado el lanzamiento
+        if (i > 1500) { const v = viaje.get(h) || [1e9, -1e9]; viaje.set(h, [Math.min(v[0], h.y), Math.max(v[1], h.y)]); }
+      }
+    }
     r.cazadoresNoSeEscapan = J.cazadores.length === 3 * c.jsuelta && maxD < 450 && !raro;
-    // formaciones: siguen todos los orbes y nunca se montan dos
-    const separacion = {};
+    const viajes = [...viaje.values()];
+    r.cazadoresSubenYBajan = viajes.length === 3 * c.jsuelta && viajes.every(([a, b]) => a < PY - c.jsube * .6 && b > PY + c.jbaja * .6);
+    // formaciones (sin respirar: cerrados, los dos anillos se juntan): siguen todos los orbes y nunca se montan dos
+    const separacion = {}; barra('jresp', 0);
     for (const f of Jx.formas) {
       Jx.empezar(f); J = Jx.J(); let minD = 1e9;
       for (let i = 0; i < 600; i++) { L.step(1); if (i % 10) continue; const os = J.orbes; for (let a = 0; a < os.length; a++) for (let b = a + 1; b < os.length; b++) minD = Math.min(minD, Math.hypot(os[a].x - os[b].x, os[a].y - os[b].y)); }
       separacion[f] = Math.round(minD); r['formacion_' + f] = J.orbes.length === c.jn && minD > 3;
     }
-    // tocar un cazador cuenta como golpe; morir empieza de cero
+    barra('jresp', c.jresp);
+    // tocar un cazador cuenta como golpe; morir empieza de cero (con el escudo entero)
     Jx.empezar('contrarios'); J = Jx.J(); G.P.inv = 0; const h0 = L.state().hits;
     J.cazadores.push({ x: G.P.x, y: PY, vx: 0, vy: 0 }); L.step(1); r.tocarMata = L.state().hits === h0 + 1;
-    Jx.darle(); L.step(rayo); L.fichas.morir(); J = Jx.J();
-    r.morirEmpiezaDeCero = J.orbes.length === c.jn && !J.cazadores.length && J.golpes === 0;
-    return { r, separacion, maxD: Math.round(maxD) };
+    romperEscudo(); Jx.darle(); L.step(rayo); L.fichas.morir(); J = Jx.J();
+    r.morirEmpiezaDeCero = J.orbes.length === c.jn && !J.cazadores.length && J.golpes === 0 && J.capas === 2;
+    return { r, separacion, maxD: Math.round(maxD), suave, deGolpe };
   });
   const jeMal = Object.entries(jefe.r).filter(([, v]) => !v).map(([k]) => k);
-  check(!jeMal.length, `jefe final: los orbes paran balas, cada acierto lanza el rayo y suelta los orbes marcados, muere al acierto siguiente al último orbe, sin victoria mientras queden cazadores (uno por bala), el núcleo no sale de su zona y su anillo llega a la nave, los cazadores no se escapan (máx ${jefe.maxD} px del punto que atrae), formaciones repartidas (separación mínima: ${Object.entries(jefe.separacion).map(([f, d]) => f + ' ' + d).join(', ')}), tocar mata y morir empieza de cero` + (jeMal.length ? ': fallan ' + jeMal.join(', ') : ''));
-  await page.evaluate(() => { const L = window.__lab; L.jefe.empezar('trenzados'); L.step(260); L.jefe.darle(); for (let i = 0; i < 9; i++) L.step(1); });
+  check(!jeMal.length, `jefe final: los orbes paran balas, el escudo de 2 capas no suelta orbes y al romperse el núcleo encoge, luego cada acierto lanza el rayo y suelta los orbes marcados, muere al acierto siguiente al último orbe, sin victoria mientras queden cazadores (uno por bala), el núcleo no sale de su zona y su anillo llega al borde de abajo, el anillo respira, los orbes se recolocan sin saltos (máx ${jefe.suave} px por paso; sin transición ${jefe.deGolpe}), los cazadores no se escapan (pasado el lanzamiento, máx ${jefe.maxD} px) y siempre suben y bajan por la nave, formaciones repartidas (separación mínima: ${Object.entries(jefe.separacion).map(([f, d]) => f + ' ' + d).join(', ')}), tocar mata y morir empieza de cero` + (jeMal.length ? ': fallan ' + jeMal.join(', ') : ''));
+  await page.evaluate(() => { const L = window.__lab; L.jefe.empezar('trenzados'); for (let i = 0; i < 6; i++) L.jefe.darle(); L.step(260); L.jefe.darle(); for (let i = 0; i < 9; i++) L.step(1); });
   await capturar(page, 'lab-jefe-rayo');
-  await page.evaluate(() => { const L = window.__lab; L.jefe.empezar('contrarios'); L.step(600); for (let i = 0; i < 3; i++) { L.jefe.darle(); L.step(40); } for (let i = 0; i < 60; i++) L.step(1); });
+  await page.evaluate(() => { const L = window.__lab; L.jefe.empezar('trenzados'); for (let i = 0; i < 6; i++) L.jefe.darle(); L.step(600); for (let i = 0; i < 6; i++) { L.jefe.darle(); L.step(40); } for (let i = 0; i < 60; i++) L.step(1); });
   await capturar(page, 'lab-jefe-cazadores');
 
   // Fases: solo se ven sus tarjetas (la tabla de notas/tasks/laboratorio-fases.md) y se copian solo sus valores

@@ -1,6 +1,6 @@
 # Enemigo: jefe final (el Núcleo)
 
-**Estado:** spec (cambios 2, esperando aprobación)
+**Estado:** laboratorio (cambios 2)
 **Rama:** enemigo-jefe
 **Fecha:** 2026-12-22
 
@@ -121,7 +121,14 @@
 - **Bot:** los orbes se recolocan sin saltos (ningún orbe se mueve más de unos píxeles de un paso al siguiente);
   los cazadores, en un rato largo, siguen pasando por encima y a la altura de la nave; el radio de fuera va de 50 a 90
   y vuelve; con escudo los aciertos no sueltan orbes y cada capa se rompe a sus golpes; el resto de reglas sigue igual.
-- **Aprobados los cambios 2:** ☐
+- **Respuesta de Berto (2026-12-22):**
+  - El núcleo, en su punto más bajo, tiene que llevar sus orbes **hasta abajo de la pantalla**: así limitan por
+    dónde se mueve la nave. La altura máxima del núcleo pasa a 550 (550 + 90 = 640, el borde de abajo) y la barra
+    llega hasta 600. El núcleo sigue sin bajar a la altura de la nave.
+  - No importa que los cazadores se salgan de la pantalla: calcular dónde están fuera es parte de la gracia.
+    Suben y bajan alrededor de la nave (al empezar, 120 px por encima y 120 por debajo; barras de 0 a 400 y de 0 a 300).
+  - Sí al núcleo que se encoge al romperse cada capa.
+- **Aprobados los cambios 2:** ☑ 2026-12-22
 
 ## Checklist
 - [x] `src/enemies/jefe.js` con `JEFE_DEFAULTS`, registrado en `src/enemies/index.js` (con su regla de fin de oleada)
@@ -153,9 +160,24 @@ Capturas (`--capturas`): `lab-jefe-rayo.png`: núcleo con 12 orbes cian en dos a
 hacia los dos orbes marcados (naranja). `lab-jefe-cazadores.png`: tras 3 aciertos, 6 orbes en el anillo y 6
 cazadores rosas dando vueltas alrededor de la nave; el núcleo abajo, en su altura máxima.
 
+Cambios 2 en el laboratorio (2026-12-22), `node tools/probar.mjs` (extracto; todo lo demás también en verde):
+```
+  ✔ sin errores en la consola
+  ✔ escenario "jefe": aparecen enemigos (máx 25) y todo se mueve con números válidos
+  ✔ escenario "jefe": sus enemigos usan la caja de impacto del murciélago del juego
+  ✔ jefe final: los orbes paran balas, el escudo de 2 capas no suelta orbes y al romperse el núcleo encoge, luego cada acierto lanza el rayo y suelta los orbes marcados, muere al acierto siguiente al último orbe, sin victoria mientras queden cazadores (uno por bala), el núcleo no sale de su zona y su anillo llega al borde de abajo, el anillo respira, los orbes se recolocan sin saltos (máx 3.9 px por paso; sin transición 11.7), los cazadores no se escapan (pasado el lanzamiento, máx 122 px) y siempre suben y bajan por la nave, formaciones repartidas (separación mínima: contrarios 26, mismo 26, trenzados 18, flor 14), tocar mata y morir empieza de cero
+  ✔ fase "jefe": solo se ven sus tarjetas (cJefe) y los comunes plegados
+  ✔ fase "jefe": copiar lleva sus valores y no los de otras fases
+  ✔ sin errores en la consola
+✔ Todo correcto
+```
+Capturas: `lab-jefe-rayo.png`: escudo roto (núcleo pequeño), 24 orbes en trenza cerrada casi en un círculo de 50 px
+y el rayo hacia el orbe más cercano a la nave. `lab-jefe-cazadores.png`: 18 orbes en una trenza medio abierta y
+6 cazadores alrededor de la nave, dos por debajo de ella.
+
 ## Fuera de alcance
 - Los dos enemigos nuevos que quiere Berto (specs aparte).
 - Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
 
 ## Siguiente paso
-Berto aprueba los cambios 2; los programo en el laboratorio con sus ajustes como valores iniciales.
+Berto prueba los cambios 2 en el laboratorio (escudo, respiración, recolocación suave, cazadores que suben y bajan) y pega sus ajustes; luego, nivel 7 en el juego.

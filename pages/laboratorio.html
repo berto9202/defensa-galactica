@@ -120,27 +120,31 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
     <p class="lock">Las barras están bloqueadas para que el scroll no las mueva. Toca una fila para desbloquear su barra, o usa − y +.</p>
 
     <section class="card" id="cJefe"><h2>Jefe final: el Núcleo</h2>
-      <p class="sub2">Los orbes que giran paran tus balas. Cada acierto al núcleo lanza un rayo y suelta orbes cazadores que orbitan tu nave. Sin orbes, el siguiente acierto lo mata; luego hay que derribar los cazadores.</p>
+      <p class="sub2">Los orbes que giran paran tus balas. Primero hay que romper las dos capas del escudo; después, cada acierto al núcleo lanza un rayo y suelta orbes cazadores que orbitan tu nave. Sin orbes, el siguiente acierto lo mata; luego hay que derribar los cazadores.</p>
       <div class="lv" id="jf"><button data-f="contrarios">Contrarios<small>los anillos giran en sentidos opuestos</small></button><button data-f="mismo">Mismo sentido<small>el de fuera, más despacio</small></button><button data-f="trenzados">Trenzados<small>pasan de un anillo al otro y se cruzan</small></button><button data-f="flor">Flor<small>pétalos que entran y salen</small></button></div>
       <div class="row"><button id="jReset">Empezar de cero</button><button id="jDar">Darle al núcleo</button></div>
       <h2 style="margin-top:14px">Orbes que giran</h2>
-      <div class="rng"><span>Número de orbes</span><output id="o_jn"></output><input type="range" id="jn" min="12" max="24" step="1" value="12"><small>La mitad en cada anillo. Cambiarlo empieza de cero</small></div>
-      <div class="rng"><span>Radio del anillo interior</span><output id="o_jr1"></output><input type="range" id="jr1" min="30" max="160" step="5" value="55"></div>
-      <div class="rng"><span>Radio del anillo exterior</span><output id="o_jr2"></output><input type="range" id="jr2" min="30" max="160" step="5" value="100"><small>Con el núcleo abajo del todo, el anillo de fuera llega a la altura de tu nave</small></div>
-      <div class="rng"><span>Velocidad de giro</span><output id="o_jgiro"></output><input type="range" id="jgiro" min="0.05" max="1.5" step="0.05" value="0.3"><small>Vueltas por segundo</small></div>
+      <div class="rng"><span>Número de orbes</span><output id="o_jn"></output><input type="range" id="jn" min="12" max="24" step="1" value="24"><small>La mitad en cada anillo. Cambiarlo empieza de cero</small></div>
+      <div class="rng"><span>Radio del anillo interior</span><output id="o_jr1"></output><input type="range" id="jr1" min="30" max="160" step="5" value="50"><small>Cuando el anillo de fuera se cierra, llega hasta aquí</small></div>
+      <div class="rng"><span>Radio del anillo exterior</span><output id="o_jr2"></output><input type="range" id="jr2" min="30" max="160" step="5" value="90"><small>Hasta dónde se abre. Con el núcleo abajo del todo, debería llegar al borde de abajo</small></div>
+      <div class="rng"><span>Velocidad de giro</span><output id="o_jgiro"></output><input type="range" id="jgiro" min="0.05" max="1.5" step="0.05" value="0.35"><small>Vueltas por segundo</small></div>
       <div class="rng"><span>Aceleración del giro por orbe perdido</span><output id="o_jacel"></output><input type="range" id="jacel" min="0" max="0.2" step="0.01" value="0.03"><small>0,03 = gira un 3 % más rápido por cada orbe que suelta</small></div>
+      <div class="rng"><span>Respiración del anillo</span><output id="o_jresp"></output><input type="range" id="jresp" min="0" max="10" step="0.5" value="4"><small>Segundos que tarda el anillo de fuera en cerrarse y volver a abrirse. 0 = no respira</small></div>
+      <div class="rng"><span>Tiempo para recolocarse</span><output id="o_jtrans"></output><input type="range" id="jtrans" min="0" max="2" step="0.1" value="0.6"><small>Segundos que tardan los orbes en deslizarse a su hueco nuevo cuando se sueltan otros</small></div>
       <h2 style="margin-top:14px">Núcleo</h2>
       <div class="rng"><span>Velocidad vertical</span><output id="o_jvy"></output><input type="range" id="jvy" min="0" max="2" step="0.05" value="0.5"></div>
       <div class="rng"><span>Velocidad lateral</span><output id="o_jvx"></output><input type="range" id="jvx" min="0" max="2" step="0.05" value="0.25"><small>Rebota en los bordes de su zona: de lado no se acerca tanto que los orbes se salgan</small></div>
-      <div class="rng"><span>Altura mínima</span><output id="o_jymin"></output><input type="range" id="jymin" min="40" max="520" step="10" value="100"></div>
-      <div class="rng"><span>Altura máxima</span><output id="o_jymax"></output><input type="range" id="jymax" min="40" max="520" step="10" value="490"><small>Píxeles desde arriba. Tu nave está a 596</small></div>
-      <div class="rng"><span>Orbes que se sueltan por golpe</span><output id="o_jsuelta"></output><input type="range" id="jsuelta" min="1" max="4" step="1" value="2"><small>Van a los más cercanos a tu nave</small></div>
-      <div class="rng"><span>Duración del rayo</span><output id="o_jrayo"></output><input type="range" id="jrayo" min="0.1" max="1.5" step="0.05" value="0.5"><small>Segundos. Mientras dura, el núcleo no recibe más golpes</small></div>
+      <div class="rng"><span>Altura mínima</span><output id="o_jymin"></output><input type="range" id="jymin" min="40" max="600" step="10" value="40"></div>
+      <div class="rng"><span>Altura máxima</span><output id="o_jymax"></output><input type="range" id="jymax" min="40" max="600" step="10" value="550"><small>Píxeles desde arriba. Tu nave está a 596 y el borde de abajo a 640</small></div>
+      <div class="rng"><span>Escudo: golpes por capa</span><output id="o_jcapa"></output><input type="range" id="jcapa" min="1" max="10" step="1" value="3"><small>Tiene dos capas. Al romperse cada una, el núcleo se encoge. Hasta que no caen las dos, no suelta orbes</small></div>
+      <div class="rng"><span>Orbes que se sueltan por golpe</span><output id="o_jsuelta"></output><input type="range" id="jsuelta" min="1" max="4" step="1" value="1"><small>Van a los más cercanos a tu nave</small></div>
+      <div class="rng"><span>Duración del rayo</span><output id="o_jrayo"></output><input type="range" id="jrayo" min="0.1" max="1.5" step="0.05" value="0.2"><small>Segundos. Mientras dura, el núcleo no recibe más golpes</small></div>
       <h2 style="margin-top:14px">Orbes cazadores</h2>
-      <div class="rng"><span>Velocidad de lanzamiento</span><output id="o_jlv"></output><input type="range" id="jlv" min="0.5" max="8" step="0.25" value="3"></div>
+      <div class="rng"><span>Velocidad de lanzamiento</span><output id="o_jlv"></output><input type="range" id="jlv" min="0.5" max="8" step="0.25" value="7"></div>
       <div class="rng"><span>Distancia al lado de la nave a la que se lanza</span><output id="o_jldist"></output><input type="range" id="jldist" min="0" max="200" step="5" value="70"><small>No van directos a ti: apuntan a un punto a un lado</small></div>
-      <div class="rng"><span>Fuerza de la atracción</span><output id="o_jgrav"></output><input type="range" id="jgrav" min="0.0002" max="0.01" step="0.0001" value="0.0015"><small>Tu nave los atrae y te orbitan. Crece con la distancia: nunca se escapan</small></div>
-      <div class="rng"><span>Altura del punto que atrae, sobre la nave</span><output id="o_jalt"></output><input type="range" id="jalt" min="0" max="300" step="10" value="110"><small>Por encima de tu nave, para que la órbita pase por tu altura sin perderse por abajo</small></div>
+      <div class="rng"><span>Fuerza de la atracción</span><output id="o_jgrav"></output><input type="range" id="jgrav" min="0.0002" max="0.01" step="0.0001" value="0.001"><small>Tu nave los atrae y te orbitan. Crece con la distancia: nunca se escapan</small></div>
+      <div class="rng"><span>Cuánto suben por encima de la nave</span><output id="o_jsube"></output><input type="range" id="jsube" min="0" max="400" step="10" value="120"></div>
+      <div class="rng"><span>Cuánto bajan por debajo de la nave</span><output id="o_jbaja"></output><input type="range" id="jbaja" min="0" max="300" step="10" value="120"><small>Mantienen siempre ese viaje de arriba abajo, aunque se salgan de la pantalla</small></div>
       <div class="rng"><span>Velocidad máxima</span><output id="o_jvmax"></output><input type="range" id="jvmax" min="1" max="10" step="0.25" value="4"></div>
     </section>
 
