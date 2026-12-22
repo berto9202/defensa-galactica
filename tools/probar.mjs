@@ -159,7 +159,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     G().pb = []; G().P.cs = G().P.cf = 0; d.input.keys[' '] = true; d.step(1); d.input.keys[' '] = false;
     r.disparoInicial = G().pb.length === 1 && G().pb[0].slow;
     // tras la última oleada de un nivel cae siempre; tras la última del juego, ninguna
-    const limpia = (l, w) => { d.goto(l, w); F().drops = []; for (const e of G().en) e.dead = true; d.step(1); return F().drops.length > 0; };
+    const limpia = (l, w) => { d.goto(l, w); F().drops = []; d.clearWave(); d.step(1); return F().drops.length > 0; };
     const ult = d.levels.length - 1, olas = d.enemies[d.levels[ult].enemy].waves;
     r.caeFinNivel = limpia(0, d.enemies[d.levels[0].enemy].waves);
     r.noCaeFinJuego = !limpia(ult, olas);
@@ -228,6 +228,32 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   check(!astJMal.length, `asteroides en el juego: salen con las rocas por minuto de los defaults (o las del nivel; con 0, ninguna), una bala los rompe y suma, no impiden acabar la oleada, matan y se borran al morir (40/min → ${astJ.en1min40} en un minuto)` + (astJMal.length ? ': fallan ' + astJMal.join(', ') : ''));
   await page.evaluate(() => { const d = window.__dg; d.start(); d.manual(true); d.step(200); for (const [t, x, y] of [[0, 110, 260], [1, 330, 200], [2, 250, 380]]) Object.assign(d.asteroides.aparecer(t), { x, y }); d.world().P.inv = 9999; d.step(20); });
   await capturar(page, 'juego-asteroides');
+  // Campo de asteroides en el juego (notas/tasks/enemigo-campo-asteroides.md)
+  const cj = await page.evaluate(() => {
+    const d = window.__dg, r = {}, G = () => d.world(); d.manual(true); d.rocas(null); d.start(); d.step(1);
+    r.ordenIntercalado = d.levels.map(l => l.enemy + l.variant).join(',') === 'murcielago1,campo1,murcielago2,campo2,murcielago3,campo3';
+    // Grava (nivel 2): sin murciélagos ni rocas sueltas, y no acaba antes de su tiempo
+    d.goto(1, 1); G().ast = []; const c = d.cfg(); let antes = false, murc = false, sueltas = false, cayo = false;
+    const paso = () => { G().P.inv = 9999; const n = d.fichas.F().drops.length; d.step(1); if (d.fichas.F().drops.length > n) cayo = true; if (d.state().lvl !== 1) return; if (G().en.length) murc = true; if (G().ast.some(a => a.origen !== 'campo')) sueltas = true; };   // solo mientras dura el campo
+    for (let i = 0; i < c.cdur * 60; i++) { paso(); if (d.state().lvl !== 1 || d.state().st !== 'play') antes = true; }
+    r.noAcabaAntesDeTiempo = !antes; r.hayRocasAlAcabarElTiempo = G().ast.length > 0;
+    // pasado el tiempo y vacía la pantalla, sale su ficha y pasa al nivel siguiente
+    let k = 0; while (d.state().lvl === 1 && k++ < 9000) paso();
+    r.pasaAlSiguiente = d.state().lvl === 2 && d.state().wave === 1; r.sueltaFicha = cayo;
+    r.sinMurcielagos = !murc; r.sinRocasSueltas = !sueltas;
+    const segundos = (c.cdur * 60 + k) / 60;
+    // morir en un campo lo empieza de cero
+    d.goto(3, 1); for (let i = 0; i < 600; i++) { G().P.inv = 9999; d.step(1); }
+    const t1 = d.state().campo.t;
+    G().P.inv = 0; G().eb = [{ x: G().P.x, y: 597, vx: 0, vy: 0, a: 1 }]; d.step(1); r.muere = d.state().st === 'dead';
+    let j = 0; while (d.state().st === 'dead' && j++ < 400) d.step(1);
+    r.empiezaDeCero = t1 >= 600 && d.state().st === 'play' && d.state().lvl === 3 && d.state().campo.t <= 1 && G().ast.length <= 1;
+    return { r, segundos };
+  });
+  const cjMal = Object.entries(cj.r).filter(([, v]) => !v).map(([k]) => k);
+  check(!cjMal.length, `campo en el juego: orden intercalado (murciélagos y campos), sin murciélagos ni rocas sueltas, no acaba antes de tiempo, acaba al vaciarse con su ficha (Grava: ${cj.segundos.toFixed(0)} s) y morir lo empieza de cero` + (cjMal.length ? ': fallan ' + cjMal.join(', ') : ''));
+  await page.evaluate(() => { const d = window.__dg; d.start(); d.goto(3, 1); for (let i = 0; i < 1500; i++) { d.world().P.inv = 9999; d.step(1); } });
+  await capturar(page, 'juego-campo');
   await page.evaluate(() => window.__dg.rocas(null));   // el bot juega con las rocas de cada nivel
 
   // Bot invulnerable que juega cada oleada de cada nivel y vigila las reglas de diseño
@@ -236,18 +262,18 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     const r = await page.evaluate(([l, w, max]) => {
       const d = window.__dg, inp = d.input; d.manual(true); d.goto(l, w);
       const c = d.cfg(), vyPrev = new WeakMap(), problemas = new Set();
-      let f = 0, maxEb = 0, maxPb = 0, bombas = 0, dirigidas = 0, cogidas = 0, nAntes = d.fichas.F().n;
+      let f = 0, maxEb = 0, maxPb = 0, maxAst = 0, bombas = 0, dirigidas = 0, cogidas = 0, nAntes = d.fichas.F().n, rotas0 = d.world().rotas || 0;
       const ini = d.state();
       while (f < max) {
         const G = d.world(), P = G.P; P.inv = Math.max(P.inv, 2);   // invulnerable
-        // bot: dispara siempre y se coloca bajo el enemigo visible más bajo
-        const vis = G.en.filter(e => e.y > 0 && e.y < 560 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
+        // bot: dispara siempre y se coloca bajo el enemigo visible más bajo (en un campo, bajo la roca más baja)
+        const vis = (G.en.length ? G.en : G.ast.filter(a => a.y < 540)).filter(e => e.y > 0 && e.y < 560 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
         inp.keys[' '] = true; inp.keys.arrowleft = vis && vis.x < P.x - 6; inp.keys.arrowright = vis && vis.x > P.x + 6;
         d.step(1); f++;
         if (d.fichas.F().n > nAntes) cogidas++; nAntes = d.fichas.F().n;   // coger una ficha no para el juego
         const s = d.state(); if (s.st !== 'play' || s.wave !== ini.wave || s.lvl !== ini.lvl) break;
         const H = d.world();
-        maxEb = Math.max(maxEb, H.eb.length); maxPb = Math.max(maxPb, H.pb.length);
+        maxEb = Math.max(maxEb, H.eb.length); maxPb = Math.max(maxPb, H.pb.length); maxAst = Math.max(maxAst, H.ast.length);
         if (H.pb.length > c.cap) problemas.add(`más de ${c.cap} balas del jugador en pantalla (${H.pb.length})`);
         for (const b of H.eb) {
           if (!Number.isFinite(b.x + b.y + b.vx + b.vy)) problemas.add('bala enemiga con posición no numérica');
@@ -262,11 +288,11 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
       }
       for (const k in inp.keys) inp.keys[k] = false;
       const fin = d.state();
-      return { f, limpia: f < max, fin, maxEb, maxPb, bombas, dirigidas, cogidas, problemas: [...problemas] };
+      return { f, limpia: f < max, fin, maxEb, maxPb, maxAst, rotas: (d.world().rotas || 0) - rotas0, bombas, dirigidas, cogidas, problemas: [...problemas] };
     }, [l, w, MAX_FRAMES_OLEADA]);
     const nombre = `nivel ${l + 1} (${niveles[l].enemy} v${niveles[l].variant}), oleada ${w}`;
     if (r.problemas.length) mal(`${nombre}: ${r.problemas.join('; ')}`);
-    else check(r.limpia, `${nombre}: el bot la limpia en ${(r.f / 60).toFixed(1)} s · máx ${r.maxEb} balas enemigas · ${r.bombas} bombas, ${r.dirigidas} dirigidas${r.cogidas ? ` · cogió ${r.cogidas} ficha${r.cogidas > 1 ? 's' : ''}` : ''}`);
+    else check(r.limpia, `${nombre}: el bot la limpia en ${(r.f / 60).toFixed(1)} s · ` + (niveles[l].enemy === 'campo' ? `máx ${r.maxAst} rocas en pantalla · rompió ${r.rotas}` : `máx ${r.maxEb} balas enemigas · ${r.bombas} bombas, ${r.dirigidas} dirigidas`) + `${r.cogidas ? ` · cogió ${r.cogidas} ficha${r.cogidas > 1 ? 's' : ''}` : ''}`);
     if (l === niveles.length - 1 && w === niveles[l].waves && r.limpia) check(r.fin.st === 'over', 'al acabar la última oleada sale la pantalla de victoria');
   }
   await page.evaluate(() => { window.__dg.goto(0, 1); window.__dg.step(400); });

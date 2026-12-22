@@ -11,14 +11,14 @@ import { astAparecer, astTamano } from './asteroide.js';
 
 // Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
 export const CAMPO_DEFAULTS = {
-  cdur: 90,                     // duración del campo, en segundos
-  crate1: 240, crate2: 240, crate3: 240,   // rocas por minuto de Grava, Pedregal y Rocas gigantes
-  cg1: 1, cm1: 2, cp1: 7,       // Grava: pesos grande / mediano / pequeño
-  cg2: 1, cm2: 6, cp2: 3,       // Pedregal
+  cdur: 60,                     // duración del campo, en segundos
+  crate1: 200, crate2: 200, crate3: 200,   // rocas por minuto de Grava, Pedregal y Rocas gigantes
+  cg1: 1, cm1: 2, cp1: 10,      // Grava: pesos grande / mediano / pequeño
+  cg2: 1, cm2: 7, cp2: 3,       // Pedregal
   cg3: 6, cm3: 3, cp3: 1,       // Rocas gigantes
   clat: .1,                     // proporción de rocas que entran por los laterales
   cang: 65,                     // ángulo mínimo de entrada con la horizontal, en grados
-  cvmin: .3, cvmax: .7,         // velocidad de las rocas que entran: lenta, es la nave la que entra en el campo
+  cvmin: .5, cvmax: .7,         // velocidad de las rocas que entran: lenta, es la nave la que entra en el campo
                                 // (los trozos, al partirse, usan las velocidades de las rocas sueltas)
   cficha: .02                   // probabilidad de soltar ficha (la roca y sus trozos)
 };
