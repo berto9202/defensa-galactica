@@ -1,6 +1,6 @@
 # Enemigo: jefe final (el Núcleo)
 
-**Estado:** ficha
+**Estado:** laboratorio
 **Rama:** enemigo-jefe
 **Fecha:** 2026-12-22
 
@@ -94,7 +94,7 @@
   - El bot gana al jefe siendo invulnerable. Apunto cuánto tarda.
   - La fase solo enseña su tarjeta y copia sus valores.
   Si es difícil pero justo, qué formación queda mejor y si el rayo se ve bien, lo decides tú en el laboratorio.
-- **Aprobada:** ☐
+- **Aprobada:** ☑ 2026-12-22
 
 ## Checklist
 - [ ] `src/enemies/jefe.js` con `JEFE_DEFAULTS`, registrado en `src/enemies/index.js` (con su regla de fin de oleada)
@@ -117,4 +117,4 @@
 - Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
 
 ## Siguiente paso
-Que Berto apruebe la ficha con sus cambios (movimiento lateral, 12 orbes en dos anillos con formaciones, cazador que orbita la nave, varios orbes por golpe).
+Programar el laboratorio.

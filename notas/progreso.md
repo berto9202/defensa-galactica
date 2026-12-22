@@ -17,7 +17,7 @@
   con la skill `nuevo-enemigo`. Su fase entra en el laboratorio en el grupo "Fases del juego".
 
 ## Tareas abiertas
-- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): ficha escrita, falta la aprobación de Berto.
+- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): ficha aprobada; programando el laboratorio.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
