@@ -1,0 +1,130 @@
+# Enemigo: jefe final (el Núcleo)
+
+**Estado:** laboratorio (esperando ajustes de Berto)
+**Rama:** enemigo-jefe
+**Fecha:** 2026-12-22
+
+## Ficha (se aprueba antes de escribir código)
+- **Idea en una frase:** un núcleo pequeño protegido por un anillo de orbes. Cada vez que le aciertas, uno de sus
+  orbes se suelta y sale a cazarte dando vueltas; sin orbes, el siguiente disparo lo mata, pero antes de ganar hay
+  que derribar los orbes que siguen sueltos.
+- **Nombre:** "el Núcleo" (propuesta; cámbialo si quieres).
+- **Aspecto** (pixel art original):
+  - Núcleo: un círculo de unos 42 px, violeta y magenta con un centro brillante que late.
+  - Orbes: círculos pequeños, de unos 15 px, cian y blancos.
+  - Al recibir un golpe, el núcleo parpadea en blanco.
+- **Movimiento del núcleo:** sube y baja despacio y también se mueve de lado, más despacio todavía. Rebota en los
+  bordes de su zona, así que dibuja recorridos que no se repiten igual.
+  - Nunca baja a la altura de la nave: como mucho a 490 px desde arriba (la nave está a ~596).
+  - Sus orbes sí llegan: el anillo de fuera, con el núcleo abajo, alcanza la altura de la nave.
+  - De lado no se acerca tanto al borde como para que el anillo de fuera se salga de la pantalla.
+- **Orbes que giran:** 12 como mínimo (al empezar, 12), en dos anillos: la mitad en uno interior (al empezar, 55 px)
+  y la otra mitad en uno exterior (al empezar, 100 px). En el laboratorio se elige la **formación**, para probar
+  maneras de que se mezclen:
+
+  | Formación | Cómo se mueven |
+  |---|---|
+  | Contrarios | los dos anillos giran en sentidos opuestos: los huecos se abren y se cierran |
+  | Mismo sentido | giran hacia el mismo lado, el de fuera más despacio: los huecos se alinean de vez en cuando |
+  | Trenzados | todos en una vuelta, pero cada orbe pasa del anillo de dentro al de fuera y vuelve, alternando con sus vecinos: se cruzan como una trenza |
+  | Flor | una sola vuelta con forma de flor (pétalos que entran y salen) que gira entera |
+
+- **Defensa:**
+  - Los orbes que giran paran tus balas y no se rompen: hay que colar la bala por un hueco.
+  - Cuando se sueltan orbes, los que quedan se vuelven a repartir por igual en su anillo: el anillo se cierra, pero
+    con menos orbes los huecos son más grandes.
+  - El giro va algo más rápido por cada orbe perdido (barra; con 0 no acelera).
+- **Al acertar al núcleo:**
+  1. Sale un **rayo** (una línea quebrada que parpadea) del núcleo a cada orbe que se va a soltar: los más cercanos
+     a tu nave. Dura medio segundo; mientras, el núcleo no recibe más golpes y esos orbes cambian de color.
+  2. **Cada golpe suelta varios orbes** (barra; al empezar, 2). Se convierten en **orbes cazadores**.
+- **Orbe cazador:**
+  - Sale **lanzado hacia un punto cerca de tu nave**, a un lado de ella (no directo a ti), con una velocidad inicial.
+  - Desde ahí, **tu nave lo atrae como un punto de gravedad** y el orbe **la orbita** dando vueltas alrededor
+    hasta que te da o lo destruyes.
+  - El punto que atrae va con tu nave pero un poco por encima de ella (al empezar, 110 px): así la órbita pasa por
+    tu altura sin perderse por debajo de la pantalla.
+  - La atracción crece con la distancia, así que el orbe nunca se escapa. Si sale de la pantalla un momento, vuelve.
+  - Muere con una bala. Puede haber varios cazadores a la vez: cada golpe suelta varios, y los que no derribes se
+    van sumando.
+- **Cómo se gana:**
+  - El núcleo aguanta hasta que se suelta su último orbe. Con 12 orbes y 2 por golpe, son 6 golpes; el siguiente lo
+    mata (con una explosión grande).
+  - El nivel acaba cuando el núcleo ha muerto y no queda ningún orbe cazador. Entonces sale "¡VICTORIA!".
+- **Disparo:** ninguno aparte de los orbes cazadores.
+- **Qué mata:** tocar el núcleo, un orbe que gira o un orbe cazador.
+- **En el juego:** nivel 7, el último, después de Rocas gigantes. En este nivel no salen rocas sueltas.
+  Al morir se repite el nivel desde el principio, con todos los orbes (la regla de siempre: se repite la oleada).
+  Antes del jefe cae la ficha de final de nivel de Rocas gigantes, como en cualquier otro nivel.
+- **Laboratorio:** fase "Jefe final" en *Fases del juego*. Tiene botones para la formación, "Empezar de cero" y
+  "Darle al núcleo", que simula un acierto para ver el rayo sin apuntar. Barras (prefijo `JEFE_`):
+
+  | Barra | Inicial | Rango |
+  |---|---|---|
+  | Número de orbes | 12 | 12 – 24 |
+  | Radio del anillo interior / exterior | 55 / 100 | 30 – 160 |
+  | Velocidad de giro (vueltas por segundo) | 0,3 | 0,05 – 1,5 |
+  | Aceleración del giro por orbe perdido | 0,03 | 0 – 0,2 |
+  | Velocidad vertical / lateral del núcleo | 0,5 / 0,25 | 0 – 2 |
+  | Altura mínima / máxima del núcleo | 100 / 490 | 40 – 520 |
+  | Orbes que se sueltan por golpe | 2 | 1 – 4 |
+  | Duración del rayo (s) | 0,5 | 0,1 – 1,5 |
+  | Cazador: velocidad de lanzamiento | 3 | 0,5 – 8 |
+  | Cazador: distancia al lado de la nave a la que se lanza | 70 | 0 – 200 |
+  | Cazador: fuerza de la atracción | 0,0015 | 0,0002 – 0,01 |
+  | Cazador: altura del punto que atrae, sobre la nave | 110 | 0 – 300 |
+  | Cazador: velocidad máxima | 4 | 1 – 10 |
+
+- **Riesgos:**
+  - Con muchos orbes y dos anillos puede no haber hueco nunca: el número de orbes, los radios y la formación se ajustan.
+  - Varios cazadores orbitando a la vez pueden ser demasiados. Tú marcas el ritmo: si le das rápido, tendrás muchos
+    sueltos. Se ajusta con "Orbes que se sueltan por golpe".
+  - Un cazador con una órbita muy alargada puede pasar justo por la nave: la distancia de lanzamiento y la altura
+    del punto que atrae lo controlan.
+- **Cómo se comprueba con el bot** (`tools/probar.mjs`):
+  - Las balas que dan en un orbe que gira se paran y el orbe sigue.
+  - Cada acierto al núcleo suelta exactamente los orbes marcados, con rayo; durante el rayo no recibe más golpes.
+  - Muere al golpe siguiente a soltar el último orbe. El nivel no acaba mientras quede un cazador, y acaba al
+    derribar el último.
+  - El núcleo nunca sale de su zona (ni baja de su altura máxima); con el núcleo abajo, el anillo de fuera llega a
+    la altura de la nave; ningún orbe que gira sale de la pantalla por los lados.
+  - Los cazadores se quedan alrededor de la nave: en un rato largo no se alejan más de una distancia y siempre vuelven.
+  - Las cuatro formaciones funcionan y mantienen los orbes repartidos.
+  - Tocar el núcleo, un orbe o un cazador mata. Al morir se empieza de cero, con todos los orbes.
+  - El bot gana al jefe siendo invulnerable. Apunto cuánto tarda.
+  - La fase solo enseña su tarjeta y copia sus valores.
+  Si es difícil pero justo, qué formación queda mejor y si el rayo se ve bien, lo decides tú en el laboratorio.
+- **Aprobada:** ☑ 2026-12-22
+
+## Checklist
+- [x] `src/enemies/jefe.js` con `JEFE_DEFAULTS`, registrado en `src/enemies/index.js` (con su regla de fin de oleada)
+- [x] Fase "Jefe final" y tarjeta en el laboratorio; las barras arrancan con los `JEFE_DEFAULTS`
+- [x] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba
+- [ ] Berto pega los ajustes y pasan a `JEFE_DEFAULTS`
+- [ ] Nivel 7 en `src/levels.js`; el bot gana el juego entero
+- [ ] `node tools/probar.mjs` en verde al final
+
+## Ajustes de Berto
+<!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
+
+## Pruebas
+Laboratorio (2026-12-22), `node tools/probar.mjs` (extracto; todo lo demás también en verde):
+```
+  ✔ escenario "jefe": aparecen enemigos (máx 13) y todo se mueve con números válidos
+  ✔ jefe final: los orbes paran balas, cada acierto lanza el rayo y suelta los orbes marcados, muere al acierto siguiente al último orbe, sin victoria mientras queden cazadores (uno por bala), el núcleo no sale de su zona y su anillo llega a la nave, los cazadores no se escapan (máx 333 px del punto que atrae), formaciones repartidas (separación mínima: contrarios 45, mismo 45, trenzados 40, flor 34), tocar mata y morir empieza de cero
+  ✔ fase "jefe": solo se ven sus tarjetas (cJefe) y los comunes plegados
+  ✔ fase "jefe": copiar lleva sus valores y no los de otras fases
+  ✔ sin errores en la consola
+
+✔ Todo correcto
+```
+Capturas (`--capturas`): `lab-jefe-rayo.png`: núcleo con 12 orbes cian en dos anillos y dos rayos en zigzag
+hacia los dos orbes marcados (naranja). `lab-jefe-cazadores.png`: tras 3 aciertos, 6 orbes en el anillo y 6
+cazadores rosas dando vueltas alrededor de la nave; el núcleo abajo, en su altura máxima.
+
+## Fuera de alcance
+- Los dos enemigos nuevos que quiere Berto (specs aparte).
+- Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
+
+## Siguiente paso
+Berto prueba la fase "Jefe final" en el laboratorio y pega sus ajustes; luego, nivel 7 en el juego.

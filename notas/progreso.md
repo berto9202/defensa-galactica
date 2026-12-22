@@ -13,11 +13,11 @@
   sin preguntar.
 
 ## Siguiente paso
-- Elegir el próximo enemigo o fase (ideas en `ideas.md`: piedras/asteroides o "Campos de …") y escribir su ficha
-  con la skill `nuevo-enemigo`. Su fase entra en el laboratorio en el grupo "Fases del juego".
+- Berto prueba la fase "Jefe final" en el laboratorio y pega sus ajustes; entonces pasan a `JEFE_DEFAULTS` y el
+  jefe entra en el juego como nivel 7 (entrega 3 de la skill `nuevo-enemigo`).
 
 ## Tareas abiertas
-- Ninguna.
+- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): fase "Jefe final" lista en el laboratorio; esperando los ajustes de Berto.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

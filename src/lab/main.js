@@ -11,6 +11,7 @@ import { spriteHitsShip, spriteMask, drawCollisionZones } from '../core/collisio
 import { BAT_DEFAULTS, spawnBatWave, updateBat } from '../enemies/murcielago.js';
 import { AST_DEFAULTS, AST_CAJAS, AST_SPR, astAparecer, astPaso, astRomper, astDibujar } from '../enemies/asteroide.js';
 import { CAMPO_DEFAULTS, CAMPO_NOMBRES, campoNuevo, campoPaso, campoAcabado, campoAparecer } from '../enemies/campo.js';
+import { JEFE_DEFAULTS, JEFE_FORMAS, JEFE_PUNTOS, jefeNuevo, jefePaso, jefeDarle, jefeBalas, jefeChoca, jefeAcabado, jefeDibujar } from '../enemies/jefe.js';
 import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
 import { FICHA_DEFAULTS, fichaNueva, fichaMorir, fichaOleadaLimpia, fichaSoltar, fichaPaso, fichaDibujar, fichaMenuHTML, fichaMenuAccion } from '../core/fichas.js';
 
@@ -35,6 +36,7 @@ const SC = {
   fichas: { g: 'juego', n: 'Fichas', t: ['cFichas', 'cBat', 'cEnem'], d: 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.' },
   asteroides: { g: 'juego', n: 'Asteroides', t: ['cAst'], d: 'Rocas que entran por la mitad superior y siempre bajan, girando. Un golpe las parte; a veces sueltan una ficha. Marca "Con murciélagos de fondo" para verlas mezcladas con una oleada.' },
   campo: { g: 'juego', n: 'Campo de asteroides', t: ['cCampo'], d: 'Sin enemigos: una lluvia de rocas que cae desde arriba durante un tiempo; luego deja de entrar y acaba cuando no queda ninguna. Elige Grava, Pedregal o Rocas gigantes: cada botón empieza el campo de cero.' },
+  jefe: { g: 'juego', n: 'Jefe final', t: ['cJefe'], d: 'El Núcleo: sube, baja y va de lado rodeado de orbes que paran tus balas. Cada acierto suelta orbes cazadores que orbitan tu nave. "Darle al núcleo" simula un acierto para ver el rayo.' },
   dianas: { g: 'disparo', n: 'Dianas fijas', t: ['distBox'], d: 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.' },
   embestida: { g: 'disparo', n: 'Embestida', t: [], d: 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.' },
   rodeo: { g: 'disparo', n: 'Rodeo por abajo', t: [], d: 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.' },
@@ -44,7 +46,7 @@ const SC_TARJETAS = [...new Set(Object.values(SC).flatMap(f => f.t))];
 const SC_GUARDA = 'dg-lab-fase';   // la última fase elegida se recuerda en el navegador
 
 /* barras de ajuste: valores iniciales desde los módulos */
-const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS, ...CAMPO_DEFAULTS };
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS, ...CAMPO_DEFAULTS, ...JEFE_DEFAULTS };
 const cfg = {}, CFG_INI = {};   // CFG_INI: valor de partida de cada barra, para copiar solo los comunes cambiados
 const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
 for (const id of RANGES) {
@@ -74,7 +76,10 @@ let pS = 1, pF = 0, lvl = 0, scen = 'dianas', shots = [], T = 0, hits = 0, spawn
 // Fichas (escenario "Fichas"): F estado · fMenu menú abierto (el laboratorio se para) · fOla hay oleada en marcha
 let F = fichaNueva(), fMenu = false, fOla = false;
 const batScen = () => scen === 'murcielagos' || scen === 'fichas' || (scen === 'asteroides' && $('acon').checked);
-const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';   // fases donde caen y se cogen fichas
+const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';
+// Jefe final: J estado del combate · jefeForma formación elegida · jefeFin fotograma en que se ganó (o null)
+let J = null, jefeForma = 'contrarios', jefeFin = null;
+function jefeEmpezar() { J = jefeNuevo(cfg, jefeForma); jefeFin = null; G.pb = []; G.eb = []; onIn('#jf button', 'f', jefeForma); }   // fases donde caen y se cogen fichas
 let rocasRotas = 0;
 // Campo de asteroides: campo estado (variante y tiempo) · campoFin fotograma en que acabó (o null)
 let campo = campoNuevo(1), campoFin = null;
@@ -103,6 +108,7 @@ function setSc(k) {
   for (const id of SC_TARJETAS) $(id).hidden = !SC[k].t.includes(id);
   try { localStorage.setItem(SC_GUARDA, k); } catch (e) { /* sin almacenamiento: no se recuerda */ }
   if (k === 'campo') campoEmpezar(campo.v);
+  if (k === 'jefe') jefeEmpezar();
   $('fbtn').hidden = k !== 'fichas'; cerrarMenu(); F = fichaNueva(); fOla = false; if (k === 'fichas') syncShot();
 }
 clickOn('scJ', d => setSc(d.s)); clickOn('scP', d => setSc(d.s));
@@ -124,6 +130,16 @@ $('fpn').addEventListener('click', e => {
 $('fbtn').onclick = () => { if (scen === 'fichas') abrirMenu(); };
 $('fgive').onclick = () => { if (scen !== 'fichas') setSc('fichas'); F.n++; if (fMenu) pintarMenu(); };
 $('fdrop').onclick = () => { if (scen !== 'fichas') setSc('fichas'); fichaOleadaLimpia(F, cfg, true); };
+/* jefe final */
+clickOn('jf', d => { jefeForma = d.f; if (scen !== 'jefe') setSc('jefe'); else { J.forma = jefeForma; onIn('#jf button', 'f', jefeForma); } });
+$('jReset').onclick = () => { if (scen !== 'jefe') setSc('jefe'); else jefeEmpezar(); };
+$('jDar').onclick = () => { if (scen !== 'jefe') setSc('jefe'); jefeGolpe(jefeDarle(J, cfg, G.P)); };
+$('jn').addEventListener('change', () => { if (scen === 'jefe') jefeEmpezar(); });   // otro número de orbes: de cero
+function jefeGolpe(r) {   // sonido y explosión de un acierto al núcleo
+  if (r === 'rayo') snd(1200, .35, 'sawtooth', .03, -900);
+  if (r === 'muere') { for (let i = 0; i < 4; i++) explode(G, J.x + rnd(-15, 15), J.y + rnd(-15, 15), i % 2 ? '#ff4fd8' : '#c77dff', 30); snd(90, 1, 'sawtooth', .06, -60); }
+}
+
 /* campo de asteroides */
 clickOn('cv', d => { if (scen !== 'campo') setSc('campo'); campoEmpezar(+d.v); });
 
@@ -147,6 +163,7 @@ function ajustesFase() {
   const o = { fase: scen };
   for (const id of SC[scen].t) for (const i of $(id).querySelectorAll('input')) o[i.id] = i.type === 'checkbox' ? i.checked : cfg[i.id];
   if (batScen()) Object.assign(o, { tipo: batType, oleada: wave, patron: batMode, salida: batExit });
+  if (scen === 'jefe') o.forma = jefeForma;
   const com = {};
   for (const i of $('comunes').querySelectorAll('input[type=range]')) if (i.id !== 'gs' && cfg[i.id] !== CFG_INI[i.id]) com[i.id] = cfg[i.id];
   if (scen !== 'fichas' && (pS !== 1 || pF !== 0)) Object.assign(com, { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] });
@@ -171,7 +188,7 @@ setupInput({
 
 function die() {
   explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); G.P.inv = 120; deadFlash = 40;
-  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else if (scen === 'campo') campoEmpezar(campo.v); else setLv(0);
+  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else if (scen === 'campo') campoEmpezar(campo.v); else if (scen === 'jefe') jefeEmpezar(); else setLv(0);
 }
 function hitMe(e) {
   if (G.P.inv > 0) return; hits++; if (e) e.dead = true;
@@ -225,6 +242,16 @@ function update() {
     if (shotHitsEnemy(b, a, AST_CAJAS[a.t])) { b.dead = true; romperRoca(a); }
   }
   if (scen === 'asteroides') astPaso(G, cfg, cfg.arate);
+  if (scen === 'jefe' && J) {
+    const rb = jefeBalas(J, cfg, G, shotHitsEnemy);
+    if (rb.paradas) snd(900, .05, 'square', .02);
+    jefeGolpe(rb.nucleo);
+    for (const c of rb.cazadores) { explode(G, c.x, c.y, '#ff4fd8', 14); snd(500, .12, 'square', .03, -200); }
+    jefePaso(J, cfg, P);
+    const toca = jefeChoca(J, (s, ex, ey) => spriteHitsShip(P, s, ex, ey));
+    if (toca) hitMe();
+    if (jefeFin === null && jefeAcabado(J)) { jefeFin = T; snd(660, .3, 'triangle', .05); }
+  }
   if (scen === 'campo') {   // solo rocas del campo (sin rocas sueltas); al acabar se queda parado hasta pulsar un campo
     if (campoFin === null) campoPaso(G, cfg, campo);
     astPaso(G, cfg, 0);
@@ -266,6 +293,7 @@ function draw() {
     x.restore();
   }
   astDibujar(x, G);
+  if (scen === 'jefe' && J) jefeDibujar(x, J, fl);
   fichaDibujar(x, F, fl);
   drawPlayerShots(x, G);
   for (const b of G.eb) drawEnemyShot(x, b, fl, $('bbomb').checked);
@@ -276,6 +304,10 @@ function draw() {
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
   if (scen === 'fichas') x.fillText(`FICHAS ${F.n} · LENTAS ${F.sel.s} · RÁPIDAS ${F.sel.f}`, 8, 16);
   else if (scen === 'asteroides') x.fillText(`FICHAS ${F.n} · ROCAS ${G.ast.length} · ROTAS ${rocasRotas}`, 8, 16);
+  else if (scen === 'jefe' && J) {
+    x.fillText(`${J.vivo ? 'NÚCLEO' : 'NÚCLEO DERRIBADO'} · ORBES ${J.orbes.length} · CAZADORES ${J.cazadores.length} · ACIERTOS ${J.golpes}`, 8, 16);
+    if (jefeFin !== null) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡VICTORIA!', W / 2, H / 2); x.font = '9px ' + FONT; x.textAlign = 'left'; }
+  }
   else if (scen === 'campo') {
     const seg = Math.floor(campo.t / 60), entra = campo.t <= cfg.cdur * 60;
     x.fillText(`${CAMPO_NOMBRES[campo.v].toUpperCase()} · ${seg} S${entra ? '' : ' · YA NO ENTRAN'} · ROCAS ${G.ast.length}`, 8, 16);
@@ -309,6 +341,7 @@ window.__lab = {
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   world: () => G, sprites: SPR_PRUEBA,
+  jefe: { J: () => J, empezar: f => { if (f) jefeForma = f; jefeEmpezar(); }, darle: () => jefeDarle(J, cfg, G.P), fin: () => jefeFin, formas: Object.keys(JEFE_FORMAS) },
   campo: { estado: () => ({ v: campo.v, t: campo.t, fin: campoFin }), empezar: v => campoEmpezar(v), aparecer: v => campoAparecer(G, cfg, v) },
   asteroides: { aparecer: t => astAparecer(G, cfg, t), romper: a => romperRoca(a), cajas: AST_CAJAS, dibujos: AST_SPR },
   formaDeDibujoVaciado: () => {
