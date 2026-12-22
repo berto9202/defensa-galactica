@@ -1,6 +1,6 @@
 # Enemigo: campo de asteroides
 
-**Estado:** laboratorio (entrega 2 hecha, falta que Berto ajuste)
+**Estado:** en el juego (falta que Berto lo valide jugando)
 **Rama:** enemigo-campo-asteroides
 **Fecha:** 2026-12-21
 
@@ -78,14 +78,14 @@
 - **Aprobada:** ☑ 2026-12-22 (al morir, el campo empieza de cero)
 
 ## Checklist
-- [ ] Cada enemigo dice cuándo acaba su oleada; los murciélagos, igual que antes (pruebas del bot en verde)
+- [x] Cada enemigo dice cuándo acaba su oleada; los murciélagos, igual que antes (pruebas del bot en verde)
 - [x] `src/enemies/campo.js` con `CAMPO_DEFAULTS`, registrado en `src/enemies/index.js`; los trozos usan las reglas
       de las rocas sueltas (`astAparecer` acepta la entrada del campo; los trozos heredan origen y ficha)
 - [x] Fase "Campo de asteroides" y tarjeta en el laboratorio; las barras arrancan con los `CAMPO_DEFAULTS`
 - [x] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba (las del juego, en la entrega 3)
-- [ ] Berto pega los ajustes y pasan a `CAMPO_DEFAULTS`
-- [ ] `src/levels.js` con el orden intercalado; el bot pasa todos los niveles
-- [ ] `node tools/probar.mjs` en verde al final
+- [x] Berto pega los ajustes y pasan a `CAMPO_DEFAULTS`
+- [x] `src/levels.js` con el orden intercalado; el bot pasa todos los niveles
+- [x] `node tools/probar.mjs --capturas` en verde al final (captura `juego-campo.png` mirada)
 
 ## Ajustes de Berto
 2026-12-22 (primera vuelta):
@@ -106,6 +106,12 @@ Ajustes del laboratorio (Campo de asteroides): {"fase":"campo","cdur":90,"crate1
   Consecuencias: con rocas lentas, las mismas rocas por minuto llenan mucho más la pantalla (captura de Grava a los
   15 s: 57 rocas), y al acabar el tiempo la pantalla tarda hasta ~35 s más en vaciarse (una roca a 0,3 cruza en ~35 s).
 
+2026-12-22 (segunda vuelta, la que entra en el juego):
+```
+Ajustes del laboratorio (Campo de asteroides): {"fase":"campo","cdur":60,"crate1":200,"crate2":200,"crate3":200,"cg1":1,"cm1":2,"cp1":10,"cg2":1,"cm2":7,"cp2":3,"cg3":6,"cm3":3,"cp3":1,"clat":0.1,"cvmin":0.5,"cvmax":0.7,"cang":65,"cficha":0.02,"comunesCambiados":{"lentos":"Nada","rapidos":"Central"}}
+```
+Cambian: `cdur` 90 → 60, `crate1-3` 240 → 200, `cp1` 7 → 10, `cm2` 6 → 7, `cvmin` 0,3 → 0,5.
+
 ## Pruebas
 Entrega 2 (laboratorio), 2026-12-22:
 ```
@@ -120,11 +126,35 @@ Capturas miradas: `lab-campo-grava.png` (muchas pequeñas y medianas cayendo cas
 "GOLPES"; las fichas del campo se ven abajo a la izquierda.
 Nota: tras acabar el tiempo, el campo tarda unos segundos más en vaciarse (rocas lentas que aún caen).
 
+Entrega 3 (juego), 2026-12-22:
+```
+  ✔ campo en el juego: orden intercalado (murciélagos y campos), sin murciélagos ni rocas sueltas, no acaba antes de tiempo, acaba al vaciarse con su ficha (Grava: 82 s) y morir lo empieza de cero
+  ✔ nivel 1 (murcielago v1), oleada 1: el bot la limpia en 9.6 s · máx 11 balas enemigas · 14 bombas, 0 dirigidas
+  ✔ nivel 1 (murcielago v1), oleada 2: el bot la limpia en 8.5 s · máx 3 balas enemigas · 6 bombas, 0 dirigidas
+  ✔ nivel 1 (murcielago v1), oleada 3: el bot la limpia en 30.0 s · máx 12 balas enemigas · 79 bombas, 0 dirigidas
+  ✔ nivel 2 (campo v1), oleada 1: el bot la limpia en 81.3 s · máx 58 rocas en pantalla · rompió 126 · cogió 1 ficha
+  ✔ nivel 3 (murcielago v2), oleada 1: el bot la limpia en 9.2 s · máx 10 balas enemigas · 15 bombas, 2 dirigidas
+  ✔ nivel 3 (murcielago v2), oleada 2: el bot la limpia en 8.3 s · máx 6 balas enemigas · 6 bombas, 1 dirigidas
+  ✔ nivel 3 (murcielago v2), oleada 3: el bot la limpia en 48.6 s · máx 17 balas enemigas · 102 bombas, 30 dirigidas
+  ✔ nivel 4 (campo v2), oleada 1: el bot la limpia en 80.2 s · máx 54 rocas en pantalla · rompió 150 · cogió 2 fichas
+  ✔ nivel 5 (murcielago v3), oleada 1: el bot la limpia en 10.2 s · máx 5 balas enemigas · 9 bombas, 2 dirigidas
+  ✔ nivel 5 (murcielago v3), oleada 2: el bot la limpia en 7.7 s · máx 4 balas enemigas · 8 bombas, 1 dirigidas
+  ✔ nivel 5 (murcielago v3), oleada 3: el bot la limpia en 18.9 s · máx 13 balas enemigas · 38 bombas, 5 dirigidas
+  ✔ nivel 6 (campo v3), oleada 1: el bot la limpia en 82.0 s · máx 69 rocas en pantalla · rompió 188 · cogió 1 ficha
+  ✔ al acabar la última oleada sale la pantalla de victoria
+✔ Todo correcto
+```
+Notas de la entrega 3:
+- Un campo dura sus 60 s y luego ~20 s más hasta que se vacía la pantalla (el bot: 80-82 s por campo).
+- En un campo, abajo sale "NIVEL n · GRAVA" (o el que sea) en vez de la oleada; no se enseña el tiempo.
+- El menú del juego habla de murciélagos y campos de asteroides.
+- El bot es invulnerable y en los campos se pone bajo la roca más baja y dispara: si se puede pasar sin
+  ser invulnerable lo decide Berto jugando.
+
 ## Fuera de alcance
 - Mezclar campo y murciélagos en la misma fase.
 - Jefe final y enemigos nuevos entre los campos (plan de Berto, specs aparte).
 - Campos de minas y de almacenaje (specs aparte).
 
 ## Siguiente paso
-Que Berto pruebe los tres campos en el laboratorio y pegue sus ajustes. Después, entrega 3: orden intercalado en
-`src/levels.js`, fin de oleada propio de cada enemigo y morir en un campo lo empieza de cero en el juego.
+Que Berto juegue los campos en el juego. Si le valen, borrar la rama.

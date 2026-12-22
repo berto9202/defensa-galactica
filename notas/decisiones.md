@@ -97,3 +97,15 @@
   vayan justas. Los trozos que heredaban la velocidad aceleraban y se apartaban siempre de la nave.
 - **Alternativas descartadas:** asteroides como fase propia (serán el campo de asteroides, otra spec); máximo de rocas
   en pantalla (lo limita la frecuencia); que paren balas enemigas o choquen con enemigos.
+
+## 2026-12-22 — Campos de asteroides intercalados; cada enemigo dice cuándo acaba su oleada
+- **Decisión:** el juego tiene 6 niveles: Murciélagos 1, Grava, Murciélagos 2, Pedregal, Murciélagos 3 y Rocas
+  gigantes (`src/levels.js`). Un campo (`src/enemies/campo.js`, enemigo `campo` con variantes 1-3) es una sola oleada
+  sin enemigos: entran rocas lentas y casi en vertical durante `cdur` s y acaba cuando no queda ninguna; no se
+  enseña el tiempo. Sus trozos siguen las reglas de las rocas sueltas. En un campo no salen rocas sueltas. Al morir
+  el campo empieza de cero (la regla de siempre). La oleada de los murciélagos acaba sin enemigos; la del campo con
+  su propia regla (`campo.acabado`).
+- **Porqué:** Berto: "eres tú quien entra en el campo", hay que hacerse hueco; y quiere intercalar campos y
+  enemigos, con un jefe final y más enemigos entre los campos más adelante.
+- **Alternativas descartadas:** tramos con densidad creciente y barra de progreso (Berto prefiere no saber cuánto
+  falta); seguir el campo tras morir; rocas rápidas que "atacan".

@@ -17,7 +17,7 @@
   con la skill `nuevo-enemigo`. Su fase entra en el laboratorio en el grupo "Fases del juego".
 
 ## Tareas abiertas
-- [Campo de asteroides](tasks/enemigo-campo-asteroides.md) (rama `enemigo-campo-asteroides`): en el laboratorio; falta que Berto ajuste y pegue los valores.
+- [Campo de asteroides](tasks/enemigo-campo-asteroides.md) (rama `enemigo-campo-asteroides`): ya en el juego (orden intercalado, 6 niveles); falta que Berto lo valide jugando.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

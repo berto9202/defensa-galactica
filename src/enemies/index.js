@@ -1,5 +1,6 @@
 // Registro de enemigos. Para añadir uno nuevo: crea src/enemies/<nombre>.js con sus valores
-// por defecto, su oleada y su movimiento, y añádelo aquí y a tools/build.mjs.
+// por defecto, su oleada y su movimiento, y añádelo aquí (el build sigue los imports solo).
+// Una oleada acaba cuando no quedan enemigos, salvo que el enemigo traiga su propia regla (el campo).
 import { BAT_DEFAULTS, BAT_OPTIONS, BAT_VARIANT_NAMES, spawnBatWave, updateBat } from './murcielago.js';
 import { AST_DEFAULTS, AST_CAJAS, AST_PUNTOS } from './asteroide.js';
 import { CAMPO_DEFAULTS, CAMPO_NOMBRES, campoNuevo, campoPaso, campoAcabado } from './campo.js';

@@ -2,8 +2,13 @@
 // el número de oleadas lo marca el enemigo.
 // Asteroides: salen en todos los niveles con las rocas por minuto de AST_DEFAULTS.arate. Para cambiarlo en un
 // nivel, ponle `ast: <rocas por minuto>` (con `ast: 0`, ninguna).
+// Campos de asteroides (enemy: 'campo'): 1 Grava, 2 Pedregal, 3 Rocas gigantes; en ellos no salen rocas sueltas.
+// Orden de Berto: murciélagos y campos intercalados. Después vendrán un jefe final y más enemigos entre los campos.
 export const LEVELS = [
   { enemy: 'murcielago', variant: 1 },
+  { enemy: 'campo', variant: 1 },
   { enemy: 'murcielago', variant: 2 },
-  { enemy: 'murcielago', variant: 3 }
+  { enemy: 'campo', variant: 2 },
+  { enemy: 'murcielago', variant: 3 },
+  { enemy: 'campo', variant: 3 }
 ];
