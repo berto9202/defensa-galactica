@@ -12,6 +12,7 @@
 //  · que el laboratorio enseña y copia solo lo de la fase elegida, y la recuerda al volver
 //  · las reglas de los asteroides (cómo entran, se parten, sueltan fichas, se borran y matan)
 //  · las reglas del campo de asteroides (tamaños, entrada, trozos, ficha propia, duración, empezar de cero)
+//  · las reglas del jefe final (orbes que paran balas, rayo, cazadores, golpes, zona, formaciones)
 //  · que los dibujos se repintan si el navegador los vacía con la pestaña en segundo plano
 //
 // Playwright no es una dependencia del juego: vive fuera del repo, en ~/.local/share/dg-pruebas
@@ -415,7 +416,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     const r = await page.evaluate(() => {
       let maxEn = 0, raro = false;
       const cajas = {};
-      for (let i = 0; i < 900; i++) { window.__lab.step(1); const G = window.__lab.world(); maxEn = Math.max(maxEn, G.en.length + G.ast.length); if ([...G.en, ...G.ast].some(e => !Number.isFinite(e.x + e.y)) || G.eb.some(b => !Number.isFinite(b.x + b.y))) raro = true; for (const e of G.en) cajas[e.k + '/' + e.t] = window.__lab.hitBox(e); }
+      for (let i = 0; i < 900; i++) { window.__lab.step(1); const G = window.__lab.world(); maxEn = Math.max(maxEn, G.en.length + G.ast.length + (window.__lab.state().scen === 'jefe' ? window.__lab.jefe.J().orbes.length + 1 : 0)); if ([...G.en, ...G.ast].some(e => !Number.isFinite(e.x + e.y)) || G.eb.some(b => !Number.isFinite(b.x + b.y))) raro = true; for (const e of G.en) cajas[e.k + '/' + e.t] = window.__lab.hitBox(e); }
       return { maxEn, raro, scen: window.__lab.state().scen, cajas };
     });
     check(r.scen === sc && r.maxEn > 0 && !r.raro, `escenario "${sc}": aparecen enemigos (máx ${r.maxEn}) y todo se mueve con números válidos`);
@@ -545,14 +546,66 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   await page.evaluate(() => { window.__lab.campo.empezar(1); window.__lab.step(850); for (let i = 0; i < 50; i++) window.__lab.step(1); });
   await capturar(page, 'lab-campo-grava');
 
+  // Jefe final: reglas de notas/tasks/enemigo-jefe.md
+  await page.click('button[data-s=jefe]');
+  const jefe = await page.evaluate(() => {
+    const L = window.__lab, Jx = L.jefe, G = L.world(), c = L.state().cfg, r = {}, W = 480, PY = 596, rayo = Math.round(c.jrayo * 60) + 1;
+    const bala = (x, y) => { G.pb = [{ x, y, vx: 0, vy: 0, slow: false }]; L.step(1); };
+    Jx.empezar('contrarios'); let J = Jx.J(); L.step(1);
+    r.empiezaConTodos = J.orbes.length === c.jn && !J.cazadores.length && J.vivo;
+    // una bala en un orbe que gira se para y el orbe sigue
+    const o = J.orbes[0]; bala(o.x, o.y);
+    r.orbeParaLaBala = G.pb.length === 0 && J.orbes.length === c.jn && J.golpes === 0;
+    // acierto en el núcleo: rayo a jsuelta orbes; durante el rayo no cuenta otro; al acabar se sueltan
+    bala(J.x, J.y); r.aciertoLanzaRayo = J.golpes === 1 && !!J.rayo && J.rayo.orbes.length === c.jsuelta;
+    bala(J.x, J.y); r.duranteElRayoNoCuenta = J.golpes === 1;
+    L.step(rayo); r.alAcabarSeSueltan = !J.rayo && J.orbes.length === c.jn - c.jsuelta && J.cazadores.length === c.jsuelta;
+    // muere al acierto siguiente a soltar el último orbe; sin victoria mientras queden cazadores
+    let k = 0; while (J.orbes.length && k++ < 50) { Jx.darle(); L.step(rayo); }
+    r.golpesHastaSinOrbes = J.golpes === Math.ceil(c.jn / c.jsuelta);
+    Jx.darle(); L.step(1); r.muereAlSiguiente = !J.vivo;
+    r.noGanaConCazadores = Jx.fin() === null && J.cazadores.length === c.jn;
+    // cada cazador muere de una bala; al quitar el último, victoria
+    for (let i = 0; i < 40 && J.cazadores.length; i++) { const h = J.cazadores[0]; bala(h.x, h.y); }
+    r.cazadorMuereDeUnaBala = J.cazadores.length === 0; r.victoria = Jx.fin() !== null;
+    // zona del núcleo, alcance del anillo exterior y bordes
+    Jx.empezar('contrarios'); J = Jx.J(); let fuera = false, maxY = 0, lados = false;
+    for (let i = 0; i < 4000; i++) { L.step(1); if (J.y < c.jymin - 1e-6 || J.y > c.jymax + 1e-6) fuera = true; for (const q of J.orbes) { maxY = Math.max(maxY, q.y); if (q.x < 0 || q.x > W) lados = true; } }
+    r.nucleoEnSuZona = !fuera; r.anilloLlegaAlaNave = maxY >= PY - 15; r.orbesNoSalenPorLosLados = !lados;
+    // los cazadores orbitan la nave y no se escapan (con la nave moviéndose)
+    Jx.empezar('contrarios'); J = Jx.J(); for (let i = 0; i < 3; i++) { Jx.darle(); L.step(rayo); }
+    let maxD = 0, raro = false;
+    for (let i = 0; i < 3000; i++) { G.P.x = 240 + 150 * Math.sin(i / 200); L.step(1); for (const h of J.cazadores) { if (!Number.isFinite(h.x + h.y)) raro = true; maxD = Math.max(maxD, Math.hypot(h.x - G.P.x, h.y - (PY - c.jalt))); } }
+    r.cazadoresNoSeEscapan = J.cazadores.length === 3 * c.jsuelta && maxD < 450 && !raro;
+    // formaciones: siguen todos los orbes y nunca se montan dos
+    const separacion = {};
+    for (const f of Jx.formas) {
+      Jx.empezar(f); J = Jx.J(); let minD = 1e9;
+      for (let i = 0; i < 600; i++) { L.step(1); if (i % 10) continue; const os = J.orbes; for (let a = 0; a < os.length; a++) for (let b = a + 1; b < os.length; b++) minD = Math.min(minD, Math.hypot(os[a].x - os[b].x, os[a].y - os[b].y)); }
+      separacion[f] = Math.round(minD); r['formacion_' + f] = J.orbes.length === c.jn && minD > 3;
+    }
+    // tocar un cazador cuenta como golpe; morir empieza de cero
+    Jx.empezar('contrarios'); J = Jx.J(); G.P.inv = 0; const h0 = L.state().hits;
+    J.cazadores.push({ x: G.P.x, y: PY, vx: 0, vy: 0 }); L.step(1); r.tocarMata = L.state().hits === h0 + 1;
+    Jx.darle(); L.step(rayo); L.fichas.morir(); J = Jx.J();
+    r.morirEmpiezaDeCero = J.orbes.length === c.jn && !J.cazadores.length && J.golpes === 0;
+    return { r, separacion, maxD: Math.round(maxD) };
+  });
+  const jeMal = Object.entries(jefe.r).filter(([, v]) => !v).map(([k]) => k);
+  check(!jeMal.length, `jefe final: los orbes paran balas, cada acierto lanza el rayo y suelta los orbes marcados, muere al acierto siguiente al último orbe, sin victoria mientras queden cazadores (uno por bala), el núcleo no sale de su zona y su anillo llega a la nave, los cazadores no se escapan (máx ${jefe.maxD} px del punto que atrae), formaciones repartidas (separación mínima: ${Object.entries(jefe.separacion).map(([f, d]) => f + ' ' + d).join(', ')}), tocar mata y morir empieza de cero` + (jeMal.length ? ': fallan ' + jeMal.join(', ') : ''));
+  await page.evaluate(() => { const L = window.__lab; L.jefe.empezar('trenzados'); L.step(260); L.jefe.darle(); for (let i = 0; i < 9; i++) L.step(1); });
+  await capturar(page, 'lab-jefe-rayo');
+  await page.evaluate(() => { const L = window.__lab; L.jefe.empezar('contrarios'); L.step(600); for (let i = 0; i < 3; i++) { L.jefe.darle(); L.step(40); } for (let i = 0; i < 60; i++) L.step(1); });
+  await capturar(page, 'lab-jefe-cazadores');
+
   // Fases: solo se ven sus tarjetas (la tabla de notas/tasks/laboratorio-fases.md) y se copian solo sus valores
-  const TARJETAS_FASE = { murcielagos: ['cBat', 'cEnem'], fichas: ['cBat', 'cFichas', 'cEnem'], asteroides: ['cAst'], campo: ['cCampo'], dianas: ['distBox'], embestida: [], rodeo: [], tiradores: ['cEnem'] };
+  const TARJETAS_FASE = { murcielagos: ['cBat', 'cEnem'], fichas: ['cBat', 'cFichas', 'cEnem'], asteroides: ['cAst'], campo: ['cCampo'], jefe: ['cJefe'], dianas: ['distBox'], embestida: [], rodeo: [], tiradores: ['cEnem'] };
   for (const [fase, esperadas] of Object.entries(TARJETAS_FASE)) {
     await page.click(`button[data-s=${fase}]`);
     const r = await page.evaluate(() => ({ vis: window.__lab.tarjetas(), aj: window.__lab.ajustes(), abiertos: window.__lab.comunesAbiertos() }));
     const vis = [...r.vis].sort().join(','), esp = [...esperadas].sort().join(',');
     check(vis === esp && !r.abiertos, `fase "${fase}": solo se ven sus tarjetas (${esp || 'ninguna'}) y los comunes plegados` + (vis === esp ? '' : `: se ven ${vis || 'ninguna'}`));
-    const debe = { murcielagos: ['bn', 'tfm', 'eh', 'tipo'], fichas: ['fprob', 'bn', 'eh', 'tipo'], asteroides: ['arate', 'aficha', 'acon'], campo: ['cdur', 'crate1', 'cg1', 'cficha'], dianas: ['dist'], embestida: [], rodeo: [], tiradores: ['eh'] }[fase];
+    const debe = { murcielagos: ['bn', 'tfm', 'eh', 'tipo'], fichas: ['fprob', 'bn', 'eh', 'tipo'], asteroides: ['arate', 'aficha', 'acon'], campo: ['cdur', 'crate1', 'cg1', 'cficha'], jefe: ['jn', 'jgiro', 'jgrav', 'forma'], dianas: ['dist'], embestida: [], rodeo: [], tiradores: ['eh'] }[fase];
     const noDebe = ['fprob', 'bn', 'dist', 'eh', 'tipo', 'cap', 'arate'].filter(k => !debe.includes(k));
     const faltan = debe.filter(k => !(k in r.aj)), sobran = noDebe.filter(k => k in r.aj);
     check(r.aj.fase === fase && !faltan.length && !sobran.length && !r.aj.comunesCambiados, `fase "${fase}": copiar lleva sus valores y no los de otras fases` + (faltan.length || sobran.length ? `: faltan ${faltan} · sobran ${sobran}` : ''));

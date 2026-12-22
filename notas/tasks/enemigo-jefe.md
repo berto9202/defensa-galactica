@@ -1,6 +1,6 @@
 # Enemigo: jefe final (el Núcleo)
 
-**Estado:** laboratorio
+**Estado:** laboratorio (esperando ajustes de Berto)
 **Rama:** enemigo-jefe
 **Fecha:** 2026-12-22
 
@@ -97,9 +97,9 @@
 - **Aprobada:** ☑ 2026-12-22
 
 ## Checklist
-- [ ] `src/enemies/jefe.js` con `JEFE_DEFAULTS`, registrado en `src/enemies/index.js` (con su regla de fin de oleada)
-- [ ] Fase "Jefe final" y tarjeta en el laboratorio; las barras arrancan con los `JEFE_DEFAULTS`
-- [ ] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba
+- [x] `src/enemies/jefe.js` con `JEFE_DEFAULTS`, registrado en `src/enemies/index.js` (con su regla de fin de oleada)
+- [x] Fase "Jefe final" y tarjeta en el laboratorio; las barras arrancan con los `JEFE_DEFAULTS`
+- [x] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba
 - [ ] Berto pega los ajustes y pasan a `JEFE_DEFAULTS`
 - [ ] Nivel 7 en `src/levels.js`; el bot gana el juego entero
 - [ ] `node tools/probar.mjs` en verde al final
@@ -108,13 +108,23 @@
 <!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
 
 ## Pruebas
+Laboratorio (2026-12-22), `node tools/probar.mjs` (extracto; todo lo demás también en verde):
 ```
-<salida>
+  ✔ escenario "jefe": aparecen enemigos (máx 13) y todo se mueve con números válidos
+  ✔ jefe final: los orbes paran balas, cada acierto lanza el rayo y suelta los orbes marcados, muere al acierto siguiente al último orbe, sin victoria mientras queden cazadores (uno por bala), el núcleo no sale de su zona y su anillo llega a la nave, los cazadores no se escapan (máx 333 px del punto que atrae), formaciones repartidas (separación mínima: contrarios 45, mismo 45, trenzados 40, flor 34), tocar mata y morir empieza de cero
+  ✔ fase "jefe": solo se ven sus tarjetas (cJefe) y los comunes plegados
+  ✔ fase "jefe": copiar lleva sus valores y no los de otras fases
+  ✔ sin errores en la consola
+
+✔ Todo correcto
 ```
+Capturas (`--capturas`): `lab-jefe-rayo.png`: núcleo con 12 orbes cian en dos anillos y dos rayos en zigzag
+hacia los dos orbes marcados (naranja). `lab-jefe-cazadores.png`: tras 3 aciertos, 6 orbes en el anillo y 6
+cazadores rosas dando vueltas alrededor de la nave; el núcleo abajo, en su altura máxima.
 
 ## Fuera de alcance
 - Los dos enemigos nuevos que quiere Berto (specs aparte).
 - Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
 
 ## Siguiente paso
-Programar el laboratorio.
+Berto prueba la fase "Jefe final" en el laboratorio y pega sus ajustes; luego, nivel 7 en el juego.

@@ -4,6 +4,7 @@
 import { BAT_DEFAULTS, BAT_OPTIONS, BAT_VARIANT_NAMES, spawnBatWave, updateBat } from './murcielago.js';
 import { AST_DEFAULTS, AST_CAJAS, AST_PUNTOS } from './asteroide.js';
 import { CAMPO_DEFAULTS, CAMPO_NOMBRES, campoNuevo, campoPaso, campoAcabado } from './campo.js';
+import { JEFE_DEFAULTS, JEFE_OPTIONS, JEFE_NOMBRES, JEFE_CAJAS, JEFE_PUNTOS, jefeNuevo, jefePaso, jefeBalas, jefeChoca, jefeAcabado, jefeDibujar } from './jefe.js';
 
 export const ENEMIES = {
   murcielago: {
@@ -24,6 +25,17 @@ export const ENEMIES = {
     names: CAMPO_NOMBRES,
     waves: 1,
     campo: { nuevo: campoNuevo, paso: campoPaso, acabado: campoAcabado }
+  },
+  // Jefe final (el Núcleo): una oleada que acaba cuando el núcleo ha muerto y no queda ningún orbe cazador.
+  // Sus balas, choques y dibujo los lleva el propio módulo (jefe.*); cajas: las de sus partes.
+  jefe: {
+    defaults: JEFE_DEFAULTS,
+    options: JEFE_OPTIONS,
+    names: JEFE_NOMBRES,
+    waves: 1,
+    cajas: JEFE_CAJAS,
+    puntos: JEFE_PUNTOS,
+    jefe: { nuevo: jefeNuevo, paso: jefePaso, balas: jefeBalas, choca: jefeChoca, acabado: jefeAcabado, dibujar: jefeDibujar }
   }
 };
 

@@ -119,6 +119,31 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
 
     <p class="lock">Las barras están bloqueadas para que el scroll no las mueva. Toca una fila para desbloquear su barra, o usa − y +.</p>
 
+    <section class="card" id="cJefe"><h2>Jefe final: el Núcleo</h2>
+      <p class="sub2">Los orbes que giran paran tus balas. Cada acierto al núcleo lanza un rayo y suelta orbes cazadores que orbitan tu nave. Sin orbes, el siguiente acierto lo mata; luego hay que derribar los cazadores.</p>
+      <div class="lv" id="jf"><button data-f="contrarios">Contrarios<small>los anillos giran en sentidos opuestos</small></button><button data-f="mismo">Mismo sentido<small>el de fuera, más despacio</small></button><button data-f="trenzados">Trenzados<small>pasan de un anillo al otro y se cruzan</small></button><button data-f="flor">Flor<small>pétalos que entran y salen</small></button></div>
+      <div class="row"><button id="jReset">Empezar de cero</button><button id="jDar">Darle al núcleo</button></div>
+      <h2 style="margin-top:14px">Orbes que giran</h2>
+      <div class="rng"><span>Número de orbes</span><output id="o_jn"></output><input type="range" id="jn" min="12" max="24" step="1" value="12"><small>La mitad en cada anillo. Cambiarlo empieza de cero</small></div>
+      <div class="rng"><span>Radio del anillo interior</span><output id="o_jr1"></output><input type="range" id="jr1" min="30" max="160" step="5" value="55"></div>
+      <div class="rng"><span>Radio del anillo exterior</span><output id="o_jr2"></output><input type="range" id="jr2" min="30" max="160" step="5" value="100"><small>Con el núcleo abajo del todo, el anillo de fuera llega a la altura de tu nave</small></div>
+      <div class="rng"><span>Velocidad de giro</span><output id="o_jgiro"></output><input type="range" id="jgiro" min="0.05" max="1.5" step="0.05" value="0.3"><small>Vueltas por segundo</small></div>
+      <div class="rng"><span>Aceleración del giro por orbe perdido</span><output id="o_jacel"></output><input type="range" id="jacel" min="0" max="0.2" step="0.01" value="0.03"><small>0,03 = gira un 3 % más rápido por cada orbe que suelta</small></div>
+      <h2 style="margin-top:14px">Núcleo</h2>
+      <div class="rng"><span>Velocidad vertical</span><output id="o_jvy"></output><input type="range" id="jvy" min="0" max="2" step="0.05" value="0.5"></div>
+      <div class="rng"><span>Velocidad lateral</span><output id="o_jvx"></output><input type="range" id="jvx" min="0" max="2" step="0.05" value="0.25"><small>Rebota en los bordes de su zona: de lado no se acerca tanto que los orbes se salgan</small></div>
+      <div class="rng"><span>Altura mínima</span><output id="o_jymin"></output><input type="range" id="jymin" min="40" max="520" step="10" value="100"></div>
+      <div class="rng"><span>Altura máxima</span><output id="o_jymax"></output><input type="range" id="jymax" min="40" max="520" step="10" value="490"><small>Píxeles desde arriba. Tu nave está a 596</small></div>
+      <div class="rng"><span>Orbes que se sueltan por golpe</span><output id="o_jsuelta"></output><input type="range" id="jsuelta" min="1" max="4" step="1" value="2"><small>Van a los más cercanos a tu nave</small></div>
+      <div class="rng"><span>Duración del rayo</span><output id="o_jrayo"></output><input type="range" id="jrayo" min="0.1" max="1.5" step="0.05" value="0.5"><small>Segundos. Mientras dura, el núcleo no recibe más golpes</small></div>
+      <h2 style="margin-top:14px">Orbes cazadores</h2>
+      <div class="rng"><span>Velocidad de lanzamiento</span><output id="o_jlv"></output><input type="range" id="jlv" min="0.5" max="8" step="0.25" value="3"></div>
+      <div class="rng"><span>Distancia al lado de la nave a la que se lanza</span><output id="o_jldist"></output><input type="range" id="jldist" min="0" max="200" step="5" value="70"><small>No van directos a ti: apuntan a un punto a un lado</small></div>
+      <div class="rng"><span>Fuerza de la atracción</span><output id="o_jgrav"></output><input type="range" id="jgrav" min="0.0002" max="0.01" step="0.0001" value="0.0015"><small>Tu nave los atrae y te orbitan. Crece con la distancia: nunca se escapan</small></div>
+      <div class="rng"><span>Altura del punto que atrae, sobre la nave</span><output id="o_jalt"></output><input type="range" id="jalt" min="0" max="300" step="10" value="110"><small>Por encima de tu nave, para que la órbita pase por tu altura sin perderse por abajo</small></div>
+      <div class="rng"><span>Velocidad máxima</span><output id="o_jvmax"></output><input type="range" id="jvmax" min="1" max="10" step="0.25" value="4"></div>
+    </section>
+
     <section class="card" id="cCampo"><h2>Campo de asteroides</h2>
       <p class="sub2">Sin enemigos: rocas que caen desde arriba durante un tiempo. Al pulsar un campo, empieza de cero. Si mueres (sin "Invencible"), también.</p>
       <div class="lv w3" id="cv"><button data-v="1">Grava<small>predominan las pequeñas</small></button><button data-v="2">Pedregal<small>las medianas</small></button><button data-v="3">Rocas gigantes<small>las grandes</small></button></div>
@@ -978,6 +1003,178 @@ function campoPaso(G, cfg, C) {
 // ¿Ha acabado? Cuando ha pasado su tiempo y ya no queda ninguna roca en pantalla
 const campoAcabado = (G, cfg, C) => C.t > cfg.cdur * 60 && !G.ast.length;
 
+// ── src/enemies/jefe.js ──
+// ENEMIGO FINAL: el Núcleo. Ficha: notas/tasks/enemigo-jefe.md
+//  · Un núcleo pequeño que sube y baja (y, más despacio, va de lado) rebotando en su zona, rodeado por orbes en dos
+//    anillos que giran según la formación elegida. Los orbes que giran paran las balas y no se rompen.
+//  · Al acertar al núcleo sale un rayo a los orbes más cercanos a la nave (jsuelta por golpe); al acabar el rayo se
+//    sueltan y pasan a ser cazadores. Mientras dura el rayo, el núcleo no recibe más golpes.
+//  · Cazador: sale lanzado hacia un punto al lado de la nave y luego la nave lo atrae (como un muelle: la fuerza
+//    crece con la distancia, así que nunca se escapa) hacia un punto un poco por encima de ella. Muere de una bala.
+//  · Sin orbes, el siguiente acierto mata al núcleo. El nivel acaba cuando el núcleo ha muerto y no queda ningún cazador.
+//  · Tocar el núcleo, un orbe o un cazador mata. Al morir se empieza de cero (la regla de siempre).
+
+// Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
+const JEFE_DEFAULTS = {
+  jn: 12,               // número de orbes
+  jr1: 55, jr2: 100,    // radio del anillo interior y del exterior
+  jgiro: .3,            // velocidad de giro, en vueltas por segundo
+  jacel: .03,           // aceleración del giro por cada orbe perdido (fracción: .03 = un 3 % más por orbe)
+  jvy: .5, jvx: .25,    // velocidad vertical y lateral del núcleo
+  jymin: 100, jymax: 490,   // alturas mínima y máxima del núcleo (la nave está a PY = 596)
+  jsuelta: 2,           // orbes que se sueltan por golpe
+  jrayo: .5,            // duración del rayo, en segundos
+  jlv: 3,               // cazador: velocidad de lanzamiento
+  jldist: 70,           // cazador: distancia al lado de la nave a la que se lanza
+  jgrav: .0015,         // cazador: fuerza de la atracción (por píxel de distancia)
+  jalt: 110,            // cazador: altura del punto que atrae, por encima de la nave
+  jvmax: 4              // cazador: velocidad máxima
+};
+// Opciones (el laboratorio las cambia): formación de los orbes
+const JEFE_OPTIONS = { forma: 'contrarios' };
+const JEFE_FORMAS = { contrarios: 'Contrarios', mismo: 'Mismo sentido', trenzados: 'Trenzados', flor: 'Flor' };
+const JEFE_NOMBRES = ['', 'El Núcleo'];
+// Cajas de impacto de las balas (distancia al centro)
+const JEFE_CAJAS = { nucleo: { hitW: 18, hitH: 18 }, orbe: { hitW: 7, hitH: 7 } };
+const JEFE_PUNTOS = { orbe: 200, nucleo: 5000 };
+
+// Dibujos propios. Núcleo: dos fotogramas (el centro late). Orbes: cian (giran), amarillo (el rayo los carga),
+// magenta (cazadores).
+const JEFE_NUCLEO_FILAS = [
+  ".....pppp.....", "...pppppppp...", "..ppmmmmmmpp..", ".ppmmmmmmmmpp.", ".pmmmwwwwmmmp.", "ppmmwwccwwmmpp", "ppmmwccccwmmpp",
+  "ppmmwccccwmmpp", "ppmmwwccwwmmpp", ".pmmmwwwwmmmp.", ".ppmmmmmmmmpp.", "..ppmmmmmmpp..", "...pppppppp...", ".....pppp....."
+];
+const JEFE_NUCLEO = [spr(JEFE_NUCLEO_FILAS), spr(JEFE_NUCLEO_FILAS.map(f => f.replace(/c/g, 'x').replace(/w/g, 'c').replace(/x/g, 'w')))];
+const jefeOrbeSpr = c => spr([".ccc.", "cwwcc", "cwccc", "ccccc", ".ccc."].map(f => f.replace(/c/g, c)));
+const JEFE_ORBE = { gira: jefeOrbeSpr('c'), carga: jefeOrbeSpr('y'), caza: jefeOrbeSpr('m') };
+
+// Combate nuevo: núcleo arriba en el centro, orbes repartidos en dos anillos (la mitad en cada uno)
+function jefeNuevo(cfg, forma = JEFE_OPTIONS.forma) {
+  const n = Math.max(1, Math.round(cfg.jn)), orbes = [];
+  for (let i = 0; i < n; i++) orbes.push({ anillo: i < Math.ceil(n / 2) ? 0 : 1, x: 0, y: 0, carga: false });
+  const J = { x: W / 2, y: cfg.jymin, sx: Math.random() < .5 ? -1 : 1, sy: 1, a: 0, n0: n, forma, orbes, cazadores: [], rayo: null, vivo: true, golpes: 0, fl: 0, t: 0 };
+  jefeColocar(J, cfg);
+  return J;
+}
+
+// Radio más grande al que puede llegar un orbe (para no salirse por los lados)
+const jefeRadioMax = cfg => Math.max(cfg.jr1, cfg.jr2);
+
+// Coloca los orbes que giran según la formación. Cada anillo se reparte por igual entre los orbes que le quedan.
+function jefeColocar(J, cfg) {
+  const a = J.a, r1 = cfg.jr1, r2 = cfg.jr2, mid = (r1 + r2) / 2, amp = (r2 - r1) / 2, f = J.forma;
+  if (f === 'contrarios' || f === 'mismo') {
+    for (const k of [0, 1]) {
+      const os = J.orbes.filter(o => o.anillo === k), n = os.length;
+      os.forEach((o, i) => {
+        const giro = k === 0 ? a : f === 'contrarios' ? -a : a * .6;
+        const th = TAU * (giro + (i + k * .5) / n), r = k === 0 ? r1 : r2;
+        o.x = J.x + Math.cos(th) * r; o.y = J.y + Math.sin(th) * r;
+      });
+    }
+  } else {
+    const n = J.orbes.length;
+    J.orbes.forEach((o, i) => {
+      const th = TAU * (a + i / n);
+      const r = f === 'trenzados' ? mid + amp * Math.sin(TAU * a * 2 + Math.PI * i)    // vecinos en fase opuesta: se cruzan
+        : mid + amp * Math.cos(4 * (th - TAU * a * .5));                              // flor de 4 pétalos que gira más despacio
+      o.x = J.x + Math.cos(th) * r; o.y = J.y + Math.sin(th) * r;
+    });
+  }
+}
+
+// Acierto al núcleo (bala o botón del laboratorio). Devuelve 'rayo', 'muere' o null (si no cuenta: durante el rayo).
+function jefeDarle(J, cfg, P) {
+  if (!J.vivo || J.rayo) return null;
+  J.golpes++; J.fl = 8;
+  if (!J.orbes.length) { J.vivo = false; return 'muere'; }
+  const cerca = [...J.orbes].sort((p, q) => Math.hypot(p.x - P.x, p.y - PY) - Math.hypot(q.x - P.x, q.y - PY));
+  const objetivos = cerca.slice(0, Math.max(1, Math.round(cfg.jsuelta)));
+  for (const o of objetivos) o.carga = true;
+  J.rayo = { t: Math.round(cfg.jrayo * 60), orbes: objetivos };
+  return 'rayo';
+}
+
+// Suelta un orbe: sale lanzado hacia un punto al lado de la nave
+function jefeSoltar(J, cfg, o, P) {
+  const lado = o.x < P.x ? -1 : 1, tx = P.x + lado * cfg.jldist, ty = PY;
+  const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy) || 1;
+  J.cazadores.push({ x: o.x, y: o.y, vx: dx / d * cfg.jlv, vy: dy / d * cfg.jlv, spr: JEFE_ORBE.caza });
+}
+
+// Un paso: mueve el núcleo, gira los orbes, avanza el rayo y mueve los cazadores
+function jefePaso(J, cfg, P) {
+  J.t++; if (J.fl > 0) J.fl--;
+  if (J.vivo) {
+    const m = jefeRadioMax(cfg) + 10, x0 = Math.min(m, W / 2), x1 = Math.max(W - m, W / 2);
+    J.x += J.sx * cfg.jvx; J.y += J.sy * cfg.jvy;
+    if (J.x < x0) { J.x = x0; J.sx = 1; } if (J.x > x1) { J.x = x1; J.sx = -1; }
+    if (J.y < cfg.jymin) { J.y = cfg.jymin; J.sy = 1; } if (J.y > cfg.jymax) { J.y = cfg.jymax; J.sy = -1; }
+    J.a += cfg.jgiro * (1 + cfg.jacel * (J.n0 - J.orbes.length)) / 60;
+    jefeColocar(J, cfg);
+    if (J.rayo && --J.rayo.t <= 0) {
+      for (const o of J.rayo.orbes) jefeSoltar(J, cfg, o, P);
+      J.orbes = J.orbes.filter(o => !o.carga); J.rayo = null;
+      jefeColocar(J, cfg);
+    }
+  }
+  // cazadores: la nave los atrae hacia un punto jalt por encima de ella
+  const cx = P.x, cy = PY - cfg.jalt;
+  for (const c of J.cazadores) {
+    c.vx += (cx - c.x) * cfg.jgrav; c.vy += (cy - c.y) * cfg.jgrav;
+    const v = Math.hypot(c.vx, c.vy); if (v > cfg.jvmax) { c.vx *= cfg.jvmax / v; c.vy *= cfg.jvmax / v; }
+    c.x += c.vx; c.y += c.vy;
+  }
+}
+
+// Balas del jugador contra el jefe. Los orbes que giran las paran; el núcleo recibe el golpe; los cazadores mueren.
+// golpe(b, e, caja) es la función de acierto común (shotHitsEnemy). Devuelve lo que ha pasado, para puntos y sonidos.
+function jefeBalas(J, cfg, G, golpe) {
+  const r = { paradas: 0, nucleo: null, cazadores: [] };
+  for (const b of G.pb) {
+    if (b.dead) continue;
+    if (J.vivo && J.orbes.some(o => golpe(b, o, JEFE_CAJAS.orbe))) { b.dead = true; r.paradas++; continue; }
+    if (J.vivo && golpe(b, J, JEFE_CAJAS.nucleo)) { b.dead = true; r.nucleo = jefeDarle(J, cfg, G.P) || r.nucleo; continue; }
+    const c = J.cazadores.find(c => !c.dead && golpe(b, c, JEFE_CAJAS.orbe));
+    if (c) { b.dead = c.dead = true; r.cazadores.push(c); }
+  }
+  J.cazadores = J.cazadores.filter(c => !c.dead);
+  return r;
+}
+
+// ¿Algo del jefe toca la nave? Devuelve el objeto (con x, y, spr) o null. choca(spr, x, y) = spriteHitsShip
+function jefeChoca(J, choca) {
+  const todo = [...(J.vivo ? [{ x: J.x, y: J.y, spr: JEFE_NUCLEO[0], que: 'EL NÚCLEO' }] : []),
+    ...(J.vivo ? J.orbes.map(o => ({ x: o.x, y: o.y, spr: JEFE_ORBE.gira, que: 'UN ORBE' })) : []),
+    ...J.cazadores.map(c => ({ x: c.x, y: c.y, spr: JEFE_ORBE.caza, que: 'UN ORBE CAZADOR' }))];
+  return todo.find(o => choca(o.spr, o.x, o.y)) || null;
+}
+
+const jefeAcabado = J => !J.vivo && !J.cazadores.length;
+
+function jefeDibujar(x, J, fl) {
+  const pinta = (s, px, py, luz) => {
+    const X = Math.round(px - s.width / 2), Y = Math.round(py - s.height / 2);
+    x.drawImage(s, X, Y);
+    if (luz) { x.save(); x.globalCompositeOperation = 'lighter'; x.drawImage(s, X, Y); x.restore(); }
+  };
+  if (J.vivo) {
+    // rayo: línea quebrada que parpadea del núcleo a cada orbe que se va a soltar
+    if (J.rayo && (fl >> 1) % 2) {
+      x.save(); x.strokeStyle = fl % 4 < 2 ? '#fff6a8' : '#ffd23f'; x.lineWidth = 2; x.beginPath();
+      for (const o of J.rayo.orbes) {
+        x.moveTo(J.x, J.y);
+        for (let k = 1; k < 6; k++) { const f = k / 6; x.lineTo(J.x + (o.x - J.x) * f + rnd(-6, 6), J.y + (o.y - J.y) * f + rnd(-6, 6)); }
+        x.lineTo(o.x, o.y);
+      }
+      x.stroke(); x.restore();
+    }
+    pinta(JEFE_NUCLEO[(fl >> 4) % 2], J.x, J.y, J.fl > 0 && J.fl % 2);
+    for (const o of J.orbes) pinta(o.carga ? JEFE_ORBE.carga : JEFE_ORBE.gira, o.x, o.y, false);
+  }
+  for (const c of J.cazadores) pinta(JEFE_ORBE.caza, c.x, c.y, (fl >> 2) % 2);
+}
+
 // ── src/enemies/index.js ──
 // Registro de enemigos. Para añadir uno nuevo: crea src/enemies/<nombre>.js con sus valores
 // por defecto, su oleada y su movimiento, y añádelo aquí (el build sigue los imports solo).
@@ -1002,6 +1199,17 @@ const ENEMIES = {
     names: CAMPO_NOMBRES,
     waves: 1,
     campo: { nuevo: campoNuevo, paso: campoPaso, acabado: campoAcabado }
+  },
+  // Jefe final (el Núcleo): una oleada que acaba cuando el núcleo ha muerto y no queda ningún orbe cazador.
+  // Sus balas, choques y dibujo los lleva el propio módulo (jefe.*); cajas: las de sus partes.
+  jefe: {
+    defaults: JEFE_DEFAULTS,
+    options: JEFE_OPTIONS,
+    names: JEFE_NOMBRES,
+    waves: 1,
+    cajas: JEFE_CAJAS,
+    puntos: JEFE_PUNTOS,
+    jefe: { nuevo: jefeNuevo, paso: jefePaso, balas: jefeBalas, choca: jefeChoca, acabado: jefeAcabado, dibujar: jefeDibujar }
   }
 };
 
@@ -1163,6 +1371,7 @@ const SC = {
   fichas: { g: 'juego', n: 'Fichas', t: ['cFichas', 'cBat', 'cEnem'], d: 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.' },
   asteroides: { g: 'juego', n: 'Asteroides', t: ['cAst'], d: 'Rocas que entran por la mitad superior y siempre bajan, girando. Un golpe las parte; a veces sueltan una ficha. Marca "Con murciélagos de fondo" para verlas mezcladas con una oleada.' },
   campo: { g: 'juego', n: 'Campo de asteroides', t: ['cCampo'], d: 'Sin enemigos: una lluvia de rocas que cae desde arriba durante un tiempo; luego deja de entrar y acaba cuando no queda ninguna. Elige Grava, Pedregal o Rocas gigantes: cada botón empieza el campo de cero.' },
+  jefe: { g: 'juego', n: 'Jefe final', t: ['cJefe'], d: 'El Núcleo: sube, baja y va de lado rodeado de orbes que paran tus balas. Cada acierto suelta orbes cazadores que orbitan tu nave. "Darle al núcleo" simula un acierto para ver el rayo.' },
   dianas: { g: 'disparo', n: 'Dianas fijas', t: ['distBox'], d: 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.' },
   embestida: { g: 'disparo', n: 'Embestida', t: [], d: 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.' },
   rodeo: { g: 'disparo', n: 'Rodeo por abajo', t: [], d: 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.' },
@@ -1172,7 +1381,7 @@ const SC_TARJETAS = [...new Set(Object.values(SC).flatMap(f => f.t))];
 const SC_GUARDA = 'dg-lab-fase';   // la última fase elegida se recuerda en el navegador
 
 /* barras de ajuste: valores iniciales desde los módulos */
-const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS, ...CAMPO_DEFAULTS };
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS, ...CAMPO_DEFAULTS, ...JEFE_DEFAULTS };
 const cfg = {}, CFG_INI = {};   // CFG_INI: valor de partida de cada barra, para copiar solo los comunes cambiados
 const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
 for (const id of RANGES) {
@@ -1202,7 +1411,10 @@ let pS = 1, pF = 0, lvl = 0, scen = 'dianas', shots = [], T = 0, hits = 0, spawn
 // Fichas (escenario "Fichas"): F estado · fMenu menú abierto (el laboratorio se para) · fOla hay oleada en marcha
 let F = fichaNueva(), fMenu = false, fOla = false;
 const batScen = () => scen === 'murcielagos' || scen === 'fichas' || (scen === 'asteroides' && $('acon').checked);
-const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';   // fases donde caen y se cogen fichas
+const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';
+// Jefe final: J estado del combate · jefeForma formación elegida · jefeFin fotograma en que se ganó (o null)
+let J = null, jefeForma = 'contrarios', jefeFin = null;
+function jefeEmpezar() { J = jefeNuevo(cfg, jefeForma); jefeFin = null; G.pb = []; G.eb = []; onIn('#jf button', 'f', jefeForma); }   // fases donde caen y se cogen fichas
 let rocasRotas = 0;
 // Campo de asteroides: campo estado (variante y tiempo) · campoFin fotograma en que acabó (o null)
 let campo = campoNuevo(1), campoFin = null;
@@ -1231,6 +1443,7 @@ function setSc(k) {
   for (const id of SC_TARJETAS) $(id).hidden = !SC[k].t.includes(id);
   try { localStorage.setItem(SC_GUARDA, k); } catch (e) { /* sin almacenamiento: no se recuerda */ }
   if (k === 'campo') campoEmpezar(campo.v);
+  if (k === 'jefe') jefeEmpezar();
   $('fbtn').hidden = k !== 'fichas'; cerrarMenu(); F = fichaNueva(); fOla = false; if (k === 'fichas') syncShot();
 }
 clickOn('scJ', d => setSc(d.s)); clickOn('scP', d => setSc(d.s));
@@ -1252,6 +1465,16 @@ $('fpn').addEventListener('click', e => {
 $('fbtn').onclick = () => { if (scen === 'fichas') abrirMenu(); };
 $('fgive').onclick = () => { if (scen !== 'fichas') setSc('fichas'); F.n++; if (fMenu) pintarMenu(); };
 $('fdrop').onclick = () => { if (scen !== 'fichas') setSc('fichas'); fichaOleadaLimpia(F, cfg, true); };
+/* jefe final */
+clickOn('jf', d => { jefeForma = d.f; if (scen !== 'jefe') setSc('jefe'); else { J.forma = jefeForma; onIn('#jf button', 'f', jefeForma); } });
+$('jReset').onclick = () => { if (scen !== 'jefe') setSc('jefe'); else jefeEmpezar(); };
+$('jDar').onclick = () => { if (scen !== 'jefe') setSc('jefe'); jefeGolpe(jefeDarle(J, cfg, G.P)); };
+$('jn').addEventListener('change', () => { if (scen === 'jefe') jefeEmpezar(); });   // otro número de orbes: de cero
+function jefeGolpe(r) {   // sonido y explosión de un acierto al núcleo
+  if (r === 'rayo') snd(1200, .35, 'sawtooth', .03, -900);
+  if (r === 'muere') { for (let i = 0; i < 4; i++) explode(G, J.x + rnd(-15, 15), J.y + rnd(-15, 15), i % 2 ? '#ff4fd8' : '#c77dff', 30); snd(90, 1, 'sawtooth', .06, -60); }
+}
+
 /* campo de asteroides */
 clickOn('cv', d => { if (scen !== 'campo') setSc('campo'); campoEmpezar(+d.v); });
 
@@ -1275,6 +1498,7 @@ function ajustesFase() {
   const o = { fase: scen };
   for (const id of SC[scen].t) for (const i of $(id).querySelectorAll('input')) o[i.id] = i.type === 'checkbox' ? i.checked : cfg[i.id];
   if (batScen()) Object.assign(o, { tipo: batType, oleada: wave, patron: batMode, salida: batExit });
+  if (scen === 'jefe') o.forma = jefeForma;
   const com = {};
   for (const i of $('comunes').querySelectorAll('input[type=range]')) if (i.id !== 'gs' && cfg[i.id] !== CFG_INI[i.id]) com[i.id] = cfg[i.id];
   if (scen !== 'fichas' && (pS !== 1 || pF !== 0)) Object.assign(com, { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] });
@@ -1299,7 +1523,7 @@ setupInput({
 
 function die() {
   explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); G.P.inv = 120; deadFlash = 40;
-  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else if (scen === 'campo') campoEmpezar(campo.v); else setLv(0);
+  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else if (scen === 'campo') campoEmpezar(campo.v); else if (scen === 'jefe') jefeEmpezar(); else setLv(0);
 }
 function hitMe(e) {
   if (G.P.inv > 0) return; hits++; if (e) e.dead = true;
@@ -1353,6 +1577,16 @@ function update() {
     if (shotHitsEnemy(b, a, AST_CAJAS[a.t])) { b.dead = true; romperRoca(a); }
   }
   if (scen === 'asteroides') astPaso(G, cfg, cfg.arate);
+  if (scen === 'jefe' && J) {
+    const rb = jefeBalas(J, cfg, G, shotHitsEnemy);
+    if (rb.paradas) snd(900, .05, 'square', .02);
+    jefeGolpe(rb.nucleo);
+    for (const c of rb.cazadores) { explode(G, c.x, c.y, '#ff4fd8', 14); snd(500, .12, 'square', .03, -200); }
+    jefePaso(J, cfg, P);
+    const toca = jefeChoca(J, (s, ex, ey) => spriteHitsShip(P, s, ex, ey));
+    if (toca) hitMe();
+    if (jefeFin === null && jefeAcabado(J)) { jefeFin = T; snd(660, .3, 'triangle', .05); }
+  }
   if (scen === 'campo') {   // solo rocas del campo (sin rocas sueltas); al acabar se queda parado hasta pulsar un campo
     if (campoFin === null) campoPaso(G, cfg, campo);
     astPaso(G, cfg, 0);
@@ -1394,6 +1628,7 @@ function draw() {
     x.restore();
   }
   astDibujar(x, G);
+  if (scen === 'jefe' && J) jefeDibujar(x, J, fl);
   fichaDibujar(x, F, fl);
   drawPlayerShots(x, G);
   for (const b of G.eb) drawEnemyShot(x, b, fl, $('bbomb').checked);
@@ -1404,6 +1639,10 @@ function draw() {
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
   if (scen === 'fichas') x.fillText(`FICHAS ${F.n} · LENTAS ${F.sel.s} · RÁPIDAS ${F.sel.f}`, 8, 16);
   else if (scen === 'asteroides') x.fillText(`FICHAS ${F.n} · ROCAS ${G.ast.length} · ROTAS ${rocasRotas}`, 8, 16);
+  else if (scen === 'jefe' && J) {
+    x.fillText(`${J.vivo ? 'NÚCLEO' : 'NÚCLEO DERRIBADO'} · ORBES ${J.orbes.length} · CAZADORES ${J.cazadores.length} · ACIERTOS ${J.golpes}`, 8, 16);
+    if (jefeFin !== null) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡VICTORIA!', W / 2, H / 2); x.font = '9px ' + FONT; x.textAlign = 'left'; }
+  }
   else if (scen === 'campo') {
     const seg = Math.floor(campo.t / 60), entra = campo.t <= cfg.cdur * 60;
     x.fillText(`${CAMPO_NOMBRES[campo.v].toUpperCase()} · ${seg} S${entra ? '' : ' · YA NO ENTRAN'} · ROCAS ${G.ast.length}`, 8, 16);
@@ -1437,6 +1676,7 @@ window.__lab = {
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   world: () => G, sprites: SPR_PRUEBA,
+  jefe: { J: () => J, empezar: f => { if (f) jefeForma = f; jefeEmpezar(); }, darle: () => jefeDarle(J, cfg, G.P), fin: () => jefeFin, formas: Object.keys(JEFE_FORMAS) },
   campo: { estado: () => ({ v: campo.v, t: campo.t, fin: campoFin }), empezar: v => campoEmpezar(v), aparecer: v => campoAparecer(G, cfg, v) },
   asteroides: { aparecer: t => astAparecer(G, cfg, t), romper: a => romperRoca(a), cajas: AST_CAJAS, dibujos: AST_SPR },
   formaDeDibujoVaciado: () => {
