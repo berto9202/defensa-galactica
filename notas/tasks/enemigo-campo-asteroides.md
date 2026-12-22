@@ -5,78 +5,88 @@
 **Fecha:** 2026-12-21
 
 ## Ficha (se aprueba antes de escribir código)
-- **Idea en una frase:** una fase sin enemigos en la que la nave atraviesa una lluvia de asteroides que caen sobre
-  todo desde arriba. Hay que aguantar hasta salir del campo, rompiendo las rocas que se pongan delante.
+- **Idea en una frase:** una fase sin enemigos en la que la nave atraviesa una lluvia de asteroides que caen desde
+  arriba. Hay que aguantar hasta salir del campo, rompiendo las rocas que se pongan delante.
+- **Cada campo es un enemigo más del juego**, con una sola oleada larga. Al acabar sale la ficha de final de nivel
+  (con las reglas de siempre: tras la última oleada de un nivel, siempre) y se pasa al siguiente.
 - **Tres tipos de campo** (variantes, como los tres tipos de murciélago):
 
-  | Campo | Predominan | Pesos grande / mediano / pequeño | Cómo se siente |
+  | Campo | Predominan | Pesos grande / mediano / pequeño | Rocas por minuto |
   |---|---|---|---|
-  | 1 · Grava | pequeñas | 1 / 2 / 7 | muchas rocas rápidas y pequeñas: hay que esquivar mucho |
-  | 2 · Pedregal | medianas | 1 / 6 / 3 | intermedio |
-  | 3 · Rocas gigantes | grandes | 6 / 3 / 1 | menos rocas, pero cada una tapa mucho y se parte en 2 y luego en 4 |
+  | 1 · Grava | pequeñas | 1 / 2 / 7 | 90 |
+  | 2 · Pedregal | medianas | 1 / 6 / 3 | 60 |
+  | 3 · Rocas gigantes | grandes | 6 / 3 / 1 | 35 |
 
-- **Rocas:** las mismas de los asteroides (`src/enemies/asteroide.js`): tamaños, giro, se parten de un golpe, trozos
-  con dirección y velocidad nuevas, sueltan ficha a veces, matan al tocar la nave. Lo que cambia en el campo:
-  - **Vienen desde arriba:** casi todas entran por el borde de arriba y caen casi en vertical.
-    - Solo una pequeña parte entra por los laterales (barra; al empezar, 10 %).
-    - El ángulo mínimo con la horizontal es mucho mayor que el de las rocas sueltas (al empezar, 65°).
-  - **Mucho más densas:** cada campo tiene sus rocas por minuto.
+  Menos rocas por minuto cuanto más grandes, porque cada grande acaba siendo 7 rocas al romperla del todo.
+- **Orden del juego** (intercalados, Berto 2026-12-22):
+  1 Murciélagos · 2 Grava · 3 Murciélagos que apuntan · 4 Pedregal · 5 Murciélagos que apuntan y se desplazan ·
+  6 Rocas gigantes. El juego acaba ahí por ahora. Después vendrán un jefe final y más enemigos entre los campos.
+- **Rocas:** las mismas de los asteroides (`src/enemies/asteroide.js`): tamaños, giro, se parten de un golpe, sueltan
+  ficha a veces y matan al tocar la nave. Lo que cambia en el campo:
+  - **Entran desde arriba**, casi en vertical: ángulo mínimo de entrada de 65° (las rocas sueltas usan 20°).
+  - **Unas pocas entran por los laterales** (al empezar, un 10 %), con el mismo ángulo mínimo.
+  - **Al romperse, los trozos no siguen el patrón del campo:** salen como los de cualquier roca suelta, con
+    dirección y velocidad nuevas al azar y las reglas de las rocas sueltas (pueden irse casi en horizontal).
+  - **Velocidades:** las mismas de las rocas sueltas (0,8 – 2).
   - **Fichas:** con tantas rocas, la probabilidad de soltar ficha es aparte y más baja (al empezar, 0,02).
-- **Oleadas = tramos:** cada campo tiene 3 tramos, cada uno más denso que el anterior (barra "Aumento de densidad
-  por tramo"; al empezar, ×1,3). Un tramo dura un tiempo (al empezar, 25 s), con una barra de progreso en pantalla.
-  Al acabar el tiempo dejan de entrar rocas y el tramo termina cuando ya no queda ninguna en pantalla (rotas o
-  salidas). Entonces sale "¡OLEADA SUPERADA! +500" y la ficha de final de oleada, con las reglas de siempre.
-- **Cómo se gana:** aguantar los 3 tramos. No hace falta romper las rocas, pero suman puntos y abren hueco.
+  - En un campo no salen además las rocas sueltas de los niveles normales: solo las del campo.
+  - **Las rocas sueltas de los demás niveles no cambian**: siguen entrando por toda la mitad superior.
+- **Duración:** un campo dura un tiempo (al empezar, 90 s), siempre a la misma densidad. **No hay barra de progreso
+  ni cuenta atrás**: no se sabe cuánto falta. Al acabar el tiempo dejan de entrar rocas y el campo termina cuando ya
+  no queda ninguna en pantalla (rotas o salidas). Entonces sale "¡NIVEL SUPERADO!", la ficha y el nivel siguiente.
+- **Cómo se gana:** aguantar hasta el final. No hace falta romper rocas, pero suman puntos, abren hueco y a veces
+  sueltan ficha (esquivarlas todas sin romper ninguna sería muy difícil).
 - **Disparo:** ninguno. Solo rocas, sin murciélagos.
-- **Lo que hay que tocar del juego:** ahora una oleada acaba cuando no quedan enemigos. Un campo no tiene enemigos,
-  así que cada enemigo podrá decir cuándo ha acabado su oleada (los murciélagos, como hasta ahora). En un campo, las
-  rocas sueltas de `AST_DEFAULTS` no salen: salen las del campo.
-- **Laboratorio:** fase "Campo de asteroides" en *Fases del juego*, con botones para el tipo de campo (1, 2, 3) y el
-  tramo (1, 2, 3), y la casilla "Encadenar tramos". Tarjeta "Campo de asteroides" con las barras de abajo.
-- **Barras del laboratorio** (prefijo `CAMPO_`; los pesos, uno por tipo de campo):
+- **Lo que hay que tocar del juego:**
+  - Ahora una oleada acaba cuando no quedan enemigos. Un campo no tiene enemigos, así que cada enemigo dirá cuándo
+    ha acabado su oleada. Los murciélagos, como hasta ahora.
+  - En la parte de abajo de la pantalla, en vez de "OLEADA 1/1", sale el nombre del campo.
+- **Al morir en un campo** (duda 1, abajo): la regla de siempre es repetir la oleada en curso, y aquí la oleada es
+  el campo entero: volverías a empezar los 90 s.
+- **Laboratorio:** fase "Campo de asteroides" en *Fases del juego*, con tres botones: Grava, Pedregal y Rocas
+  gigantes. Al pulsar uno, el campo **empieza de cero**: pantalla vacía y tiempo a 0. En el laboratorio sí se ve el
+  tiempo que lleva el campo (solo para probar; en el juego no). Tarjeta "Campo de asteroides" con estas barras
+  (prefijo `CAMPO_`):
 
   | Barra | Inicial | Rango |
   |---|---|---|
-  | Rocas por minuto (tramo 1) | 60 | 10 – 240 |
-  | Aumento de densidad por tramo | 1,3 | 1 – 2 |
-  | Duración de un tramo (s) | 25 | 10 – 90 |
+  | Duración del campo (s) | 90 | 20 – 240 |
+  | Rocas por minuto de Grava / Pedregal / Rocas gigantes | 90 / 60 / 35 | 10 – 240 |
+  | Pesos grande / mediano / pequeño de cada campo | ver la tabla de arriba | 0 – 10 cada uno |
   | Proporción que entra por los laterales | 0,1 | 0 – 1 |
-  | Ángulo mínimo con la horizontal (grados) | 65 | 5 – 90 |
-  | Velocidad mínima / máxima | 1 / 2,5 | 0,3 – 5 |
+  | Ángulo mínimo de entrada (grados) | 65 | 5 – 90 |
   | Probabilidad de soltar ficha | 0,02 | 0 – 0,5 |
-  | Pesos grande / mediano / pequeño del campo 1, 2 y 3 | ver la tabla de arriba | 0 – 10 cada uno |
 
-  El giro sale de la barra de los asteroides sueltos (es el mismo dibujo).
+  Las velocidades, el giro y el ángulo de los trozos salen de la tarjeta de los asteroides sueltos (son las mismas rocas).
 - **Riesgos:**
   - La nave solo se mueve en horizontal: con demasiada densidad o rocas grandes juntas puede no haber hueco.
-    Las rocas que caen casi en vertical se leen bien; la densidad y la duración las ajustas tú.
-  - El campo de rocas gigantes, al romperlas, llena la pantalla de trozos: puede ser más difícil que los otros dos.
-  - Que se haga largo: 3 tramos de 25 s más esperar a que se vacíe la pantalla son unos 80 s por campo.
+    Las que caen casi en vertical se leen bien; la densidad la ajustas tú.
+  - En Rocas gigantes, al romperlas, la pantalla se llena de trozos que salen hacia los lados.
+  - 90 s sin saber cuánto falta pueden hacerse largos: lo decides tú jugando.
 - **Cómo se comprueba con el bot** (`tools/probar.mjs`):
-  - En cada tipo de campo predomina su tamaño (contando las rocas que entran en un tramo).
-  - En el campo, como mucho entra por los laterales la proporción marcada (con margen) y todas bajan con al menos su ángulo.
-  - Cada tramo es más denso que el anterior.
-  - Un tramo no acaba antes de su tiempo ni con rocas en pantalla, y acaba en cuanto se vacía.
-  - En el campo no salen murciélagos ni rocas sueltas.
-  - Los murciélagos siguen acabando su oleada como antes.
-  - El bot pasa los 3 tramos de cada campo, siendo invulnerable. Apunto cuántas rocas rompe y cuánto tarda.
-  - La fase solo enseña su tarjeta y copia sus valores.
+  - En cada campo predomina su tamaño (contando las rocas que entran).
+  - Las que entran: como mucho la proporción marcada por los laterales (con margen) y todas con al menos el ángulo
+    de entrada. Los trozos: con el ángulo de las rocas sueltas, y alguno por debajo del de entrada.
+  - El campo no acaba antes de su tiempo ni con rocas en pantalla, y acaba en cuanto se vacía después.
+  - En el campo no salen murciélagos ni rocas sueltas; en el juego no se ve el tiempo.
+  - El orden de los niveles es el de arriba y los murciélagos siguen acabando su oleada como antes.
+  - El bot pasa los tres campos y todos los niveles siendo invulnerable. Apunto cuántas rocas rompe y cuánto tarda.
+  - La fase solo enseña su tarjeta y copia sus valores; elegir un campo lo empieza de cero.
   Si se puede pasar sin ser invulnerable y si es divertido lo decides tú jugando.
 - **Dudas para Berto:**
-  1. **Dónde van en el juego.** Propuesta: después de los murciélagos, como niveles 4 (Grava), 5 (Pedregal) y
-     6 (Rocas gigantes). ¿O intercalados entre los de murciélagos?
-  2. **"En general vienen desde arriba"**: ¿solo en los campos, como pone la ficha, o también las rocas sueltas de
-     los niveles con murciélagos? (ahora entran por toda la mitad superior, como pediste antes).
-  3. **Cómo se acaba un tramo:** aguantar un tiempo, como pone la ficha, o romper un número de rocas.
+  1. **Al morir en un campo:** ¿se vuelve a empezar el campo entero (la regla de siempre) o se sigue con el tiempo
+     que quedaba (la pantalla se vacía, los puntos vuelven a los de antes de morir)? Propuesta: seguir con el tiempo
+     que quedaba, porque repetir 90 s cada vez se hace muy pesado.
 - **Aprobada:** ☐
 
 ## Checklist
 - [ ] Cada enemigo dice cuándo acaba su oleada; los murciélagos, igual que antes (pruebas del bot en verde)
-- [ ] `src/enemies/campo.js` con `CAMPO_DEFAULTS`, registrado en `src/enemies/index.js`
+- [ ] `src/enemies/campo.js` con `CAMPO_DEFAULTS`, registrado en `src/enemies/index.js`; los trozos usan las reglas
+      de las rocas sueltas
 - [ ] Fase "Campo de asteroides" y tarjeta en el laboratorio; las barras arrancan con los `CAMPO_DEFAULTS`
 - [ ] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba
 - [ ] Berto pega los ajustes y pasan a `CAMPO_DEFAULTS`
-- [ ] Añadido a `src/levels.js` donde diga Berto; el bot pasa todos los tramos
+- [ ] `src/levels.js` con el orden intercalado; el bot pasa todos los niveles
 - [ ] `node tools/probar.mjs` en verde al final
 
 ## Ajustes de Berto
@@ -89,7 +99,8 @@
 
 ## Fuera de alcance
 - Mezclar campo y murciélagos en la misma fase.
+- Jefe final y enemigos nuevos entre los campos (plan de Berto, specs aparte).
 - Campos de minas y de almacenaje (specs aparte).
 
 ## Siguiente paso
-Que Berto apruebe la ficha y conteste las tres dudas.
+Que Berto apruebe la ficha y conteste la duda de qué pasa al morir en un campo.
