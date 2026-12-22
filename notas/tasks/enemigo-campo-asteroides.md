@@ -1,6 +1,6 @@
 # Enemigo: campo de asteroides
 
-**Estado:** ficha
+**Estado:** laboratorio
 **Rama:** enemigo-campo-asteroides
 **Fecha:** 2026-12-21
 
@@ -41,8 +41,9 @@
   - Ahora una oleada acaba cuando no quedan enemigos. Un campo no tiene enemigos, así que cada enemigo dirá cuándo
     ha acabado su oleada. Los murciélagos, como hasta ahora.
   - En la parte de abajo de la pantalla, en vez de "OLEADA 1/1", sale el nombre del campo.
-- **Al morir en un campo** (duda 1, abajo): la regla de siempre es repetir la oleada en curso, y aquí la oleada es
-  el campo entero: volverías a empezar los 90 s.
+- **Al morir en un campo se empieza de cero** (Berto, 2026-12-22): es la regla de siempre (se repite la oleada en
+  curso) y aquí la oleada es el campo entero. Hay que aguantar los 90 s seguidos. Los puntos vuelven a los del
+  principio del campo.
 - **Laboratorio:** fase "Campo de asteroides" en *Fases del juego*, con tres botones: Grava, Pedregal y Rocas
   gigantes. Al pulsar uno, el campo **empieza de cero**: pantalla vacía y tiempo a 0. En el laboratorio sí se ve el
   tiempo que lleva el campo (solo para probar; en el juego no). Tarjeta "Campo de asteroides" con estas barras
@@ -68,16 +69,13 @@
   - Las que entran: como mucho la proporción marcada por los laterales (con margen) y todas con al menos el ángulo
     de entrada. Los trozos: con el ángulo de las rocas sueltas, y alguno por debajo del de entrada.
   - El campo no acaba antes de su tiempo ni con rocas en pantalla, y acaba en cuanto se vacía después.
+  - Morir en un campo lo empieza de cero (tiempo a 0, pantalla vacía).
   - En el campo no salen murciélagos ni rocas sueltas; en el juego no se ve el tiempo.
   - El orden de los niveles es el de arriba y los murciélagos siguen acabando su oleada como antes.
   - El bot pasa los tres campos y todos los niveles siendo invulnerable. Apunto cuántas rocas rompe y cuánto tarda.
   - La fase solo enseña su tarjeta y copia sus valores; elegir un campo lo empieza de cero.
   Si se puede pasar sin ser invulnerable y si es divertido lo decides tú jugando.
-- **Dudas para Berto:**
-  1. **Al morir en un campo:** ¿se vuelve a empezar el campo entero (la regla de siempre) o se sigue con el tiempo
-     que quedaba (la pantalla se vacía, los puntos vuelven a los de antes de morir)? Propuesta: seguir con el tiempo
-     que quedaba, porque repetir 90 s cada vez se hace muy pesado.
-- **Aprobada:** ☐
+- **Aprobada:** ☑ 2026-12-22 (al morir, el campo empieza de cero)
 
 ## Checklist
 - [ ] Cada enemigo dice cuándo acaba su oleada; los murciélagos, igual que antes (pruebas del bot en verde)
@@ -103,4 +101,4 @@
 - Campos de minas y de almacenaje (specs aparte).
 
 ## Siguiente paso
-Que Berto apruebe la ficha y conteste la duda de qué pasa al morir en un campo.
+Programar el laboratorio.
