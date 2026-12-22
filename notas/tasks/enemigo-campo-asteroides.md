@@ -1,6 +1,6 @@
 # Enemigo: campo de asteroides
 
-**Estado:** en el juego (falta que Berto lo valide jugando)
+**Estado:** en el juego (Berto, 2026-12-22: "de momento está bien" con lo que vio en el laboratorio; aún no lo ha jugado. Rama borrada; si hay que retocar, rama nueva)
 **Rama:** enemigo-campo-asteroides
 **Fecha:** 2026-12-21
 
@@ -157,4 +157,4 @@ Notas de la entrega 3:
 - Campos de minas y de almacenaje (specs aparte).
 
 ## Siguiente paso
-Que Berto juegue los campos en el juego. Si le valen, borrar la rama.
+Ninguno. Si al jugar quiere retocar algo, rama nueva.
