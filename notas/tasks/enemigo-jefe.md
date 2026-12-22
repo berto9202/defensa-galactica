@@ -13,64 +13,87 @@
   - Núcleo: un círculo de unos 42 px, violeta y magenta con un centro brillante que late.
   - Orbes: círculos pequeños, de unos 15 px, cian y blancos.
   - Al recibir un golpe, el núcleo parpadea en blanco.
-- **Movimiento:**
-  - El núcleo sube y baja despacio por la pantalla, sin moverse de lado, entre una altura mínima y una máxima.
-    Al empezar, de 90 px a 330 px desde arriba: nunca baja a la altura de la nave.
-  - Los orbes lo rodean y giran a su alrededor, repartidos por igual (al empezar, 8 orbes en un círculo de 55 px).
+- **Movimiento del núcleo:** sube y baja despacio y también se mueve de lado, más despacio todavía. Rebota en los
+  bordes de su zona, así que dibuja recorridos que no se repiten igual.
+  - Nunca baja a la altura de la nave: como mucho a 490 px desde arriba (la nave está a ~596).
+  - Sus orbes sí llegan: el anillo de fuera, con el núcleo abajo, alcanza la altura de la nave.
+  - De lado no se acerca tanto al borde como para que el anillo de fuera se salga de la pantalla.
+- **Orbes que giran:** 12 como mínimo (al empezar, 12), en dos anillos: la mitad en uno interior (al empezar, 55 px)
+  y la otra mitad en uno exterior (al empezar, 100 px). En el laboratorio se elige la **formación**, para probar
+  maneras de que se mezclen:
+
+  | Formación | Cómo se mueven |
+  |---|---|
+  | Contrarios | los dos anillos giran en sentidos opuestos: los huecos se abren y se cierran |
+  | Mismo sentido | giran hacia el mismo lado, el de fuera más despacio: los huecos se alinean de vez en cuando |
+  | Trenzados | todos en una vuelta, pero cada orbe pasa del anillo de dentro al de fuera y vuelve, alternando con sus vecinos: se cruzan como una trenza |
+  | Flor | una sola vuelta con forma de flor (pétalos que entran y salen) que gira entera |
+
 - **Defensa:**
-  - Los orbes que giran paran tus balas y no se rompen: hay que colar la bala por un hueco entre dos.
-  - Cuando se suelta un orbe, los que quedan se vuelven a repartir por igual: el anillo se cierra, pero con menos
-    orbes los huecos son más grandes.
+  - Los orbes que giran paran tus balas y no se rompen: hay que colar la bala por un hueco.
+  - Cuando se sueltan orbes, los que quedan se vuelven a repartir por igual en su anillo: el anillo se cierra, pero
+    con menos orbes los huecos son más grandes.
   - El giro va algo más rápido por cada orbe perdido (barra; con 0 no acelera).
 - **Al acertar al núcleo:**
-  1. Sale un **rayo** (una línea quebrada que parpadea) del núcleo al orbe más cercano a tu nave. Dura medio
-     segundo; mientras, el núcleo no recibe más golpes y ese orbe cambia de color.
-  2. El orbe se suelta y se convierte en **orbe cazador**.
+  1. Sale un **rayo** (una línea quebrada que parpadea) del núcleo a cada orbe que se va a soltar: los más cercanos
+     a tu nave. Dura medio segundo; mientras, el núcleo no recibe más golpes y esos orbes cambian de color.
+  2. **Cada golpe suelta varios orbes** (barra; al empezar, 2). Se convierten en **orbes cazadores**.
 - **Orbe cazador:**
-  - No te apunta directamente: sigue girando como cuando orbitaba, pero alrededor de un centro propio.
-  - Ese centro baja por la pantalla y se va acercando poco a poco a tu posición horizontal.
-  - Al salir por abajo vuelve a entrar por arriba, una y otra vez, hasta que le aciertas.
-  - Muere con una bala.
+  - Sale **lanzado hacia un punto cerca de tu nave**, a un lado de ella (no directo a ti), con una velocidad inicial.
+  - Desde ahí, **tu nave lo atrae como un punto de gravedad** y el orbe **la orbita** dando vueltas alrededor
+    hasta que te da o lo destruyes.
+  - El punto que atrae va con tu nave pero un poco por encima de ella (al empezar, 110 px): así la órbita pasa por
+    tu altura sin perderse por debajo de la pantalla.
+  - La atracción crece con la distancia, así que el orbe nunca se escapa. Si sale de la pantalla un momento, vuelve.
+  - Muere con una bala. Puede haber varios cazadores a la vez: cada golpe suelta varios, y los que no derribes se
+    van sumando.
 - **Cómo se gana:**
-  - Con N orbes, el núcleo aguanta N + 1 golpes: cada uno de los N primeros suelta un orbe, y el siguiente lo mata
-    (con una explosión grande).
+  - El núcleo aguanta hasta que se suelta su último orbe. Con 12 orbes y 2 por golpe, son 6 golpes; el siguiente lo
+    mata (con una explosión grande).
   - El nivel acaba cuando el núcleo ha muerto y no queda ningún orbe cazador. Entonces sale "¡VICTORIA!".
-- **Disparo:** ninguno aparte de los orbes cazadores (propuesta).
+- **Disparo:** ninguno aparte de los orbes cazadores.
 - **Qué mata:** tocar el núcleo, un orbe que gira o un orbe cazador.
-- **En el juego:** nivel 7, el último, después de Rocas gigantes. En este nivel no salen rocas sueltas (propuesta).
+- **En el juego:** nivel 7, el último, después de Rocas gigantes. En este nivel no salen rocas sueltas.
   Al morir se repite el nivel desde el principio, con todos los orbes (la regla de siempre: se repite la oleada).
   Antes del jefe cae la ficha de final de nivel de Rocas gigantes, como en cualquier otro nivel.
-- **Laboratorio:** fase "Jefe final" en *Fases del juego*. Tiene un botón "Empezar de cero" y otro "Darle al núcleo",
-  que simula un acierto para ver el rayo sin apuntar. Barras (prefijo `JEFE_`):
+- **Laboratorio:** fase "Jefe final" en *Fases del juego*. Tiene botones para la formación, "Empezar de cero" y
+  "Darle al núcleo", que simula un acierto para ver el rayo sin apuntar. Barras (prefijo `JEFE_`):
 
   | Barra | Inicial | Rango |
   |---|---|---|
-  | Número de orbes | 8 | 2 – 16 |
-  | Radio de la órbita | 55 | 35 – 120 |
-  | Velocidad de giro (vueltas por segundo) | 0,35 | 0,05 – 1,5 |
-  | Aceleración del giro por orbe perdido | 0,08 | 0 – 0,3 |
-  | Velocidad de subida y bajada | 0,5 | 0,1 – 2 |
-  | Altura mínima / máxima del núcleo | 90 / 330 | 40 – 480 |
+  | Número de orbes | 12 | 12 – 24 |
+  | Radio del anillo interior / exterior | 55 / 100 | 30 – 160 |
+  | Velocidad de giro (vueltas por segundo) | 0,3 | 0,05 – 1,5 |
+  | Aceleración del giro por orbe perdido | 0,03 | 0 – 0,2 |
+  | Velocidad vertical / lateral del núcleo | 0,5 / 0,25 | 0 – 2 |
+  | Altura mínima / máxima del núcleo | 100 / 490 | 40 – 520 |
+  | Orbes que se sueltan por golpe | 2 | 1 – 4 |
   | Duración del rayo (s) | 0,5 | 0,1 – 1,5 |
-  | Orbe cazador: velocidad de bajada | 1,2 | 0,3 – 4 |
-  | Orbe cazador: radio de su giro | 45 | 0 – 120 |
-  | Orbe cazador: velocidad de su giro (vueltas por segundo) | 0,5 | 0 – 2 |
-  | Orbe cazador: cuánto se acerca a tu posición | 0,02 | 0 – 0,1 |
+  | Cazador: velocidad de lanzamiento | 3 | 0,5 – 8 |
+  | Cazador: distancia al lado de la nave a la que se lanza | 70 | 0 – 200 |
+  | Cazador: fuerza de la atracción | 0,0015 | 0,0002 – 0,01 |
+  | Cazador: altura del punto que atrae, sobre la nave | 110 | 0 – 300 |
+  | Cazador: velocidad máxima | 4 | 1 – 10 |
 
 - **Riesgos:**
-  - Con muchos orbes girando rápido puede no haber hueco nunca: el número de orbes, el radio y el giro se ajustan.
-  - Varios cazadores a la vez pueden ser demasiados. Solo sale uno por golpe, así que tú marcas el ritmo: si le das
-    rápido, tendrás muchos sueltos.
-  - Un cazador que vuelve a entrar por arriba justo encima de ti: entra por arriba, con tiempo de verlo.
+  - Con muchos orbes y dos anillos puede no haber hueco nunca: el número de orbes, los radios y la formación se ajustan.
+  - Varios cazadores orbitando a la vez pueden ser demasiados. Tú marcas el ritmo: si le das rápido, tendrás muchos
+    sueltos. Se ajusta con "Orbes que se sueltan por golpe".
+  - Un cazador con una órbita muy alargada puede pasar justo por la nave: la distancia de lanzamiento y la altura
+    del punto que atrae lo controlan.
 - **Cómo se comprueba con el bot** (`tools/probar.mjs`):
   - Las balas que dan en un orbe que gira se paran y el orbe sigue.
-  - Cada acierto al núcleo suelta exactamente un orbe, con rayo; durante el rayo no recibe más golpes.
-  - Con N orbes muere al golpe N + 1. El nivel no acaba mientras quede un cazador, y acaba al derribar el último.
-  - El núcleo nunca sale de sus alturas; los cazadores que salen por abajo vuelven a entrar por arriba.
+  - Cada acierto al núcleo suelta exactamente los orbes marcados, con rayo; durante el rayo no recibe más golpes.
+  - Muere al golpe siguiente a soltar el último orbe. El nivel no acaba mientras quede un cazador, y acaba al
+    derribar el último.
+  - El núcleo nunca sale de su zona (ni baja de su altura máxima); con el núcleo abajo, el anillo de fuera llega a
+    la altura de la nave; ningún orbe que gira sale de la pantalla por los lados.
+  - Los cazadores se quedan alrededor de la nave: en un rato largo no se alejan más de una distancia y siempre vuelven.
+  - Las cuatro formaciones funcionan y mantienen los orbes repartidos.
   - Tocar el núcleo, un orbe o un cazador mata. Al morir se empieza de cero, con todos los orbes.
   - El bot gana al jefe siendo invulnerable. Apunto cuánto tarda.
   - La fase solo enseña su tarjeta y copia sus valores.
-  Si es difícil pero justo, y si el rayo se ve bien, lo decides tú en el laboratorio.
+  Si es difícil pero justo, qué formación queda mejor y si el rayo se ve bien, lo decides tú en el laboratorio.
 - **Aprobada:** ☐
 
 ## Checklist
@@ -94,4 +117,4 @@
 - Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
 
 ## Siguiente paso
-Que Berto apruebe la ficha (o cambie las propuestas: nombre, sin disparo propio, sin rocas sueltas, alturas).
+Que Berto apruebe la ficha con sus cambios (movimiento lateral, 12 orbes en dos anillos con formaciones, cazador que orbita la nave, varios orbes por golpe).
