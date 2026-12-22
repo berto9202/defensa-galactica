@@ -1,7 +1,7 @@
 // JUEGO: niveles de LEVELS, cada uno con las oleadas de su enemigo.
 // Al morir se congela la escena señalando lo que te mató y se repite la oleada en la que estabas.
 // El disparo lo marcan las fichas (src/core/fichas.js): caen entre oleadas y sirven para comprar y anclar disparos.
-import { W, H, PY, FONT, clamp } from '../core/base.js';
+import { W, H, PY, FONT, clamp, rnd } from '../core/base.js';
 import { MINI_SHIP, SHIP, SPR_PRUEBA } from '../core/sprites.js';
 import { audio, audioCtx, snd, boom } from '../core/audio.js';
 import { input, setupInput, placeKnob, firePressed } from '../core/input.js';
@@ -54,7 +54,7 @@ pn.addEventListener('click', e => {
 function panel(h, fichas = false) { pn.innerHTML = h; pn.classList.toggle('fp', fichas); ov.hidden = false; ov.scrollTop = 0; const b = pn.querySelector('button.main'); if (b) b.focus({ preventScroll: true }); }
 function showMenu() {
   st = 'menu';
-  panel(`<h2>Defensa Galáctica</h2><p>Murciélagos y campos de asteroides. Los murciélagos cruzan arriba, desaparecen y vuelven desde abajo. Usa la inercia de tu disparo: si disparas moviéndote, la bala se curva.</p><p>En los campos de asteroides tienes que abrirte paso hasta salir. Al romper una roca se parte en trozos y, a veces, suelta una ficha.</p>
+  panel(`<h2>Defensa Galáctica</h2><p>Murciélagos y campos de asteroides. Los murciélagos cruzan arriba, desaparecen y vuelven desde abajo. Usa la inercia de tu disparo: si disparas moviéndote, la bala se curva.</p><p>En los campos de asteroides tienes que abrirte paso hasta salir. Al romper una roca se parte en trozos y, a veces, suelta una ficha.</p><p>Al final te espera el Núcleo: rompe su escudo y cada acierto soltará un orbe que te perseguirá.</p>
 <div class="btns"><button data-a="start" class="main">Jugar</button></div><p class="hint">${LIVES} vidas · Récord: ${hi}</p>`);
 }
 function pause() { st = 'pause'; panel(`<h2>Pausa</h2><div class="btns"><button data-a="resume" class="main">Continuar</button><button data-a="fichas">Fichas (${F.n})</button><button data-a="menu">Salir al menú</button></div>`); }
@@ -78,8 +78,10 @@ function start() {
 function startWave(w) {
   wave = w; G.en = []; G.eb = []; G.pb = []; clearT = -1; msgT = w === 1 ? 190 : 110;
   const E = enemy();
+  G.campo = null; G.jefe = null;
   if (E.campo) G.campo = E.campo.nuevo(level().variant);   // un campo empieza de cero (también al morir)
-  else { G.campo = null; E.spawnWave(G, w, cfg(), w === 1 ? 140 : 40); }
+  else if (E.jefe) G.jefe = E.jefe.nuevo(cfg(), E.options.forma);   // el jefe también: todos los orbes y el escudo entero
+  else E.spawnWave(G, w, cfg(), w === 1 ? 140 : 40);
 }
 
 /* el jugador muere: la escena se congela y se señala lo que le ha dado */
@@ -119,13 +121,15 @@ function update() {
     if (r.ficha) fichaSoltar(F, a.x, a.y);
   }
   if (G.campo) E.campo.paso(G, c, G.campo);
+  if (G.jefe && jefeJugar(E, c)) return;
   astPaso(G, c, ritmoRocas(c));
   for (const a of G.ast) if (P.inv <= 0 && spriteHitsShip(P, a.spr, a.x, a.y)) { die('UN ASTEROIDE', a); return; }
   for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { die(b.bomb ? 'UNA BOMBA' : 'UNA BALA DIRIGIDA', b); return; }
   prunePlayerShots(G, W); pruneEnemyShots(G); G.en = G.en.filter(e => !e.dead);
   stepParticles(G);
-  // ¿acabó la oleada? Por defecto, cuando no quedan enemigos; un campo, cuando pasa su tiempo y no quedan rocas
-  const acabada = G.campo ? E.campo.acabado(G, c, G.campo) : !G.en.length;
+  // ¿acabó la oleada? Por defecto, cuando no quedan enemigos; un campo, cuando pasa su tiempo y no quedan rocas;
+  // el jefe, cuando el núcleo ha muerto y no queda ningún orbe cazador
+  const acabada = G.campo ? E.campo.acabado(G, c, G.campo) : G.jefe ? E.jefe.acabado(G.jefe) : !G.en.length;
   if (acabada && clearT < 0) {
     clearT = 100; score += 500; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130);
     // ficha: tras la última oleada de un nivel cae siempre; tras la última del juego, ninguna
@@ -142,6 +146,21 @@ function update() {
   }
 }
 
+/* jefe final: balas contra él, puntos, sonidos y choques. Devuelve true si el jugador ha muerto. */
+function jefeJugar(E, c) {
+  const J = G.jefe, P = G.P, pts = E.puntos, r = E.jefe.balas(J, c, G, shotHitsEnemy);
+  if (r.paradas) snd(900, .05, 'square', .02);
+  if (r.nucleo === 'escudo') snd(260, .08, 'square', .04, -80);
+  if (r.nucleo === 'capa') { score += pts.capa; for (let i = 0; i < 3; i++) explode(G, J.x + rnd(-10, 10), J.y + rnd(-10, 10), i % 2 ? '#c77dff' : '#ff4fd8', 18); boom(.15, .4); snd(180, .4, 'sawtooth', .05, -120); }
+  if (r.nucleo === 'rayo') snd(1200, .35, 'sawtooth', .03, -900);
+  if (r.nucleo === 'muere') { score += pts.nucleo; for (let i = 0; i < 4; i++) explode(G, J.x + rnd(-15, 15), J.y + rnd(-15, 15), i % 2 ? '#ff4fd8' : '#c77dff', 30); boom(.3, 1); snd(90, 1, 'sawtooth', .06, -60); }
+  for (const h of r.cazadores) { score += pts.orbe; explode(G, h.x, h.y, '#ff4fd8', 14); boom(.08, .25); }
+  E.jefe.paso(J, c, P);
+  const toca = P.inv <= 0 && E.jefe.choca(J, (s, ex, ey) => spriteHitsShip(P, s, ex, ey));
+  if (toca) { die(toca.que, toca); return true; }
+  return false;
+}
+
 /* dibujo */
 function drawEnemy(e) { if (e.spr && e.y > -30 && e.y < H + 30) x.drawImage(e.spr, e.x - e.spr.width / 2, e.y - e.spr.height / 2); }
 function draw() {
@@ -149,6 +168,7 @@ function draw() {
   if (st === 'menu') return;
   astDibujar(x, G);
   G.en.forEach(drawEnemy);
+  if (G.jefe) enemy().jefe.dibujar(x, G.jefe, G.fl);
   fichaDibujar(x, F, G.fl);
   drawPlayerShots(x, G);
   for (const b of G.eb) drawEnemyShot(x, b, G.fl, false);
@@ -177,12 +197,12 @@ function hud() {
   for (let i = 0; i < Math.min(lives, 7); i++) x.drawImage(MINI_SHIP, W - 30 - i * 26, 6);
   x.textAlign = 'left'; x.font = '8px ' + FONT; x.fillStyle = '#9aa3d6';
   // en un campo, su nombre en vez de la oleada (no se enseña cuánto falta)
-  x.fillText(`NIVEL ${lvl + 1} · ${E.campo ? name.toUpperCase() : `OLEADA ${wave}/${E.waves}`}${audio.muted ? ' · SIN SONIDO' : ''}`, 8, H - 8);
+  x.fillText(`NIVEL ${lvl + 1} · ${E.campo || E.jefe ? name.toUpperCase() : `OLEADA ${wave}/${E.waves}`}${audio.muted ? ' · SIN SONIDO' : ''}`, 8, H - 8);
   x.textAlign = 'right'; x.fillStyle = '#ffd23f'; x.fillText(`FICHAS ${F.n} · DISPARO ${F.sel.s}+${F.sel.f}`, W - 8, H - 8);
   if (msgT > 0 && st === 'play') {
     x.globalAlpha = Math.min(1, msgT / 30); x.textAlign = 'center';
     if (wave === 1) { x.fillStyle = '#ffd23f'; x.font = '18px ' + FONT; x.fillText(`NIVEL ${lvl + 1}`, W / 2, H / 2 - 24); x.fillStyle = '#fff'; x.font = '9px ' + FONT; x.fillText(name.toUpperCase(), W / 2, H / 2 + 2); }
-    if (!E.campo) { x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText(`OLEADA ${wave}`, W / 2, H / 2 + (wave === 1 ? 32 : 0)); }
+    if (!E.campo && !E.jefe) { x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText(`OLEADA ${wave}`, W / 2, H / 2 + (wave === 1 ? 32 : 0)); }
     x.globalAlpha = 1;
   }
   if (clearT > 0 && clearT < 90) {
@@ -206,10 +226,10 @@ function loop(now) {
 }
 // Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al juego.
 window.__dg = {
-  state: () => ({ st, lvl, wave, lives, score, en: G.en.length, eb: G.eb.length, ast: G.ast.length, killer: killer && killer.what, campo: G.campo ? { ...G.campo } : null }),
+  state: () => ({ st, lvl, wave, lives, score, en: G.en.length, eb: G.eb.length, ast: G.ast.length, killer: killer && killer.what, campo: G.campo ? { ...G.campo } : null, jefe: G.jefe ? { vivo: G.jefe.vivo, capas: G.jefe.capas, golpes: G.jefe.golpes, orbes: G.jefe.orbes.length, cazadores: G.jefe.cazadores.length } : null }),
   rocas: n => { rocasPrueba = n; },                     // fija las rocas por minuto (null = las del nivel)
   asteroides: { aparecer: t => astAparecer(G, cfg(), t) },
-  clearWave: () => { for (const e of G.en) e.dead = true; if (G.campo) { G.campo.t = 1e9; G.ast = []; } },   // en un campo: tiempo pasado y sin rocas
+  clearWave: () => { for (const e of G.en) e.dead = true; if (G.campo) { G.campo.t = 1e9; G.ast = []; } if (G.jefe) { G.jefe.vivo = false; G.jefe.cazadores = []; } },   // en un campo: tiempo pasado y sin rocas; el jefe, derribado
   manual: on => { manual = on; },                        // detiene el reloj: solo avanza con step()
   step: (n = 1) => { for (let i = 0; i < n; i++) step(); draw(); },
   start: () => start(),

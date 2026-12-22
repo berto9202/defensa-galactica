@@ -136,7 +136,7 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <div class="rng"><span>Velocidad lateral</span><output id="o_jvx"></output><input type="range" id="jvx" min="0" max="2" step="0.05" value="0.25"><small>Rebota en los bordes de su zona: de lado no se acerca tanto que los orbes se salgan</small></div>
       <div class="rng"><span>Altura mínima</span><output id="o_jymin"></output><input type="range" id="jymin" min="40" max="600" step="10" value="40"></div>
       <div class="rng"><span>Altura máxima</span><output id="o_jymax"></output><input type="range" id="jymax" min="40" max="600" step="10" value="550"><small>Píxeles desde arriba. Tu nave está a 596 y el borde de abajo a 640</small></div>
-      <div class="rng"><span>Escudo: golpes por capa</span><output id="o_jcapa"></output><input type="range" id="jcapa" min="1" max="10" step="1" value="3"><small>Tiene dos capas. Al romperse cada una, el núcleo se encoge. Hasta que no caen las dos, no suelta orbes</small></div>
+      <div class="rng"><span>Escudo: golpes por capa</span><output id="o_jcapa"></output><input type="range" id="jcapa" min="1" max="10" step="1" value="6"><small>Tiene dos capas. Al romperse cada una, el núcleo se encoge. Hasta que no caen las dos, no suelta orbes</small></div>
       <div class="rng"><span>Orbes que se sueltan por golpe</span><output id="o_jsuelta"></output><input type="range" id="jsuelta" min="1" max="4" step="1" value="1"><small>Van a los más cercanos a tu nave</small></div>
       <div class="rng"><span>Duración del rayo</span><output id="o_jrayo"></output><input type="range" id="jrayo" min="0.1" max="1.5" step="0.05" value="0.2"><small>Segundos. Mientras dura, el núcleo no recibe más golpes</small></div>
       <h2 style="margin-top:14px">Orbes cazadores</h2>
@@ -1033,7 +1033,7 @@ const JEFE_DEFAULTS = {
   jtrans: .6,           // segundos que tardan los orbes en deslizarse a su hueco nuevo al soltarse otros
   jvy: .5, jvx: .25,    // velocidad vertical y lateral del núcleo
   jymin: 40, jymax: 550,    // alturas mínima y máxima del núcleo (550 + 90: el anillo de fuera llega al borde de abajo)
-  jcapa: 3,             // escudo: aciertos que aguanta cada una de sus dos capas
+  jcapa: 6,             // escudo: aciertos que aguanta cada una de sus dos capas
   jsuelta: 1,           // orbes que se sueltan por golpe
   jrayo: .2,            // duración del rayo, en segundos
   jlv: 7,               // cazador: velocidad de lanzamiento
@@ -1165,7 +1165,8 @@ function jefePaso(J, cfg, P) {
   for (const c of J.cazadores) {
     c.vx += (P.x - c.x) * g; c.vy += (cy - c.y) * g;
     const e = c.vy * c.vy + g * (c.y - cy) ** 2, et = g * A * A;
-    if (e > 1e-6 && Math.abs(c.vy) > .2) c.vy *= 1 + (Math.sqrt(et / e) - 1) * .03;
+    if (Math.abs(c.vy) > .2) c.vy *= 1 + (Math.sqrt(et / Math.max(e, 1e-6)) - 1) * .03;
+    else if (e < et * .5) c.vy += (c.vy < 0 ? -1 : 1) * .05;   // casi parado de arriba abajo: se le empuja hacia donde ya iba
     // tope de velocidad: primero se recorta lo lateral, para no comerse el viaje de arriba abajo
     if (Math.abs(c.vy) > cfg.jvmax) c.vy = Math.sign(c.vy) * cfg.jvmax;
     const vxMax = Math.sqrt(Math.max(0, cfg.jvmax ** 2 - c.vy ** 2));

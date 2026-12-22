@@ -13,11 +13,11 @@
   sin preguntar.
 
 ## Siguiente paso
-- Berto prueba los cambios 2 del jefe en el laboratorio y pega sus ajustes; entonces el jefe entra en el juego
-  como nivel 7 (entrega 3 de la skill `nuevo-enemigo`).
+- Berto juega el jefe (nivel 7). Si lo valida, borrar la rama `enemigo-jefe` y elegir el siguiente de
+  "un par de enemigos más" (ficha con la skill `nuevo-enemigo`).
 
 ## Tareas abiertas
-- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): cambios 2 (escudo, respiración, recolocación suave, cazadores que suben y bajan) en el laboratorio; esperando que Berto los pruebe.
+- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): en el juego como nivel 7 (el último); esperando que Berto lo valide jugando.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

@@ -30,6 +30,7 @@ const TOOLS = process.env.DG_PRUEBAS || resolve(homedir(), '.local/share/dg-prue
 const LIBS = resolve(TOOLS, 'libs/root/usr/lib/x86_64-linux-gnu');
 const CAPTURAS = process.argv.includes('--capturas');
 const MAX_FRAMES_OLEADA = 60 * 180;   // 3 minutos de juego para que el bot limpie una oleada
+const MAX_FRAMES_JEFE = 60 * 360;     // el jefe es un combate largo (escudo, 24 orbes y sus cazadores): 6 minutos
 
 let fallos = 0;
 const ok = m => console.log('  ✔ ' + m);
@@ -232,7 +233,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   // Campo de asteroides en el juego (notas/tasks/enemigo-campo-asteroides.md)
   const cj = await page.evaluate(() => {
     const d = window.__dg, r = {}, G = () => d.world(); d.manual(true); d.rocas(null); d.start(); d.step(1);
-    r.ordenIntercalado = d.levels.map(l => l.enemy + l.variant).join(',') === 'murcielago1,campo1,murcielago2,campo2,murcielago3,campo3';
+    r.ordenIntercalado = d.levels.map(l => l.enemy + l.variant).join(',') === 'murcielago1,campo1,murcielago2,campo2,murcielago3,campo3,jefe1';
     // Grava (nivel 2): sin murciélagos ni rocas sueltas, y no acaba antes de su tiempo
     d.goto(1, 1); G().ast = []; const c = d.cfg(); let antes = false, murc = false, sueltas = false, cayo = false;
     const paso = () => { G().P.inv = 9999; const n = d.fichas.F().drops.length; d.step(1); if (d.fichas.F().drops.length > n) cayo = true; if (d.state().lvl !== 1) return; if (G().en.length) murc = true; if (G().ast.some(a => a.origen !== 'campo')) sueltas = true; };   // solo mientras dura el campo
@@ -255,6 +256,29 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   check(!cjMal.length, `campo en el juego: orden intercalado (murciélagos y campos), sin murciélagos ni rocas sueltas, no acaba antes de tiempo, acaba al vaciarse con su ficha (Grava: ${cj.segundos.toFixed(0)} s) y morir lo empieza de cero` + (cjMal.length ? ': fallan ' + cjMal.join(', ') : ''));
   await page.evaluate(() => { const d = window.__dg; d.start(); d.goto(3, 1); for (let i = 0; i < 1500; i++) { d.world().P.inv = 9999; d.step(1); } });
   await capturar(page, 'juego-campo');
+  // Jefe final en el juego (notas/tasks/enemigo-jefe.md)
+  const jj = await page.evaluate(() => {
+    const d = window.__dg, r = {}, G = () => d.world(), PY = 596; d.manual(true); d.rocas(null); d.start(); d.step(1);
+    const L = d.levels.length - 1; d.goto(L, 1); const c = d.cfg(), J = () => G().jefe;
+    r.ultimoNivel = d.levels[L].enemy === 'jefe' && d.enemies.jefe.waves === 1;
+    r.empiezaEntero = !!J() && J().orbes.length === c.jn && J().capas === 2 && J().forma === d.enemies.jefe.options.forma;
+    let rocas = false; for (let i = 0; i < 900; i++) { G().P.inv = 9999; d.step(1); if (G().ast.length) rocas = true; }
+    r.sinRocasSueltas = !rocas;
+    // romper una capa suma sus puntos; mientras hay escudo no suelta orbes
+    const s0 = d.state().score; let sueltas = false;
+    for (let i = 0; i < c.jcapa; i++) { G().P.inv = 9999; G().pb = [{ x: J().x, y: J().y, vx: 0, vy: 0, slow: false }]; d.step(1); if (J().cazadores.length) sueltas = true; }
+    r.capaRotaPuntua = J().capas === 1 && d.state().score === s0 + d.enemies.jefe.puntos.capa && !sueltas;
+    // tocar un cazador mata y se señala; al volver, el jefe empieza de cero
+    G().P.inv = 0; J().cazadores.push({ x: G().P.x, y: PY, vx: 0, vy: 0 }); d.step(1);
+    r.cazadorMata = d.state().st === 'dead' && d.state().killer === 'UN ORBE CAZADOR';
+    let k = 0; while (d.state().st === 'dead' && k++ < 400) d.step(1);
+    r.morirEmpiezaDeCero = d.state().st === 'play' && d.state().lvl === L && J().capas === 2 && J().golpes === 0 && J().orbes.length === c.jn && !J().cazadores.length;
+    return { r, jcapa: c.jcapa };
+  });
+  const jjMal = Object.entries(jj.r).filter(([, v]) => !v).map(([k]) => k);
+  check(!jjMal.length, `jefe en el juego: es el último nivel, sin rocas sueltas, empieza con todos los orbes y el escudo entero, romper una capa (${jj.jcapa} golpes) suma puntos sin soltar orbes, un cazador mata y morir lo empieza de cero` + (jjMal.length ? ': fallan ' + jjMal.join(', ') : ''));
+  await page.evaluate(() => { const d = window.__dg; d.start(); d.goto(d.levels.length - 1, 1); for (let i = 0; i < 700; i++) { d.world().P.inv = 9985; d.step(1); } });   // tras el paso queda en 9984, que no cae en el parpadeo: la nave se ve
+  await capturar(page, 'juego-jefe');
   await page.evaluate(() => window.__dg.rocas(null));   // el bot juega con las rocas de cada nivel
 
   // Bot invulnerable que juega cada oleada de cada nivel y vigila las reglas de diseño
@@ -263,12 +287,15 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     const r = await page.evaluate(([l, w, max]) => {
       const d = window.__dg, inp = d.input; d.manual(true); d.goto(l, w);
       const c = d.cfg(), vyPrev = new WeakMap(), problemas = new Set();
-      let f = 0, maxEb = 0, maxPb = 0, maxAst = 0, bombas = 0, dirigidas = 0, cogidas = 0, nAntes = d.fichas.F().n, rotas0 = d.world().rotas || 0;
+      let f = 0, maxEb = 0, maxPb = 0, maxAst = 0, maxCaz = 0, bombas = 0, dirigidas = 0, cogidas = 0, nAntes = d.fichas.F().n, rotas0 = d.world().rotas || 0;
       const ini = d.state();
       while (f < max) {
         const G = d.world(), P = G.P; P.inv = Math.max(P.inv, 2);   // invulnerable
-        // bot: dispara siempre y se coloca bajo el enemigo visible más bajo (en un campo, bajo la roca más baja)
-        const vis = (G.en.length ? G.en : G.ast.filter(a => a.y < 540)).filter(e => e.y > 0 && e.y < 560 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
+        // bot: dispara siempre y se coloca bajo el enemigo visible más bajo (en un campo, bajo la roca más baja;
+        // con el jefe, bajo el cazador más bajo que esté por encima de la nave y, si no hay, bajo el núcleo)
+        const J = G.jefe, cand = J ? [...J.cazadores.filter(h => h.y < 570), ...(J.vivo ? [J] : [])] : G.en.length ? G.en : G.ast.filter(a => a.y < 540);
+        const vis = cand.filter(e => e.y > 0 && e.y < 570 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
+        if (J) { maxCaz = Math.max(maxCaz, J.cazadores.length); }
         inp.keys[' '] = true; inp.keys.arrowleft = vis && vis.x < P.x - 6; inp.keys.arrowright = vis && vis.x > P.x + 6;
         d.step(1); f++;
         if (d.fichas.F().n > nAntes) cogidas++; nAntes = d.fichas.F().n;   // coger una ficha no para el juego
@@ -289,11 +316,12 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
       }
       for (const k in inp.keys) inp.keys[k] = false;
       const fin = d.state();
-      return { f, limpia: f < max, fin, maxEb, maxPb, maxAst, rotas: (d.world().rotas || 0) - rotas0, bombas, dirigidas, cogidas, problemas: [...problemas] };
-    }, [l, w, MAX_FRAMES_OLEADA]);
+      const caz = d.world().jefe ? d.world().jefe.cazadores.map(h => [Math.round(h.x), Math.round(h.y), Math.round(h.vx * 10) / 10, Math.round(h.vy * 10) / 10]) : null;
+      return { caz, f, limpia: f < max, fin, maxEb, maxPb, maxAst, maxCaz, rotas: (d.world().rotas || 0) - rotas0, bombas, dirigidas, cogidas, problemas: [...problemas] };
+    }, [l, w, niveles[l].enemy === 'jefe' ? MAX_FRAMES_JEFE : MAX_FRAMES_OLEADA]);
     const nombre = `nivel ${l + 1} (${niveles[l].enemy} v${niveles[l].variant}), oleada ${w}`;
     if (r.problemas.length) mal(`${nombre}: ${r.problemas.join('; ')}`);
-    else check(r.limpia, `${nombre}: el bot la limpia en ${(r.f / 60).toFixed(1)} s · ` + (niveles[l].enemy === 'campo' ? `máx ${r.maxAst} rocas en pantalla · rompió ${r.rotas}` : `máx ${r.maxEb} balas enemigas · ${r.bombas} bombas, ${r.dirigidas} dirigidas`) + `${r.cogidas ? ` · cogió ${r.cogidas} ficha${r.cogidas > 1 ? 's' : ''}` : ''}`);
+    else check(r.limpia, `${nombre}: el bot la limpia en ${(r.f / 60).toFixed(1)} s · ` + (niveles[l].enemy === 'campo' ? `máx ${r.maxAst} rocas en pantalla · rompió ${r.rotas}` : niveles[l].enemy === 'jefe' ? `máx ${r.maxCaz} cazadores a la vez` + (r.limpia ? '' : ` · se queda así: ${JSON.stringify(r.fin.jefe)} ${JSON.stringify(r.caz)}`) : `máx ${r.maxEb} balas enemigas · ${r.bombas} bombas, ${r.dirigidas} dirigidas`) + `${r.cogidas ? ` · cogió ${r.cogidas} ficha${r.cogidas > 1 ? 's' : ''}` : ''}`);
     if (l === niveles.length - 1 && w === niveles[l].waves && r.limpia) check(r.fin.st === 'over', 'al acabar la última oleada sale la pantalla de victoria');
   }
   await page.evaluate(() => { window.__dg.goto(0, 1); window.__dg.step(400); });
@@ -606,6 +634,10 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     r.cazadoresNoSeEscapan = J.cazadores.length === 3 * c.jsuelta && maxD < 450 && !raro;
     const viajes = [...viaje.values()];
     r.cazadoresSubenYBajan = viajes.length === 3 * c.jsuelta && viajes.every(([a, b]) => a < PY - c.jsube * .6 && b > PY + c.jbaja * .6);
+    // un cazador que se queda plano a la altura de la nave (sin viaje de arriba abajo) vuelve a subir y bajar
+    J.cazadores = [{ x: 240, y: cy + .05, vx: .9, vy: .05 }]; const plano = J.cazadores[0]; let pa = 1e9, pb = -1e9;
+    for (let i = 0; i < 1500; i++) { L.step(1); if (i > 700) { pa = Math.min(pa, plano.y); pb = Math.max(pb, plano.y); } }
+    r.planoVuelveASubirYBajar = pa < PY - c.jsube * .6 && pb > PY + c.jbaja * .6;
     // formaciones (sin respirar: cerrados, los dos anillos se juntan): siguen todos los orbes y nunca se montan dos
     const separacion = {}; barra('jresp', 0);
     for (const f of Jx.formas) {

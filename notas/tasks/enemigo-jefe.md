@@ -1,6 +1,6 @@
 # Enemigo: jefe final (el Núcleo)
 
-**Estado:** laboratorio (cambios 2)
+**Estado:** en el juego (esperando que Berto lo valide)
 **Rama:** enemigo-jefe
 **Fecha:** 2026-12-22
 
@@ -134,9 +134,9 @@
 - [x] `src/enemies/jefe.js` con `JEFE_DEFAULTS`, registrado en `src/enemies/index.js` (con su regla de fin de oleada)
 - [x] Fase "Jefe final" y tarjeta en el laboratorio; las barras arrancan con los `JEFE_DEFAULTS`
 - [x] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba
-- [ ] Berto pega los ajustes y pasan a `JEFE_DEFAULTS`
-- [ ] Nivel 7 en `src/levels.js`; el bot gana el juego entero
-- [ ] `node tools/probar.mjs` en verde al final
+- [x] Berto pega los ajustes y pasan a `JEFE_DEFAULTS`
+- [x] Nivel 7 en `src/levels.js`; el bot gana el juego entero
+- [x] `node tools/probar.mjs` en verde al final
 
 ## Ajustes de Berto
 2026-12-22, formación elegida: **trenzados**.
@@ -144,6 +144,11 @@
 {"fase":"jefe","jn":24,"jr1":50,"jr2":90,"jgiro":0.35,"jacel":0.03,"jvy":0.5,"jvx":0.25,"jymin":40,"jymax":490,"jsuelta":1,"jrayo":0.2,"jlv":7,"jldist":70,"jgrav":0.001,"jalt":0,"jvmax":4,"forma":"trenzados","comunesCambiados":{"lentos":"Nada","rapidos":"Central"}}
 ```
 Pasan a `JEFE_DEFAULTS` al programar los cambios 2 (los `comunesCambiados` son del disparo del laboratorio: no se tocan).
+
+2026-12-22, cambios 2 probados, "Así está listo" (solo cambia `jcapa`: 6):
+```
+{"fase":"jefe","jn":24,"jr1":50,"jr2":90,"jgiro":0.35,"jacel":0.03,"jresp":4,"jtrans":0.6,"jvy":0.5,"jvx":0.25,"jymin":40,"jymax":550,"jcapa":6,"jsuelta":1,"jrayo":0.2,"jlv":7,"jldist":70,"jgrav":0.001,"jsube":120,"jbaja":120,"jvmax":4,"forma":"trenzados"}
+```
 
 ## Pruebas
 Laboratorio (2026-12-22), `node tools/probar.mjs` (extracto; todo lo demás también en verde):
@@ -175,9 +180,44 @@ Capturas: `lab-jefe-rayo.png`: escudo roto (núcleo pequeño), 24 orbes en trenz
 y el rayo hacia el orbe más cercano a la nave. `lab-jefe-cazadores.png`: 18 orbes en una trenza medio abierta y
 6 cazadores alrededor de la nave, dos por debajo de ella.
 
+Al juego (2026-12-22), `node tools/probar.mjs --capturas` (extracto; todo lo demás también en verde):
+```
+  ✔ jefe en el juego: es el último nivel, sin rocas sueltas, empieza con todos los orbes y el escudo entero, romper una capa (6 golpes) suma puntos sin soltar orbes, un cazador mata y morir lo empieza de cero
+  ✔ nivel 1 (murcielago v1), oleada 1: el bot la limpia en 9.2 s · máx 5 balas enemigas · 12 bombas, 0 dirigidas
+  ✔ nivel 1 (murcielago v1), oleada 2: el bot la limpia en 8.4 s · máx 6 balas enemigas · 8 bombas, 0 dirigidas
+  ✔ nivel 1 (murcielago v1), oleada 3: el bot la limpia en 16.9 s · máx 12 balas enemigas · 33 bombas, 0 dirigidas
+  ✔ nivel 2 (campo v1), oleada 1: el bot la limpia en 81.3 s · máx 52 rocas en pantalla · rompió 110 · cogió 3 fichas
+  ✔ nivel 3 (murcielago v2), oleada 1: el bot la limpia en 8.8 s · máx 5 balas enemigas · 8 bombas, 1 dirigidas
+  ✔ nivel 3 (murcielago v2), oleada 2: el bot la limpia en 8.3 s · máx 8 balas enemigas · 12 bombas, 1 dirigidas
+  ✔ nivel 3 (murcielago v2), oleada 3: el bot la limpia en 29.0 s · máx 17 balas enemigas · 68 bombas, 23 dirigidas
+  ✔ nivel 4 (campo v2), oleada 1: el bot la limpia en 83.0 s · máx 61 rocas en pantalla · rompió 182 · cogió 1 ficha
+  ✔ nivel 5 (murcielago v3), oleada 1: el bot la limpia en 8.9 s · máx 5 balas enemigas · 7 bombas, 2 dirigidas
+  ✔ nivel 5 (murcielago v3), oleada 2: el bot la limpia en 7.8 s · máx 8 balas enemigas · 10 bombas, 0 dirigidas
+  ✔ nivel 5 (murcielago v3), oleada 3: el bot la limpia en 21.7 s · máx 16 balas enemigas · 66 bombas, 14 dirigidas
+  ✔ nivel 6 (campo v3), oleada 1: el bot la limpia en 78.5 s · máx 76 rocas en pantalla · rompió 239 · cogió 2 fichas
+  ✔ nivel 7 (jefe v1), oleada 1: el bot la limpia en 164.7 s · máx 6 cazadores a la vez
+  ✔ al acabar la última oleada sale la pantalla de victoria
+  ✔ sin errores en la consola
+  ✔ las barras arrancan con los valores de los *_DEFAULTS
+  ✔ escenario "jefe": aparecen enemigos (máx 25) y todo se mueve con números válidos
+  ✔ escenario "jefe": sus enemigos usan la caja de impacto del murciélago del juego
+  ✔ jefe final: los orbes paran balas, el escudo de 2 capas no suelta orbes y al romperse el núcleo encoge, luego cada acierto lanza el rayo y suelta los orbes marcados, muere al acierto siguiente al último orbe, sin victoria mientras queden cazadores (uno por bala), el núcleo no sale de su zona y su anillo llega al borde de abajo, el anillo respira, los orbes se recolocan sin saltos (máx 3.9 px por paso; sin transición 11.7), los cazadores no se escapan (pasado el lanzamiento, máx 122 px) y siempre suben y bajan por la nave, formaciones repartidas (separación mínima: contrarios 26, mismo 26, trenzados 18, flor 14), tocar mata y morir empieza de cero
+  ✔ fase "jefe": solo se ven sus tarjetas (cJefe) y los comunes plegados
+  ✔ fase "jefe": copiar lleva sus valores y no los de otras fases
+  ✔ sin errores en la consola
+✔ Todo correcto
+```
+- **Bot contra el jefe:** gana en 131 – 165 s según la partida (dos pasadas), con 6 – 7 cazadores a la vez como mucho.
+  Es el nivel más largo (los campos, unos 80 s), así que el bot tiene 6 minutos para el jefe y 3 para los demás.
+- **Fallo encontrado por el bot y arreglado:** un cazador podía quedarse plano a la altura de la nave, temblando
+  sin subir ni bajar (el empujón iba hacia el centro de su viaje y cambiaba de sentido al cruzarlo). Ahora empuja
+  hacia donde ya iba y vuelve a subir y bajar; el laboratorio lo comprueba con ese mismo caso.
+- **Captura `juego-jefe.png`:** nivel 7 "EL NÚCLEO" abajo, el núcleo con el escudo entero y los 24 orbes en trenza
+  cerrada, la nave abajo y sin rocas.
+
 ## Fuera de alcance
 - Los dos enemigos nuevos que quiere Berto (specs aparte).
 - Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
 
 ## Siguiente paso
-Berto prueba los cambios 2 en el laboratorio (escudo, respiración, recolocación suave, cazadores que suben y bajan) y pega sus ajustes; luego, nivel 7 en el juego.
+Berto juega el nivel 7 en el juego. Si lo valida, se borra la rama `enemigo-jefe` (aquí y en GitHub) y se cierra la tarea.

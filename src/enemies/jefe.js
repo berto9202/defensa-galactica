@@ -25,7 +25,7 @@ export const JEFE_DEFAULTS = {
   jtrans: .6,           // segundos que tardan los orbes en deslizarse a su hueco nuevo al soltarse otros
   jvy: .5, jvx: .25,    // velocidad vertical y lateral del núcleo
   jymin: 40, jymax: 550,    // alturas mínima y máxima del núcleo (550 + 90: el anillo de fuera llega al borde de abajo)
-  jcapa: 3,             // escudo: aciertos que aguanta cada una de sus dos capas
+  jcapa: 6,             // escudo: aciertos que aguanta cada una de sus dos capas
   jsuelta: 1,           // orbes que se sueltan por golpe
   jrayo: .2,            // duración del rayo, en segundos
   jlv: 7,               // cazador: velocidad de lanzamiento
@@ -157,7 +157,8 @@ export function jefePaso(J, cfg, P) {
   for (const c of J.cazadores) {
     c.vx += (P.x - c.x) * g; c.vy += (cy - c.y) * g;
     const e = c.vy * c.vy + g * (c.y - cy) ** 2, et = g * A * A;
-    if (e > 1e-6 && Math.abs(c.vy) > .2) c.vy *= 1 + (Math.sqrt(et / e) - 1) * .03;
+    if (Math.abs(c.vy) > .2) c.vy *= 1 + (Math.sqrt(et / Math.max(e, 1e-6)) - 1) * .03;
+    else if (e < et * .5) c.vy += (c.vy < 0 ? -1 : 1) * .05;   // casi parado de arriba abajo: se le empuja hacia donde ya iba
     // tope de velocidad: primero se recorta lo lateral, para no comerse el viaje de arriba abajo
     if (Math.abs(c.vy) > cfg.jvmax) c.vy = Math.sign(c.vy) * cfg.jvmax;
     const vxMax = Math.sqrt(Math.max(0, cfg.jvmax ** 2 - c.vy ** 2));
