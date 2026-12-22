@@ -88,7 +88,23 @@
 - [ ] `node tools/probar.mjs` en verde al final
 
 ## Ajustes de Berto
-<!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
+2026-12-22 (primera vuelta):
+```
+Ajustes del laboratorio (Campo de asteroides): {"fase":"campo","cdur":90,"crate1":240,"crate2":240,"crate3":240,"cg1":1,"cm1":2,"cp1":7,"cg2":1,"cm2":6,"cp2":3,"cg3":6,"cm3":3,"cp3":1,"clat":0.1,"cang":65,"cficha":0.02,"comunesCambiados":{"lentos":"Nada","rapidos":"Central"}}
+```
+- Pasan a `CAMPO_DEFAULTS`: rocas por minuto 240 en los tres campos (lo demás ya coincidía). La barra llegaba a 240
+  (el máximo); ahora llega a 400.
+- `lentos`/`rapidos` es el disparo elegido en el laboratorio: no es un valor del juego (allí lo marcan las fichas).
+- Berto: "la idea es que entras tú en el campo de asteroides, no que te viene a ti". Las rocas que entran en el campo
+  tienen velocidad propia y lenta (`cvmin` 0,3 – `cvmax` 0,7, barras nuevas); al partirse, los trozos siguen como
+  antes (velocidades y ángulo de las rocas sueltas). Prueba nueva: entran despacio y los trozos usan las velocidades
+  de las sueltas.
+  ```
+  ✔ campo de asteroides: predomina el tamaño de cada campo (grandes/medianas/pequeñas: Grava 87/191/722, Pedregal 97/594/309, Gigantes 608/289/103), entran despacio desde arriba con su ángulo y pocas por los lados, los trozos siguen las reglas (ángulo y velocidad) de las rocas sueltas, ficha propia, no acaba antes de tiempo ni con rocas (campo de 20 s: acabó a los 54.6 s), sin murciélagos ni rocas sueltas, y elegir o morir lo empieza de cero
+  ✔ Todo correcto
+  ```
+  Consecuencias: con rocas lentas, las mismas rocas por minuto llenan mucho más la pantalla (captura de Grava a los
+  15 s: 57 rocas), y al acabar el tiempo la pantalla tarda hasta ~35 s más en vaciarse (una roca a 0,3 cruza en ~35 s).
 
 ## Pruebas
 Entrega 2 (laboratorio), 2026-12-22:

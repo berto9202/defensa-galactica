@@ -477,6 +477,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
       const lat = G.ast.filter(a => a.x < 0 || a.x > W).length / G.ast.length;
       r['lateralesPocas' + v] = lat > 0 && lat <= c.clat + .05;
       r['entranConSuAngulo' + v] = G.ast.every(a => a.vy > 0 && ang(a) >= c.cang - 1e-6);
+      r['entranDespacio' + v] = G.ast.every(a => Math.hypot(a.vx, a.vy) >= c.cvmin - 1e-9 && Math.hypot(a.vx, a.vy) <= c.cvmax + 1e-9);
     }
     // trozos: con las reglas de las rocas sueltas (alguno más inclinado que la entrada del campo)
     barra('aficha', 0); barra('cficha', 0);
@@ -484,6 +485,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     for (const a of [...G.ast]) A.romper(a); const tro = G.ast.filter(a => !a.dead);
     r.trozosReglasSueltas = tro.length > 0 && tro.every(a => a.vy > 0 && ang(a) >= c.aang - 1e-6) && tro.some(a => ang(a) < c.cang - 1);
     r.trozosSonDelCampo = tro.every(a => a.origen === 'campo');
+    r.trozosVelocidadSueltas = tro.every(a => Math.hypot(a.vx, a.vy) >= c.avmin - 1e-9 && Math.hypot(a.vx, a.vy) <= c.avmax + 1e-9);
     // ficha: el campo usa la suya (cficha), no la de las rocas sueltas
     barra('aficha', .5); F().drops = []; G.ast = [];
     for (let i = 0; i < 60; i++) A.romper(C.aparecer(1)); r.fichaPropiaCon0 = F().drops.length === 0;
@@ -510,7 +512,7 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
     return { r, tamanos, tFin };
   });
   const caMal2 = Object.entries(campo.r).filter(([, v]) => !v).map(([k]) => k);
-  check(!caMal2.length, `campo de asteroides: predomina el tamaño de cada campo (grandes/medianas/pequeñas: Grava ${campo.tamanos[1]}, Pedregal ${campo.tamanos[2]}, Gigantes ${campo.tamanos[3]}), entran desde arriba con su ángulo y pocas por los lados, los trozos siguen las reglas de las rocas sueltas, ficha propia, no acaba antes de tiempo ni con rocas (campo de 20 s: acabó a los ${(campo.tFin / 60).toFixed(1)} s), sin murciélagos ni rocas sueltas, y elegir o morir lo empieza de cero` + (caMal2.length ? ': fallan ' + caMal2.join(', ') : ''));
+  check(!caMal2.length, `campo de asteroides: predomina el tamaño de cada campo (grandes/medianas/pequeñas: Grava ${campo.tamanos[1]}, Pedregal ${campo.tamanos[2]}, Gigantes ${campo.tamanos[3]}), entran despacio desde arriba con su ángulo y pocas por los lados, los trozos siguen las reglas (ángulo y velocidad) de las rocas sueltas, ficha propia, no acaba antes de tiempo ni con rocas (campo de 20 s: acabó a los ${(campo.tFin / 60).toFixed(1)} s), sin murciélagos ni rocas sueltas, y elegir o morir lo empieza de cero` + (caMal2.length ? ': fallan ' + caMal2.join(', ') : ''));
   // (step(n) solo dibuja al final: unos pasos sueltos dejan que se apague el destello rojo de la prueba de morir)
   await page.evaluate(() => { window.__lab.campo.empezar(3); window.__lab.step(850); for (let i = 0; i < 50; i++) window.__lab.step(1); });
   await capturar(page, 'lab-campo-gigantes');
