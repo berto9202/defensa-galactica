@@ -11,7 +11,7 @@ import { spriteHitsShip, spriteMask, drawCollisionZones } from '../core/collisio
 import { BAT_DEFAULTS, spawnBatWave, updateBat } from '../enemies/murcielago.js';
 import { AST_DEFAULTS, AST_CAJAS, AST_SPR, astAparecer, astPaso, astRomper, astDibujar } from '../enemies/asteroide.js';
 import { CAMPO_DEFAULTS, CAMPO_NOMBRES, campoNuevo, campoPaso, campoAcabado, campoAparecer } from '../enemies/campo.js';
-import { JEFE_DEFAULTS, JEFE_FORMAS, JEFE_PUNTOS, jefeNuevo, jefePaso, jefeDarle, jefeBalas, jefeChoca, jefeAcabado, jefeDibujar } from '../enemies/jefe.js';
+import { JEFE_DEFAULTS, JEFE_OPTIONS, JEFE_FORMAS, jefeNuevo, jefePaso, jefeDarle, jefeBalas, jefeChoca, jefeAcabado, jefeDibujar, jefeCajaNucleo, jefeCentroCaza } from '../enemies/jefe.js';
 import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
 import { FICHA_DEFAULTS, fichaNueva, fichaMorir, fichaOleadaLimpia, fichaSoltar, fichaPaso, fichaDibujar, fichaMenuHTML, fichaMenuAccion } from '../core/fichas.js';
 
@@ -78,7 +78,7 @@ let F = fichaNueva(), fMenu = false, fOla = false;
 const batScen = () => scen === 'murcielagos' || scen === 'fichas' || (scen === 'asteroides' && $('acon').checked);
 const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';
 // Jefe final: J estado del combate · jefeForma formación elegida · jefeFin fotograma en que se ganó (o null)
-let J = null, jefeForma = 'contrarios', jefeFin = null;
+let J = null, jefeForma = JEFE_OPTIONS.forma, jefeFin = null;
 function jefeEmpezar() { J = jefeNuevo(cfg, jefeForma); jefeFin = null; G.pb = []; G.eb = []; onIn('#jf button', 'f', jefeForma); }   // fases donde caen y se cogen fichas
 let rocasRotas = 0;
 // Campo de asteroides: campo estado (variante y tiempo) · campoFin fotograma en que acabó (o null)
@@ -136,6 +136,8 @@ $('jReset').onclick = () => { if (scen !== 'jefe') setSc('jefe'); else jefeEmpez
 $('jDar').onclick = () => { if (scen !== 'jefe') setSc('jefe'); jefeGolpe(jefeDarle(J, cfg, G.P)); };
 $('jn').addEventListener('change', () => { if (scen === 'jefe') jefeEmpezar(); });   // otro número de orbes: de cero
 function jefeGolpe(r) {   // sonido y explosión de un acierto al núcleo
+  if (r === 'escudo') snd(260, .08, 'square', .04, -80);
+  if (r === 'capa') { for (let i = 0; i < 3; i++) explode(G, J.x + rnd(-10, 10), J.y + rnd(-10, 10), i % 2 ? '#c77dff' : '#ff4fd8', 18); snd(180, .4, 'sawtooth', .05, -120); }
   if (r === 'rayo') snd(1200, .35, 'sawtooth', .03, -900);
   if (r === 'muere') { for (let i = 0; i < 4; i++) explode(G, J.x + rnd(-15, 15), J.y + rnd(-15, 15), i % 2 ? '#ff4fd8' : '#c77dff', 30); snd(90, 1, 'sawtooth', .06, -60); }
 }
@@ -305,7 +307,7 @@ function draw() {
   if (scen === 'fichas') x.fillText(`FICHAS ${F.n} · LENTAS ${F.sel.s} · RÁPIDAS ${F.sel.f}`, 8, 16);
   else if (scen === 'asteroides') x.fillText(`FICHAS ${F.n} · ROCAS ${G.ast.length} · ROTAS ${rocasRotas}`, 8, 16);
   else if (scen === 'jefe' && J) {
-    x.fillText(`${J.vivo ? 'NÚCLEO' : 'NÚCLEO DERRIBADO'} · ORBES ${J.orbes.length} · CAZADORES ${J.cazadores.length} · ACIERTOS ${J.golpes}`, 8, 16);
+    x.fillText(`${J.vivo ? 'ESCUDO ' + J.capas : 'DERRIBADO'} · ORBES ${J.orbes.length} · CAZA ${J.cazadores.length} · ACIERTOS ${J.golpes}`, 8, 16);
     if (jefeFin !== null) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡VICTORIA!', W / 2, H / 2); x.font = '9px ' + FONT; x.textAlign = 'left'; }
   }
   else if (scen === 'campo') {
@@ -341,7 +343,7 @@ window.__lab = {
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   world: () => G, sprites: SPR_PRUEBA,
-  jefe: { J: () => J, empezar: f => { if (f) jefeForma = f; jefeEmpezar(); }, darle: () => jefeDarle(J, cfg, G.P), fin: () => jefeFin, formas: Object.keys(JEFE_FORMAS) },
+  jefe: { J: () => J, empezar: f => { if (f) jefeForma = f; jefeEmpezar(); }, darle: () => jefeDarle(J, cfg, G.P), caja: () => jefeCajaNucleo(J), centroCaza: () => jefeCentroCaza(cfg), fin: () => jefeFin, formas: Object.keys(JEFE_FORMAS) },
   campo: { estado: () => ({ v: campo.v, t: campo.t, fin: campoFin }), empezar: v => campoEmpezar(v), aparecer: v => campoAparecer(G, cfg, v) },
   asteroides: { aparecer: t => astAparecer(G, cfg, t), romper: a => romperRoca(a), cajas: AST_CAJAS, dibujos: AST_SPR },
   formaDeDibujoVaciado: () => {
