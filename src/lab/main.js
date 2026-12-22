@@ -10,6 +10,7 @@ import { ENEMY_SHOT_DEFAULTS, inertiaShot, stepEnemyShots, pruneEnemyShots, draw
 import { spriteHitsShip, spriteMask, drawCollisionZones } from '../core/collision.js';
 import { BAT_DEFAULTS, spawnBatWave, updateBat } from '../enemies/murcielago.js';
 import { AST_DEFAULTS, AST_CAJAS, AST_SPR, astAparecer, astPaso, astRomper, astDibujar } from '../enemies/asteroide.js';
+import { CAMPO_DEFAULTS, CAMPO_NOMBRES, campoNuevo, campoPaso, campoAcabado, campoAparecer } from '../enemies/campo.js';
 import { ENEMIES, shotHitsEnemy } from '../enemies/index.js';
 import { FICHA_DEFAULTS, fichaNueva, fichaMorir, fichaOleadaLimpia, fichaSoltar, fichaPaso, fichaDibujar, fichaMenuHTML, fichaMenuAccion } from '../core/fichas.js';
 
@@ -33,6 +34,7 @@ const SC = {
   murcielagos: { g: 'juego', n: 'Murciélagos verdes', t: ['cBat', 'cEnem'], d: 'Cruzan arriba y luego hacen la Λ junto al borde. Se configuran en la tarjeta de abajo.' },
   fichas: { g: 'juego', n: 'Fichas', t: ['cFichas', 'cBat', 'cEnem'], d: 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.' },
   asteroides: { g: 'juego', n: 'Asteroides', t: ['cAst'], d: 'Rocas que entran por la mitad superior y siempre bajan, girando. Un golpe las parte; a veces sueltan una ficha. Marca "Con murciélagos de fondo" para verlas mezcladas con una oleada.' },
+  campo: { g: 'juego', n: 'Campo de asteroides', t: ['cCampo'], d: 'Sin enemigos: una lluvia de rocas que cae desde arriba durante un tiempo; luego deja de entrar y acaba cuando no queda ninguna. Elige Grava, Pedregal o Rocas gigantes: cada botón empieza el campo de cero.' },
   dianas: { g: 'disparo', n: 'Dianas fijas', t: ['distBox'], d: 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.' },
   embestida: { g: 'disparo', n: 'Embestida', t: [], d: 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.' },
   rodeo: { g: 'disparo', n: 'Rodeo por abajo', t: [], d: 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.' },
@@ -42,7 +44,7 @@ const SC_TARJETAS = [...new Set(Object.values(SC).flatMap(f => f.t))];
 const SC_GUARDA = 'dg-lab-fase';   // la última fase elegida se recuerda en el navegador
 
 /* barras de ajuste: valores iniciales desde los módulos */
-const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS };
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS, ...CAMPO_DEFAULTS };
 const cfg = {}, CFG_INI = {};   // CFG_INI: valor de partida de cada barra, para copiar solo los comunes cambiados
 const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
 for (const id of RANGES) {
@@ -72,8 +74,13 @@ let pS = 1, pF = 0, lvl = 0, scen = 'dianas', shots = [], T = 0, hits = 0, spawn
 // Fichas (escenario "Fichas"): F estado · fMenu menú abierto (el laboratorio se para) · fOla hay oleada en marcha
 let F = fichaNueva(), fMenu = false, fOla = false;
 const batScen = () => scen === 'murcielagos' || scen === 'fichas' || (scen === 'asteroides' && $('acon').checked);
-const fichaScen = () => scen === 'fichas' || scen === 'asteroides';   // fases donde caen y se cogen fichas
+const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';   // fases donde caen y se cogen fichas
 let rocasRotas = 0;
+// Campo de asteroides: campo estado (variante y tiempo) · campoFin fotograma en que acabó (o null)
+let campo = campoNuevo(1), campoFin = null;
+function campoEmpezar(v) {   // empieza de cero: pantalla vacía y tiempo a 0
+  campo = campoNuevo(v); campoFin = null; G.ast = []; G.eb = []; G.pb = []; onIn('#cv button', 'v', v);
+}
 const batOpts = () => ({ variant: batType, mode: batMode, exit: batExit, open: $('bopen').checked, eyes: $('beye').checked });
 
 /* panel */
@@ -95,6 +102,7 @@ function setSc(k) {
   scen = k; batGo = false; G.en = []; G.eb = []; G.ast = []; spawnT = 0; onIn('button[data-s]', 's', k); $('desc').textContent = SC[k].d;
   for (const id of SC_TARJETAS) $(id).hidden = !SC[k].t.includes(id);
   try { localStorage.setItem(SC_GUARDA, k); } catch (e) { /* sin almacenamiento: no se recuerda */ }
+  if (k === 'campo') campoEmpezar(campo.v);
   $('fbtn').hidden = k !== 'fichas'; cerrarMenu(); F = fichaNueva(); fOla = false; if (k === 'fichas') syncShot();
 }
 clickOn('scJ', d => setSc(d.s)); clickOn('scP', d => setSc(d.s));
@@ -116,6 +124,9 @@ $('fpn').addEventListener('click', e => {
 $('fbtn').onclick = () => { if (scen === 'fichas') abrirMenu(); };
 $('fgive').onclick = () => { if (scen !== 'fichas') setSc('fichas'); F.n++; if (fMenu) pintarMenu(); };
 $('fdrop').onclick = () => { if (scen !== 'fichas') setSc('fichas'); fichaOleadaLimpia(F, cfg, true); };
+/* campo de asteroides */
+clickOn('cv', d => { if (scen !== 'campo') setSc('campo'); campoEmpezar(+d.v); });
+
 /* asteroides */
 $('acon').addEventListener('change', () => { if (!$('acon').checked && scen === 'asteroides') { G.en = []; G.eb = []; batGo = false; } });
 for (const [id, t] of [['aG', 0], ['aM', 1], ['aP', 2]]) $(id).onclick = () => { if (scen !== 'asteroides') setSc('asteroides'); astAparecer(G, cfg, t); };
@@ -160,7 +171,7 @@ setupInput({
 
 function die() {
   explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); G.P.inv = 120; deadFlash = 40;
-  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else setLv(0);
+  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else if (scen === 'campo') campoEmpezar(campo.v); else setLv(0);
 }
 function hitMe(e) {
   if (G.P.inv > 0) return; hits++; if (e) e.dead = true;
@@ -214,6 +225,11 @@ function update() {
     if (shotHitsEnemy(b, a, AST_CAJAS[a.t])) { b.dead = true; romperRoca(a); }
   }
   if (scen === 'asteroides') astPaso(G, cfg, cfg.arate);
+  if (scen === 'campo') {   // solo rocas del campo (sin rocas sueltas); al acabar se queda parado hasta pulsar un campo
+    if (campoFin === null) campoPaso(G, cfg, campo);
+    astPaso(G, cfg, 0);
+    if (campoFin === null && campoAcabado(G, cfg, campo)) { campoFin = campo.t; snd(660, .15, 'triangle', .05); }
+  }
   for (const a of G.ast) if (spriteHitsShip(P, a.spr, a.x, a.y)) hitMe(a);   // las balas enemigas y los enemigos las atraviesan
   for (const b of G.eb) if (shotHitsShip(b, P)) { b.dead = true; hitMe(); }
   for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.l--; }
@@ -260,6 +276,12 @@ function draw() {
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
   if (scen === 'fichas') x.fillText(`FICHAS ${F.n} · LENTAS ${F.sel.s} · RÁPIDAS ${F.sel.f}`, 8, 16);
   else if (scen === 'asteroides') x.fillText(`FICHAS ${F.n} · ROCAS ${G.ast.length} · ROTAS ${rocasRotas}`, 8, 16);
+  else if (scen === 'campo') {
+    const seg = Math.floor(campo.t / 60), entra = campo.t <= cfg.cdur * 60;
+    x.fillText(`${CAMPO_NOMBRES[campo.v].toUpperCase()} · ${seg} S${entra ? '' : ' · YA NO ENTRAN'} · ROCAS ${G.ast.length}`, 8, 16);
+    x.fillStyle = '#5df28a'; x.fillText(`FICHAS ${F.n}`, 8, H - 10); x.fillStyle = '#ffd23f';
+    if (campoFin !== null) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText(`¡CAMPO SUPERADO! (${Math.round(campoFin / 60)} S)`, W / 2, H / 2); x.font = '9px ' + FONT; x.textAlign = 'left'; }
+  }
   else x.fillText(lvl < 0 ? `LENTOS: ${PATTERNS[pS].toUpperCase()} · RÁPIDOS: ${PATTERNS[pF].toUpperCase()}` : `NIVEL ${lvl + 1}: ${SHOT_LEVELS[lvl][0].toUpperCase()}`, 8, 16);
   x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
   if (batScen()) { x.textAlign = 'left'; x.fillStyle = '#5df28a'; x.fillText(`OLEADA ${wave}`, 8, H - 10); }
@@ -287,6 +309,7 @@ window.__lab = {
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   world: () => G, sprites: SPR_PRUEBA,
+  campo: { estado: () => ({ v: campo.v, t: campo.t, fin: campoFin }), empezar: v => campoEmpezar(v), aparecer: v => campoAparecer(G, cfg, v) },
   asteroides: { aparecer: t => astAparecer(G, cfg, t), romper: a => romperRoca(a), cajas: AST_CAJAS, dibujos: AST_SPR },
   formaDeDibujoVaciado: () => {
     const c = spr(['.w.', 'www']); c.getContext('2d').clearRect(0, 0, c.width, c.height);

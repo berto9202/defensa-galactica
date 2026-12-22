@@ -1,6 +1,6 @@
 # Enemigo: campo de asteroides
 
-**Estado:** laboratorio
+**Estado:** laboratorio (entrega 2 hecha, falta que Berto ajuste)
 **Rama:** enemigo-campo-asteroides
 **Fecha:** 2026-12-21
 
@@ -79,10 +79,10 @@
 
 ## Checklist
 - [ ] Cada enemigo dice cuándo acaba su oleada; los murciélagos, igual que antes (pruebas del bot en verde)
-- [ ] `src/enemies/campo.js` con `CAMPO_DEFAULTS`, registrado en `src/enemies/index.js`; los trozos usan las reglas
-      de las rocas sueltas
-- [ ] Fase "Campo de asteroides" y tarjeta en el laboratorio; las barras arrancan con los `CAMPO_DEFAULTS`
-- [ ] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba
+- [x] `src/enemies/campo.js` con `CAMPO_DEFAULTS`, registrado en `src/enemies/index.js`; los trozos usan las reglas
+      de las rocas sueltas (`astAparecer` acepta la entrada del campo; los trozos heredan origen y ficha)
+- [x] Fase "Campo de asteroides" y tarjeta en el laboratorio; las barras arrancan con los `CAMPO_DEFAULTS`
+- [x] `node tools/probar.mjs --capturas` en verde con las comprobaciones de arriba (las del juego, en la entrega 3)
 - [ ] Berto pega los ajustes y pasan a `CAMPO_DEFAULTS`
 - [ ] `src/levels.js` con el orden intercalado; el bot pasa todos los niveles
 - [ ] `node tools/probar.mjs` en verde al final
@@ -91,9 +91,18 @@
 <!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
 
 ## Pruebas
+Entrega 2 (laboratorio), 2026-12-22:
 ```
-<salida>
+  ✔ escenario "campo": aparecen enemigos (máx 18) y todo se mueve con números válidos
+  ✔ campo de asteroides: predomina el tamaño de cada campo (grandes/medianas/pequeñas: Grava 107/199/694, Pedregal 100/625/275, Gigantes 615/297/88), entran desde arriba con su ángulo y pocas por los lados, los trozos siguen las reglas de las rocas sueltas, ficha propia, no acaba antes de tiempo ni con rocas (campo de 20 s: acabó a los 32.4 s), sin murciélagos ni rocas sueltas, y elegir o morir lo empieza de cero
+  ✔ fase "campo": solo se ven sus tarjetas (cCampo) y los comunes plegados
+  ✔ fase "campo": copiar lleva sus valores y no los de otras fases
+✔ Todo correcto
 ```
+Capturas miradas: `lab-campo-grava.png` (muchas pequeñas y medianas cayendo casi en vertical) y
+`lab-campo-gigantes.png` (pocas rocas, grandes). Arreglado de paso: con "ROCAS GIGANTES" el texto de arriba pisaba
+"GOLPES"; las fichas del campo se ven abajo a la izquierda.
+Nota: tras acabar el tiempo, el campo tarda unos segundos más en vaciarse (rocas lentas que aún caen).
 
 ## Fuera de alcance
 - Mezclar campo y murciélagos en la misma fase.
@@ -101,4 +110,5 @@
 - Campos de minas y de almacenaje (specs aparte).
 
 ## Siguiente paso
-Programar el laboratorio.
+Que Berto pruebe los tres campos en el laboratorio y pegue sus ajustes. Después, entrega 3: orden intercalado en
+`src/levels.js`, fin de oleada propio de cada enemigo y morir en un campo lo empieza de cero en el juego.
