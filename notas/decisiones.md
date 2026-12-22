@@ -110,7 +110,7 @@
 - **Alternativas descartadas:** tramos con densidad creciente y barra de progreso (Berto prefiere no saber cuánto
   falta); seguir el campo tras morir; rocas rápidas que "atacan".
 
-## 2026-12-22 · El jefe final cierra el juego
+## 2026-12-22 — El jefe final cierra el juego
 - **Decisión:** el Núcleo es el nivel 7, el último, sin rocas sueltas (`ast: 0`). Su oleada acaba con su propia
   regla (núcleo muerto y ningún cazador). Escudo de dos capas, anillo que respira, orbes que se recolocan sin saltos
   y cazadores que mantienen su viaje de arriba abajo alrededor de la nave (pueden salirse de la pantalla).
