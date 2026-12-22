@@ -17,10 +17,12 @@
   con la skill `nuevo-enemigo`. Su fase entra en el laboratorio en el grupo "Fases del juego".
 
 ## Tareas abiertas
-- Ninguna.
+- [Campo de asteroides](tasks/enemigo-campo-asteroides.md) (rama `enemigo-campo-asteroides`): en el laboratorio; falta que Berto ajuste y pegue los valores.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
+- Orden pensado por Berto: murciélagos y campos intercalados (Murciélagos 1, Grava, Murciélagos 2, Pedregal,
+  Murciélagos 3, Rocas gigantes), luego un jefe final y más enemigos con versiones distintas entre los campos.
   No tienen por qué ser coherentes entre sí, pero cada uno con un comportamiento propio reconocible.
 - Ideas de Berto en `ideas.md`: piedras (asteroides de 3 tamaños que se parten y a veces sueltan fichas) y fases
   "Campos de …" (asteroides, minas o almacenaje con contenedores que forman laberinto).

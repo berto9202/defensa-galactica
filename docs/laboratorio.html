@@ -119,6 +119,29 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
 
     <p class="lock">Las barras están bloqueadas para que el scroll no las mueva. Toca una fila para desbloquear su barra, o usa − y +.</p>
 
+    <section class="card" id="cCampo"><h2>Campo de asteroides</h2>
+      <p class="sub2">Sin enemigos: rocas que caen desde arriba durante un tiempo. Al pulsar un campo, empieza de cero. Si mueres (sin "Invencible"), también.</p>
+      <div class="lv w3" id="cv"><button data-v="1">Grava<small>predominan las pequeñas</small></button><button data-v="2">Pedregal<small>las medianas</small></button><button data-v="3">Rocas gigantes<small>las grandes</small></button></div>
+      <div class="rng"><span>Duración del campo</span><output id="o_cdur"></output><input type="range" id="cdur" min="20" max="240" step="5" value="90"><small>En segundos, siempre con la misma densidad. Después dejan de entrar rocas y el campo acaba cuando no queda ninguna. En el juego no se ve el tiempo; aquí sí, arriba</small></div>
+      <div class="rng"><span>Rocas por minuto: Grava</span><output id="o_crate1"></output><input type="range" id="crate1" min="10" max="240" step="5" value="90"></div>
+      <div class="rng"><span>Rocas por minuto: Pedregal</span><output id="o_crate2"></output><input type="range" id="crate2" min="10" max="240" step="5" value="60"></div>
+      <div class="rng"><span>Rocas por minuto: Rocas gigantes</span><output id="o_crate3"></output><input type="range" id="crate3" min="10" max="240" step="5" value="35"><small>Cada grande acaba en 7 rocas si la rompes del todo</small></div>
+      <h2 style="margin-top:14px">Tamaños de cada campo</h2>
+      <div class="rng"><span>Grava: peso grande</span><output id="o_cg1"></output><input type="range" id="cg1" min="0" max="10" step="1" value="1"></div>
+      <div class="rng"><span>Grava: peso mediano</span><output id="o_cm1"></output><input type="range" id="cm1" min="0" max="10" step="1" value="2"></div>
+      <div class="rng"><span>Grava: peso pequeño</span><output id="o_cp1"></output><input type="range" id="cp1" min="0" max="10" step="1" value="7"></div>
+      <div class="rng"><span>Pedregal: peso grande</span><output id="o_cg2"></output><input type="range" id="cg2" min="0" max="10" step="1" value="1"></div>
+      <div class="rng"><span>Pedregal: peso mediano</span><output id="o_cm2"></output><input type="range" id="cm2" min="0" max="10" step="1" value="6"></div>
+      <div class="rng"><span>Pedregal: peso pequeño</span><output id="o_cp2"></output><input type="range" id="cp2" min="0" max="10" step="1" value="3"></div>
+      <div class="rng"><span>Rocas gigantes: peso grande</span><output id="o_cg3"></output><input type="range" id="cg3" min="0" max="10" step="1" value="6"></div>
+      <div class="rng"><span>Rocas gigantes: peso mediano</span><output id="o_cm3"></output><input type="range" id="cm3" min="0" max="10" step="1" value="3"></div>
+      <div class="rng"><span>Rocas gigantes: peso pequeño</span><output id="o_cp3"></output><input type="range" id="cp3" min="0" max="10" step="1" value="1"></div>
+      <h2 style="margin-top:14px">Cómo entran</h2>
+      <div class="rng"><span>Proporción que entra por los laterales</span><output id="o_clat"></output><input type="range" id="clat" min="0" max="1" step="0.05" value="0.1"><small>El resto entra por arriba</small></div>
+      <div class="rng"><span>Ángulo mínimo de entrada</span><output id="o_cang"></output><input type="range" id="cang" min="5" max="90" step="5" value="65"><small>En grados con la horizontal: con 90, todas en vertical. Al romperse, los trozos usan el ángulo de las rocas sueltas (20°) y pueden irse casi en horizontal</small></div>
+      <div class="rng"><span>Probabilidad de soltar ficha</span><output id="o_cficha"></output><input type="range" id="cficha" min="0" max="0.5" step="0.01" value="0.02"><small>Para las rocas del campo y sus trozos. Las velocidades y el giro son los de las rocas sueltas</small></div>
+    </section>
+
     <section class="card" id="cAst"><h2>Asteroides</h2>
       <p class="sub2">Cruzan en cualquier nivel y no cuentan para acabar la oleada. Un golpe: el grande se parte en 2 medianos, el mediano en 2 pequeños y el pequeño desaparece.</p>
       <label class="chk"><input type="checkbox" id="acon"> Con murciélagos de fondo</label>
@@ -840,9 +863,10 @@ function astBaja(ang, cfg) {
 }
 function astPonVel(a, ang, v) { a.vx = Math.cos(ang) * v; a.vy = Math.sin(ang) * v; }
 
-// Roca nueva de tamaño t en (x, y) con dirección ang y velocidad v
-function astRoca(G, cfg, t, x, y, ang, v) {
-  const a = { k: 'ast', t, f: Math.random() < .5 ? 0 : 1, x, y, vx: 0, vy: 0, giro: 0, vgiro: rnd(-cfg.agiro, cfg.agiro) / 60, spr: null };
+// Roca nueva de tamaño t en (x, y) con dirección ang y velocidad v.
+// origen: 'suelta' o 'campo' (los trozos lo heredan) · pf: su probabilidad de soltar ficha (null = la de las sueltas)
+function astRoca(G, cfg, t, x, y, ang, v, origen = 'suelta', pf = null) {
+  const a = { k: 'ast', t, f: Math.random() < .5 ? 0 : 1, x, y, vx: 0, vy: 0, giro: 0, vgiro: rnd(-cfg.agiro, cfg.agiro) / 60, spr: null, origen, pf };
   astPonVel(a, astBaja(ang, cfg), v); astDibujo(a);
   G.ast.push(a);
   return a;
@@ -852,9 +876,9 @@ function astDibujo(a) {
   a.spr = AST_SPR[a.t][a.f][k];
 }
 
-// Tamaño al azar según los pesos (si todos son 0, mediano)
-function astTamano(cfg) {
-  const p = [cfg.apg, cfg.apm, cfg.app], tot = p[0] + p[1] + p[2];
+// Tamaño al azar según los pesos [grande, mediano, pequeño] (por defecto, los de las rocas sueltas; si todos son 0, mediano)
+function astTamano(cfg, p = [cfg.apg, cfg.apm, cfg.app]) {
+  const tot = p[0] + p[1] + p[2];
   if (tot <= 0) return 1;
   let r = Math.random() * tot;
   for (let t = 0; t < 3; t++) { if ((r -= p[t]) < 0) return t; }
@@ -863,16 +887,19 @@ function astTamano(cfg) {
 
 // Aparece una roca (tamaño t, o al azar) por un punto al azar de la mitad superior: borde de arriba o laterales.
 // Desde un lateral siempre va hacia dentro.
-function astAparecer(G, cfg, t = astTamano(cfg)) {
-  const r = astRad(t), m = cfg.aang * AST_GRADO, v = rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax));
-  let p = Math.random() * (W + H);   // borde de arriba (W) + dos medios laterales (H/2 cada uno)
-  if (p < W) return astRoca(G, cfg, t, p, -r, rnd(m, Math.PI - m), v);
-  p -= W;
-  const izq = p < H / 2, y = izq ? p : p - H / 2;
-  return astRoca(G, cfg, t, izq ? -r : W + r, y, izq ? rnd(m, Math.PI / 2) : rnd(Math.PI / 2, Math.PI - m), v);
+//  · Rocas sueltas (sin entrada): el punto se reparte por todo el borde y el ángulo mínimo es cfg.aang.
+//  · Con entrada = { ang: grados, lat: proporción por los laterales, origen, pf } (los campos): entra por un lateral
+//    con probabilidad lat y si no por arriba, con al menos ang grados. Sus trozos ya no siguen esta entrada.
+function astAparecer(G, cfg, t = astTamano(cfg), entrada = null) {
+  const r = astRad(t), m = (entrada ? entrada.ang : cfg.aang) * AST_GRADO, v = rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax));
+  const origen = entrada ? entrada.origen : 'suelta', pf = entrada ? entrada.pf : null;
+  const lado = entrada ? Math.random() < entrada.lat : Math.random() * (W + H) >= W;   // arriba mide W, los laterales H/2 cada uno
+  if (!lado) return astRoca(G, cfg, t, rnd(0, W), -r, rnd(m, Math.PI - m), v, origen, pf);
+  const izq = Math.random() < .5, y = rnd(0, H / 2);
+  return astRoca(G, cfg, t, izq ? -r : W + r, y, izq ? rnd(m, Math.PI / 2) : rnd(Math.PI / 2, Math.PI - m), v, origen, pf);
 }
 
-// Un paso: quizá aparece una roca (ritmo = rocas por minuto) y se mueven y giran todas.
+// Un paso: quizá aparece una roca suelta (ritmo = rocas por minuto) y se mueven y giran todas.
 // Las que salen de la pantalla se borran, sin soltar nada.
 function astPaso(G, cfg, ritmo) {
   if (ritmo > 0 && Math.random() < ritmo / 3600) astAparecer(G, cfg);
@@ -885,22 +912,64 @@ function astPaso(G, cfg, ritmo) {
 }
 
 // Rompe la roca a: si no es pequeña, se parte en dos del tamaño siguiente. Cada trozo sale con dirección y
-// velocidad nuevas al azar, con las mismas reglas que una roca que entra (no hereda la de la roca: así no ganan
-// velocidad ni se apartan siempre de la nave).
+// velocidad nuevas al azar, con las reglas de las rocas sueltas aunque la roca viniera de un campo (no hereda la de
+// la roca: así no ganan velocidad, no se apartan siempre de la nave y no vuelven a caer en vertical).
 // Devuelve { puntos, ficha } (ficha = true si debe soltar una ficha en a.x, a.y).
 function astRomper(G, a, cfg) {
   a.dead = true;
   if (a.t < 2) {
     const m = cfg.aang * AST_GRADO, off = astRad(a.t + 1) * .6;
     for (const lado of [-1, 1])   // nacen uno a cada lado del centro para no salir montados
-      astRoca(G, cfg, a.t + 1, a.x + lado * off, a.y, rnd(m, Math.PI - m), rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax)));
+      astRoca(G, cfg, a.t + 1, a.x + lado * off, a.y, rnd(m, Math.PI - m), rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax)), a.origen, a.pf);
   }
-  return { puntos: AST_PUNTOS[a.t], ficha: Math.random() < cfg.aficha };
+  return { puntos: AST_PUNTOS[a.t], ficha: Math.random() < (a.pf ?? cfg.aficha) };
 }
 
 function astDibujar(x, G) {
   for (const a of G.ast) x.drawImage(a.spr, Math.round(a.x - a.spr.width / 2), Math.round(a.y - a.spr.height / 2));
 }
+
+// ── src/enemies/campo.js ──
+// ENEMIGO: campo de asteroides. Fase sin enemigos: una lluvia de rocas que caen desde arriba durante un tiempo.
+// Ficha: notas/tasks/enemigo-campo-asteroides.md
+//  · Tres variantes: 1 Grava (predominan las pequeñas), 2 Pedregal (medianas), 3 Rocas gigantes (grandes).
+//  · Una sola oleada: dura CAMPO_DEFAULTS.cdur segundos a densidad constante. Después dejan de entrar rocas y el
+//    campo acaba cuando no queda ninguna en pantalla. En el juego no se ve cuánto falta.
+//  · Las rocas son las de src/enemies/asteroide.js. Entran casi en vertical (ángulo cang) y unas pocas por los
+//    laterales (clat); al romperse, sus trozos siguen las reglas de las rocas sueltas. Ficha aparte (cficha).
+//  · Al morir se empieza de cero (la regla de siempre: se repite la oleada, y aquí la oleada es el campo entero).
+
+// Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
+const CAMPO_DEFAULTS = {
+  cdur: 90,                     // duración del campo, en segundos
+  crate1: 90, crate2: 60, crate3: 35,   // rocas por minuto de Grava, Pedregal y Rocas gigantes
+  cg1: 1, cm1: 2, cp1: 7,       // Grava: pesos grande / mediano / pequeño
+  cg2: 1, cm2: 6, cp2: 3,       // Pedregal
+  cg3: 6, cm3: 3, cp3: 1,       // Rocas gigantes
+  clat: .1,                     // proporción de rocas que entran por los laterales
+  cang: 65,                     // ángulo mínimo de entrada con la horizontal, en grados
+  cficha: .02                   // probabilidad de soltar ficha (la roca y sus trozos)
+};
+
+const CAMPO_NOMBRES = ['', 'Grava', 'Pedregal', 'Rocas gigantes'];
+
+// Estado de un campo: v variante · t fotogramas desde que empezó
+function campoNuevo(v) { return { v, t: 0 }; }
+
+// Hace entrar una roca del campo v (tamaño según sus pesos)
+function campoAparecer(G, cfg, v) {
+  const t = astTamano(cfg, [cfg['cg' + v], cfg['cm' + v], cfg['cp' + v]]);
+  return astAparecer(G, cfg, t, { ang: cfg.cang, lat: cfg.clat, origen: 'campo', pf: cfg.cficha });
+}
+
+// Un paso del campo C: mientras dura, entran rocas a su ritmo. (Mover las rocas lo hace astPaso.)
+function campoPaso(G, cfg, C) {
+  C.t++;
+  if (C.t <= cfg.cdur * 60 && Math.random() < cfg['crate' + C.v] / 3600) campoAparecer(G, cfg, C.v);
+}
+
+// ¿Ha acabado? Cuando ha pasado su tiempo y ya no queda ninguna roca en pantalla
+const campoAcabado = (G, cfg, C) => C.t > cfg.cdur * 60 && !G.ast.length;
 
 // ── src/enemies/index.js ──
 // Registro de enemigos. Para añadir uno nuevo: crea src/enemies/<nombre>.js con sus valores
@@ -916,6 +985,15 @@ const ENEMIES = {
     update: updateBat,
     hitW: 18, hitH: 12      // caja de impacto de las balas del jugador (distancia al centro: 36×24 px)
     // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
+  },
+  // Campo de asteroides: sin enemigos; una oleada que dura un tiempo y acaba cuando no quedan rocas.
+  // No tiene spawnWave ni update: lo mueven campo.nuevo / campo.paso / campo.acabado.
+  campo: {
+    defaults: CAMPO_DEFAULTS,
+    options: {},
+    names: CAMPO_NOMBRES,
+    waves: 1,
+    campo: { nuevo: campoNuevo, paso: campoPaso, acabado: campoAcabado }
   }
 };
 
@@ -1076,6 +1154,7 @@ const SC = {
   murcielagos: { g: 'juego', n: 'Murciélagos verdes', t: ['cBat', 'cEnem'], d: 'Cruzan arriba y luego hacen la Λ junto al borde. Se configuran en la tarjeta de abajo.' },
   fichas: { g: 'juego', n: 'Fichas', t: ['cFichas', 'cBat', 'cEnem'], d: 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.' },
   asteroides: { g: 'juego', n: 'Asteroides', t: ['cAst'], d: 'Rocas que entran por la mitad superior y siempre bajan, girando. Un golpe las parte; a veces sueltan una ficha. Marca "Con murciélagos de fondo" para verlas mezcladas con una oleada.' },
+  campo: { g: 'juego', n: 'Campo de asteroides', t: ['cCampo'], d: 'Sin enemigos: una lluvia de rocas que cae desde arriba durante un tiempo; luego deja de entrar y acaba cuando no queda ninguna. Elige Grava, Pedregal o Rocas gigantes: cada botón empieza el campo de cero.' },
   dianas: { g: 'disparo', n: 'Dianas fijas', t: ['distBox'], d: 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.' },
   embestida: { g: 'disparo', n: 'Embestida', t: [], d: 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.' },
   rodeo: { g: 'disparo', n: 'Rodeo por abajo', t: [], d: 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.' },
@@ -1085,7 +1164,7 @@ const SC_TARJETAS = [...new Set(Object.values(SC).flatMap(f => f.t))];
 const SC_GUARDA = 'dg-lab-fase';   // la última fase elegida se recuerda en el navegador
 
 /* barras de ajuste: valores iniciales desde los módulos */
-const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS };
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS, ...CAMPO_DEFAULTS };
 const cfg = {}, CFG_INI = {};   // CFG_INI: valor de partida de cada barra, para copiar solo los comunes cambiados
 const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
 for (const id of RANGES) {
@@ -1115,8 +1194,13 @@ let pS = 1, pF = 0, lvl = 0, scen = 'dianas', shots = [], T = 0, hits = 0, spawn
 // Fichas (escenario "Fichas"): F estado · fMenu menú abierto (el laboratorio se para) · fOla hay oleada en marcha
 let F = fichaNueva(), fMenu = false, fOla = false;
 const batScen = () => scen === 'murcielagos' || scen === 'fichas' || (scen === 'asteroides' && $('acon').checked);
-const fichaScen = () => scen === 'fichas' || scen === 'asteroides';   // fases donde caen y se cogen fichas
+const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';   // fases donde caen y se cogen fichas
 let rocasRotas = 0;
+// Campo de asteroides: campo estado (variante y tiempo) · campoFin fotograma en que acabó (o null)
+let campo = campoNuevo(1), campoFin = null;
+function campoEmpezar(v) {   // empieza de cero: pantalla vacía y tiempo a 0
+  campo = campoNuevo(v); campoFin = null; G.ast = []; G.eb = []; G.pb = []; onIn('#cv button', 'v', v);
+}
 const batOpts = () => ({ variant: batType, mode: batMode, exit: batExit, open: $('bopen').checked, eyes: $('beye').checked });
 
 /* panel */
@@ -1138,6 +1222,7 @@ function setSc(k) {
   scen = k; batGo = false; G.en = []; G.eb = []; G.ast = []; spawnT = 0; onIn('button[data-s]', 's', k); $('desc').textContent = SC[k].d;
   for (const id of SC_TARJETAS) $(id).hidden = !SC[k].t.includes(id);
   try { localStorage.setItem(SC_GUARDA, k); } catch (e) { /* sin almacenamiento: no se recuerda */ }
+  if (k === 'campo') campoEmpezar(campo.v);
   $('fbtn').hidden = k !== 'fichas'; cerrarMenu(); F = fichaNueva(); fOla = false; if (k === 'fichas') syncShot();
 }
 clickOn('scJ', d => setSc(d.s)); clickOn('scP', d => setSc(d.s));
@@ -1159,6 +1244,9 @@ $('fpn').addEventListener('click', e => {
 $('fbtn').onclick = () => { if (scen === 'fichas') abrirMenu(); };
 $('fgive').onclick = () => { if (scen !== 'fichas') setSc('fichas'); F.n++; if (fMenu) pintarMenu(); };
 $('fdrop').onclick = () => { if (scen !== 'fichas') setSc('fichas'); fichaOleadaLimpia(F, cfg, true); };
+/* campo de asteroides */
+clickOn('cv', d => { if (scen !== 'campo') setSc('campo'); campoEmpezar(+d.v); });
+
 /* asteroides */
 $('acon').addEventListener('change', () => { if (!$('acon').checked && scen === 'asteroides') { G.en = []; G.eb = []; batGo = false; } });
 for (const [id, t] of [['aG', 0], ['aM', 1], ['aP', 2]]) $(id).onclick = () => { if (scen !== 'asteroides') setSc('asteroides'); astAparecer(G, cfg, t); };
@@ -1203,7 +1291,7 @@ setupInput({
 
 function die() {
   explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); G.P.inv = 120; deadFlash = 40;
-  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else setLv(0);
+  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else if (scen === 'campo') campoEmpezar(campo.v); else setLv(0);
 }
 function hitMe(e) {
   if (G.P.inv > 0) return; hits++; if (e) e.dead = true;
@@ -1257,6 +1345,11 @@ function update() {
     if (shotHitsEnemy(b, a, AST_CAJAS[a.t])) { b.dead = true; romperRoca(a); }
   }
   if (scen === 'asteroides') astPaso(G, cfg, cfg.arate);
+  if (scen === 'campo') {   // solo rocas del campo (sin rocas sueltas); al acabar se queda parado hasta pulsar un campo
+    if (campoFin === null) campoPaso(G, cfg, campo);
+    astPaso(G, cfg, 0);
+    if (campoFin === null && campoAcabado(G, cfg, campo)) { campoFin = campo.t; snd(660, .15, 'triangle', .05); }
+  }
   for (const a of G.ast) if (spriteHitsShip(P, a.spr, a.x, a.y)) hitMe(a);   // las balas enemigas y los enemigos las atraviesan
   for (const b of G.eb) if (shotHitsShip(b, P)) { b.dead = true; hitMe(); }
   for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.l--; }
@@ -1303,6 +1396,12 @@ function draw() {
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
   if (scen === 'fichas') x.fillText(`FICHAS ${F.n} · LENTAS ${F.sel.s} · RÁPIDAS ${F.sel.f}`, 8, 16);
   else if (scen === 'asteroides') x.fillText(`FICHAS ${F.n} · ROCAS ${G.ast.length} · ROTAS ${rocasRotas}`, 8, 16);
+  else if (scen === 'campo') {
+    const seg = Math.floor(campo.t / 60), entra = campo.t <= cfg.cdur * 60;
+    x.fillText(`${CAMPO_NOMBRES[campo.v].toUpperCase()} · ${seg} S${entra ? '' : ' · YA NO ENTRAN'} · ROCAS ${G.ast.length}`, 8, 16);
+    x.fillStyle = '#5df28a'; x.fillText(`FICHAS ${F.n}`, 8, H - 10); x.fillStyle = '#ffd23f';
+    if (campoFin !== null) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText(`¡CAMPO SUPERADO! (${Math.round(campoFin / 60)} S)`, W / 2, H / 2); x.font = '9px ' + FONT; x.textAlign = 'left'; }
+  }
   else x.fillText(lvl < 0 ? `LENTOS: ${PATTERNS[pS].toUpperCase()} · RÁPIDOS: ${PATTERNS[pF].toUpperCase()}` : `NIVEL ${lvl + 1}: ${SHOT_LEVELS[lvl][0].toUpperCase()}`, 8, 16);
   x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
   if (batScen()) { x.textAlign = 'left'; x.fillStyle = '#5df28a'; x.fillText(`OLEADA ${wave}`, 8, H - 10); }
@@ -1330,6 +1429,7 @@ window.__lab = {
   manual: on => { manual = on; },
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   world: () => G, sprites: SPR_PRUEBA,
+  campo: { estado: () => ({ v: campo.v, t: campo.t, fin: campoFin }), empezar: v => campoEmpezar(v), aparecer: v => campoAparecer(G, cfg, v) },
   asteroides: { aparecer: t => astAparecer(G, cfg, t), romper: a => romperRoca(a), cajas: AST_CAJAS, dibujos: AST_SPR },
   formaDeDibujoVaciado: () => {
     const c = spr(['.w.', 'www']); c.getContext('2d').clearRect(0, 0, c.width, c.height);

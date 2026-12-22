@@ -2,6 +2,7 @@
 // por defecto, su oleada y su movimiento, y añádelo aquí y a tools/build.mjs.
 import { BAT_DEFAULTS, BAT_OPTIONS, BAT_VARIANT_NAMES, spawnBatWave, updateBat } from './murcielago.js';
 import { AST_DEFAULTS, AST_CAJAS, AST_PUNTOS } from './asteroide.js';
+import { CAMPO_DEFAULTS, CAMPO_NOMBRES, campoNuevo, campoPaso, campoAcabado } from './campo.js';
 
 export const ENEMIES = {
   murcielago: {
@@ -13,6 +14,15 @@ export const ENEMIES = {
     update: updateBat,
     hitW: 18, hitH: 12      // caja de impacto de las balas del jugador (distancia al centro: 36×24 px)
     // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
+  },
+  // Campo de asteroides: sin enemigos; una oleada que dura un tiempo y acaba cuando no quedan rocas.
+  // No tiene spawnWave ni update: lo mueven campo.nuevo / campo.paso / campo.acabado.
+  campo: {
+    defaults: CAMPO_DEFAULTS,
+    options: {},
+    names: CAMPO_NOMBRES,
+    waves: 1,
+    campo: { nuevo: campoNuevo, paso: campoPaso, acabado: campoAcabado }
   }
 };
 

@@ -117,9 +117,10 @@ function astBaja(ang, cfg) {
 }
 function astPonVel(a, ang, v) { a.vx = Math.cos(ang) * v; a.vy = Math.sin(ang) * v; }
 
-// Roca nueva de tamaño t en (x, y) con dirección ang y velocidad v
-function astRoca(G, cfg, t, x, y, ang, v) {
-  const a = { k: 'ast', t, f: Math.random() < .5 ? 0 : 1, x, y, vx: 0, vy: 0, giro: 0, vgiro: rnd(-cfg.agiro, cfg.agiro) / 60, spr: null };
+// Roca nueva de tamaño t en (x, y) con dirección ang y velocidad v.
+// origen: 'suelta' o 'campo' (los trozos lo heredan) · pf: su probabilidad de soltar ficha (null = la de las sueltas)
+function astRoca(G, cfg, t, x, y, ang, v, origen = 'suelta', pf = null) {
+  const a = { k: 'ast', t, f: Math.random() < .5 ? 0 : 1, x, y, vx: 0, vy: 0, giro: 0, vgiro: rnd(-cfg.agiro, cfg.agiro) / 60, spr: null, origen, pf };
   astPonVel(a, astBaja(ang, cfg), v); astDibujo(a);
   G.ast.push(a);
   return a;
@@ -129,9 +130,9 @@ function astDibujo(a) {
   a.spr = AST_SPR[a.t][a.f][k];
 }
 
-// Tamaño al azar según los pesos (si todos son 0, mediano)
-function astTamano(cfg) {
-  const p = [cfg.apg, cfg.apm, cfg.app], tot = p[0] + p[1] + p[2];
+// Tamaño al azar según los pesos [grande, mediano, pequeño] (por defecto, los de las rocas sueltas; si todos son 0, mediano)
+export function astTamano(cfg, p = [cfg.apg, cfg.apm, cfg.app]) {
+  const tot = p[0] + p[1] + p[2];
   if (tot <= 0) return 1;
   let r = Math.random() * tot;
   for (let t = 0; t < 3; t++) { if ((r -= p[t]) < 0) return t; }
@@ -140,16 +141,19 @@ function astTamano(cfg) {
 
 // Aparece una roca (tamaño t, o al azar) por un punto al azar de la mitad superior: borde de arriba o laterales.
 // Desde un lateral siempre va hacia dentro.
-export function astAparecer(G, cfg, t = astTamano(cfg)) {
-  const r = astRad(t), m = cfg.aang * AST_GRADO, v = rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax));
-  let p = Math.random() * (W + H);   // borde de arriba (W) + dos medios laterales (H/2 cada uno)
-  if (p < W) return astRoca(G, cfg, t, p, -r, rnd(m, Math.PI - m), v);
-  p -= W;
-  const izq = p < H / 2, y = izq ? p : p - H / 2;
-  return astRoca(G, cfg, t, izq ? -r : W + r, y, izq ? rnd(m, Math.PI / 2) : rnd(Math.PI / 2, Math.PI - m), v);
+//  · Rocas sueltas (sin entrada): el punto se reparte por todo el borde y el ángulo mínimo es cfg.aang.
+//  · Con entrada = { ang: grados, lat: proporción por los laterales, origen, pf } (los campos): entra por un lateral
+//    con probabilidad lat y si no por arriba, con al menos ang grados. Sus trozos ya no siguen esta entrada.
+export function astAparecer(G, cfg, t = astTamano(cfg), entrada = null) {
+  const r = astRad(t), m = (entrada ? entrada.ang : cfg.aang) * AST_GRADO, v = rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax));
+  const origen = entrada ? entrada.origen : 'suelta', pf = entrada ? entrada.pf : null;
+  const lado = entrada ? Math.random() < entrada.lat : Math.random() * (W + H) >= W;   // arriba mide W, los laterales H/2 cada uno
+  if (!lado) return astRoca(G, cfg, t, rnd(0, W), -r, rnd(m, Math.PI - m), v, origen, pf);
+  const izq = Math.random() < .5, y = rnd(0, H / 2);
+  return astRoca(G, cfg, t, izq ? -r : W + r, y, izq ? rnd(m, Math.PI / 2) : rnd(Math.PI / 2, Math.PI - m), v, origen, pf);
 }
 
-// Un paso: quizá aparece una roca (ritmo = rocas por minuto) y se mueven y giran todas.
+// Un paso: quizá aparece una roca suelta (ritmo = rocas por minuto) y se mueven y giran todas.
 // Las que salen de la pantalla se borran, sin soltar nada.
 export function astPaso(G, cfg, ritmo) {
   if (ritmo > 0 && Math.random() < ritmo / 3600) astAparecer(G, cfg);
@@ -162,17 +166,17 @@ export function astPaso(G, cfg, ritmo) {
 }
 
 // Rompe la roca a: si no es pequeña, se parte en dos del tamaño siguiente. Cada trozo sale con dirección y
-// velocidad nuevas al azar, con las mismas reglas que una roca que entra (no hereda la de la roca: así no ganan
-// velocidad ni se apartan siempre de la nave).
+// velocidad nuevas al azar, con las reglas de las rocas sueltas aunque la roca viniera de un campo (no hereda la de
+// la roca: así no ganan velocidad, no se apartan siempre de la nave y no vuelven a caer en vertical).
 // Devuelve { puntos, ficha } (ficha = true si debe soltar una ficha en a.x, a.y).
 export function astRomper(G, a, cfg) {
   a.dead = true;
   if (a.t < 2) {
     const m = cfg.aang * AST_GRADO, off = astRad(a.t + 1) * .6;
     for (const lado of [-1, 1])   // nacen uno a cada lado del centro para no salir montados
-      astRoca(G, cfg, a.t + 1, a.x + lado * off, a.y, rnd(m, Math.PI - m), rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax)));
+      astRoca(G, cfg, a.t + 1, a.x + lado * off, a.y, rnd(m, Math.PI - m), rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax)), a.origen, a.pf);
   }
-  return { puntos: AST_PUNTOS[a.t], ficha: Math.random() < cfg.aficha };
+  return { puntos: AST_PUNTOS[a.t], ficha: Math.random() < (a.pf ?? cfg.aficha) };
 }
 
 export function astDibujar(x, G) {

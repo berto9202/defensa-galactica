@@ -11,6 +11,7 @@
 //  · que cada escenario del laboratorio funciona
 //  · que el laboratorio enseña y copia solo lo de la fase elegida, y la recuerda al volver
 //  · las reglas de los asteroides (cómo entran, se parten, sueltan fichas, se borran y matan)
+//  · las reglas del campo de asteroides (tamaños, entrada, trozos, ficha propia, duración, empezar de cero)
 //  · que los dibujos se repintan si el navegador los vacía con la pestaña en segundo plano
 //
 // Playwright no es una dependencia del juego: vive fuera del repo, en ~/.local/share/dg-pruebas
@@ -461,14 +462,69 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   await page.evaluate(() => { const A = window.__lab.asteroides, G = window.__lab.world(); for (const [t, x] of [[0, 120], [1, 250], [2, 360]]) Object.assign(A.aparecer(t), { x, y: 200, vx: 0, vy: .2 }); window.__lab.step(30); });
   await capturar(page, 'lab-asteroides');
 
+  // Campo de asteroides: reglas de notas/tasks/enemigo-campo-asteroides.md
+  await page.click('button[data-s=campo]');
+  const campo = await page.evaluate(() => {
+    const L = window.__lab, C = L.campo, A = L.asteroides, G = L.world(), F = () => L.fichas.F(), r = {}, W = 480, c = L.state().cfg;
+    const barra = (id, v) => { const i = document.getElementById(id); if (v > +i.max) i.max = v; if (v < +i.min) i.min = v; i.value = v; i.dispatchEvent(new Event('input')); };
+    const ang = a => Math.atan2(a.vy, Math.abs(a.vx)) * 180 / Math.PI;
+    // en cada campo predomina su tamaño; entran desde arriba (como mucho clat + margen por los laterales) con al menos cang
+    const tamanos = {};
+    for (const v of [1, 2, 3]) {
+      G.ast = []; for (let i = 0; i < 1000; i++) C.aparecer(v);
+      const n = [0, 1, 2].map(t => G.ast.filter(a => a.t === t).length); tamanos[v] = n.join('/');
+      r['predomina' + v] = n.indexOf(Math.max(...n)) === 3 - v;   // Grava → pequeñas (2), Pedregal → medianas (1), Gigantes → grandes (0)
+      const lat = G.ast.filter(a => a.x < 0 || a.x > W).length / G.ast.length;
+      r['lateralesPocas' + v] = lat > 0 && lat <= c.clat + .05;
+      r['entranConSuAngulo' + v] = G.ast.every(a => a.vy > 0 && ang(a) >= c.cang - 1e-6);
+    }
+    // trozos: con las reglas de las rocas sueltas (alguno más inclinado que la entrada del campo)
+    barra('aficha', 0); barra('cficha', 0);
+    G.ast = []; for (let i = 0; i < 200; i++) C.aparecer(3);
+    for (const a of [...G.ast]) A.romper(a); const tro = G.ast.filter(a => !a.dead);
+    r.trozosReglasSueltas = tro.length > 0 && tro.every(a => a.vy > 0 && ang(a) >= c.aang - 1e-6) && tro.some(a => ang(a) < c.cang - 1);
+    r.trozosSonDelCampo = tro.every(a => a.origen === 'campo');
+    // ficha: el campo usa la suya (cficha), no la de las rocas sueltas
+    barra('aficha', .5); F().drops = []; G.ast = [];
+    for (let i = 0; i < 60; i++) A.romper(C.aparecer(1)); r.fichaPropiaCon0 = F().drops.length === 0;
+    barra('cficha', 1); for (let i = 0; i < 5; i++) A.romper(C.aparecer(1)); r.fichaPropiaCon1 = F().drops.length === 5;
+    barra('cficha', L.defaults.cficha); barra('aficha', L.defaults.aficha); F().drops = []; G.ast = [];
+    // duración: no acaba antes; luego no entran más; con rocas en pantalla no acaba; acaba en cuanto se vacía
+    barra('cdur', 20); C.empezar(1);
+    let antes = false, murcielagos = false, sueltas = false;
+    const vigila = () => { G.P.inv = 9999; L.step(1); if (G.en.length) murcielagos = true; if (G.ast.some(a => a.origen !== 'campo')) sueltas = true; };
+    for (let i = 0; i < 20 * 60; i++) { vigila(); if (C.estado().fin !== null) antes = true; }
+    r.noAcabaAntesDeTiempo = !antes; r.habiaRocasAlAcabarElTiempo = G.ast.length > 0;
+    const vistas = new Set(G.ast); let nuevas = 0, k = 0, finConRocas = false;
+    while (C.estado().fin === null && k++ < 3000) { vigila(); for (const a of G.ast) if (!vistas.has(a)) { vistas.add(a); nuevas++; } }
+    r.yaNoEntran = nuevas === 0; r.acabaAlVaciarse = C.estado().fin !== null && G.ast.length === 0;
+    r.sinMurcielagos = !murcielagos; r.sinRocasSueltas = !sueltas;
+    const tFin = C.estado().fin;
+    // empezar de cero: al elegir un campo y al morir
+    barra('cdur', L.defaults.cdur);
+    C.empezar(2); for (let i = 0; i < 300; i++) vigila();
+    document.querySelector('#cv button[data-v="3"]').click();
+    r.botonEmpiezaDeCero = C.estado().t === 0 && C.estado().v === 3 && G.ast.length === 0;
+    for (let i = 0; i < 300; i++) vigila(); L.fichas.morir();
+    r.morirEmpiezaDeCero = C.estado().t === 0 && C.estado().v === 3 && G.ast.length === 0;
+    return { r, tamanos, tFin };
+  });
+  const caMal2 = Object.entries(campo.r).filter(([, v]) => !v).map(([k]) => k);
+  check(!caMal2.length, `campo de asteroides: predomina el tamaño de cada campo (grandes/medianas/pequeñas: Grava ${campo.tamanos[1]}, Pedregal ${campo.tamanos[2]}, Gigantes ${campo.tamanos[3]}), entran desde arriba con su ángulo y pocas por los lados, los trozos siguen las reglas de las rocas sueltas, ficha propia, no acaba antes de tiempo ni con rocas (campo de 20 s: acabó a los ${(campo.tFin / 60).toFixed(1)} s), sin murciélagos ni rocas sueltas, y elegir o morir lo empieza de cero` + (caMal2.length ? ': fallan ' + caMal2.join(', ') : ''));
+  // (step(n) solo dibuja al final: unos pasos sueltos dejan que se apague el destello rojo de la prueba de morir)
+  await page.evaluate(() => { window.__lab.campo.empezar(3); window.__lab.step(850); for (let i = 0; i < 50; i++) window.__lab.step(1); });
+  await capturar(page, 'lab-campo-gigantes');
+  await page.evaluate(() => { window.__lab.campo.empezar(1); window.__lab.step(850); for (let i = 0; i < 50; i++) window.__lab.step(1); });
+  await capturar(page, 'lab-campo-grava');
+
   // Fases: solo se ven sus tarjetas (la tabla de notas/tasks/laboratorio-fases.md) y se copian solo sus valores
-  const TARJETAS_FASE = { murcielagos: ['cBat', 'cEnem'], fichas: ['cBat', 'cFichas', 'cEnem'], asteroides: ['cAst'], dianas: ['distBox'], embestida: [], rodeo: [], tiradores: ['cEnem'] };
+  const TARJETAS_FASE = { murcielagos: ['cBat', 'cEnem'], fichas: ['cBat', 'cFichas', 'cEnem'], asteroides: ['cAst'], campo: ['cCampo'], dianas: ['distBox'], embestida: [], rodeo: [], tiradores: ['cEnem'] };
   for (const [fase, esperadas] of Object.entries(TARJETAS_FASE)) {
     await page.click(`button[data-s=${fase}]`);
     const r = await page.evaluate(() => ({ vis: window.__lab.tarjetas(), aj: window.__lab.ajustes(), abiertos: window.__lab.comunesAbiertos() }));
     const vis = [...r.vis].sort().join(','), esp = [...esperadas].sort().join(',');
     check(vis === esp && !r.abiertos, `fase "${fase}": solo se ven sus tarjetas (${esp || 'ninguna'}) y los comunes plegados` + (vis === esp ? '' : `: se ven ${vis || 'ninguna'}`));
-    const debe = { murcielagos: ['bn', 'tfm', 'eh', 'tipo'], fichas: ['fprob', 'bn', 'eh', 'tipo'], asteroides: ['arate', 'aficha', 'acon'], dianas: ['dist'], embestida: [], rodeo: [], tiradores: ['eh'] }[fase];
+    const debe = { murcielagos: ['bn', 'tfm', 'eh', 'tipo'], fichas: ['fprob', 'bn', 'eh', 'tipo'], asteroides: ['arate', 'aficha', 'acon'], campo: ['cdur', 'crate1', 'cg1', 'cficha'], dianas: ['dist'], embestida: [], rodeo: [], tiradores: ['eh'] }[fase];
     const noDebe = ['fprob', 'bn', 'dist', 'eh', 'tipo', 'cap', 'arate'].filter(k => !debe.includes(k));
     const faltan = debe.filter(k => !(k in r.aj)), sobran = noDebe.filter(k => k in r.aj);
     check(r.aj.fase === fase && !faltan.length && !sobran.length && !r.aj.comunesCambiados, `fase "${fase}": copiar lleva sus valores y no los de otras fases` + (faltan.length || sobran.length ? `: faltan ${faltan} · sobran ${sobran}` : ''));
