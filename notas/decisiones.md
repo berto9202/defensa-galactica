@@ -109,3 +109,13 @@
   enemigos, con un jefe final y más enemigos entre los campos más adelante.
 - **Alternativas descartadas:** tramos con densidad creciente y barra de progreso (Berto prefiere no saber cuánto
   falta); seguir el campo tras morir; rocas rápidas que "atacan".
+
+## 2026-12-22 · El jefe final cierra el juego
+- **Decisión:** el Núcleo es el nivel 7, el último, sin rocas sueltas (`ast: 0`). Su oleada acaba con su propia
+  regla (núcleo muerto y ningún cazador). Escudo de dos capas, anillo que respira, orbes que se recolocan sin saltos
+  y cazadores que mantienen su viaje de arriba abajo alrededor de la nave (pueden salirse de la pantalla).
+  El bot tiene 6 minutos para ganarle (3 en el resto de oleadas).
+- **Porqué:** Berto quiere un combate final largo y por capas: primero romper el escudo, luego soltar los orbes uno a
+  uno y derribar los cazadores. El anillo debe llegar al borde de abajo para limitar por dónde va la nave.
+- **Alternativas descartadas:** cazadores atraídos por un punto sobre la nave sin más (se quedaban en horizontal);
+  anillo de tamaño fijo; núcleo sin escudo.
