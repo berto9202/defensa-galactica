@@ -13,11 +13,11 @@
   sin preguntar.
 
 ## Siguiente paso
-- Berto prueba la fase "Jefe final" en el laboratorio y pega sus ajustes; entonces pasan a `JEFE_DEFAULTS` y el
-  jefe entra en el juego como nivel 7 (entrega 3 de la skill `nuevo-enemigo`).
+- Berto aprueba los cambios 2 del jefe (transición suave, cazadores que suben y bajan, respiración, escudo);
+  se programan en el laboratorio y, tras sus ajustes, el jefe entra en el juego como nivel 7.
 
 ## Tareas abiertas
-- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): fase "Jefe final" lista en el laboratorio; esperando los ajustes de Berto.
+- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): ajustes de Berto recibidos (trenzados); ficha con cambios 2 esperando aprobación.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.

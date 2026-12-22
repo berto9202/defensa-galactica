@@ -1,6 +1,6 @@
 # Enemigo: jefe final (el Núcleo)
 
-**Estado:** laboratorio (esperando ajustes de Berto)
+**Estado:** spec (cambios 2, esperando aprobación)
 **Rama:** enemigo-jefe
 **Fecha:** 2026-12-22
 
@@ -96,6 +96,33 @@
   Si es difícil pero justo, qué formación queda mejor y si el rayo se ve bien, lo decides tú en el laboratorio.
 - **Aprobada:** ☑ 2026-12-22
 
+## Cambios 2 (pedidos por Berto el 2026-12-22, pendientes de aprobar)
+1. **Transición suave al soltar orbes.** Los orbes que quedan no saltan a su nuevo sitio: cada uno se desliza desde
+   donde está hasta su hueco nuevo (barra *Tiempo para recolocarse*, al empezar 0,6 s; rango 0 – 2).
+2. **Cazadores que siempre suben y bajan.** Ahora se quedan en horizontal porque la nave, al moverse de lado, arrastra
+   el punto que los atrae y les da empuje lateral, y el tope de velocidad les va quitando el vertical. Cambio: el
+   empuje de lado sigue igual (el lanzamiento y las vueltas que te gustan), pero cada cazador **mantiene su viaje de
+   arriba abajo**: si se le queda corto, se le da impulso, y si se pasa, se frena. Barras nuevas:
+   *Cazador: cuánto sube sobre la nave* (al empezar 200 px; 50 – 400) y *Cazador: cuánto baja bajo la nave* (al empezar
+   20 px; 0 – 40, porque la nave está casi abajo del todo y más abajo se saldría de la pantalla). Sustituyen a
+   *Altura del punto que atrae*.
+3. **Respiración del anillo.** El radio de fuera va y viene solo entre el de dentro y el de fuera (de 50/50 a 50/90 y
+   vuelta): cerrado casi no hay huecos y abierto sí, así que hay que esperar el momento. Vale para todas las
+   formaciones; en trenzados, la trenza se aplana y se abre. Barra *Respiración: segundos por ciclo* (al empezar 4 s;
+   rango 0 – 10; 0 = no respira).
+4. **Escudo de dos capas.** Las dos capas violetas del núcleo son un escudo. Mientras tenga escudo, los aciertos no
+   sueltan orbes: la capa parpadea, y al llegar a sus golpes se rompe con unas chispas y desaparece del dibujo.
+   Rotas las dos, cada acierto lanza el rayo y suelta orbes como ahora. Barra *Golpes por capa* (al empezar 3; 1 – 10).
+   El laboratorio enseña en la línea de arriba cuántas capas quedan.
+   - Propuesta (decide Berto): al romperse cada capa, la caja de impacto del núcleo se encoge con el dibujo
+     (18 → 14 → 10 px), así que cada vez cuesta más acertar. Si no, se queda igual que ahora.
+- **Duración del combate con tus ajustes:** 2 capas × 3 + 24 orbes de 1 en 1 + el último = 31 aciertos, y 24
+  cazadores en total. Puede ser largo: se ajusta con *Golpes por capa* y *Orbes que se sueltan por golpe*.
+- **Bot:** los orbes se recolocan sin saltos (ningún orbe se mueve más de unos píxeles de un paso al siguiente);
+  los cazadores, en un rato largo, siguen pasando por encima y a la altura de la nave; el radio de fuera va de 50 a 90
+  y vuelve; con escudo los aciertos no sueltan orbes y cada capa se rompe a sus golpes; el resto de reglas sigue igual.
+- **Aprobados los cambios 2:** ☐
+
 ## Checklist
 - [x] `src/enemies/jefe.js` con `JEFE_DEFAULTS`, registrado en `src/enemies/index.js` (con su regla de fin de oleada)
 - [x] Fase "Jefe final" y tarjeta en el laboratorio; las barras arrancan con los `JEFE_DEFAULTS`
@@ -105,7 +132,11 @@
 - [ ] `node tools/probar.mjs` en verde al final
 
 ## Ajustes de Berto
-<!-- Pega aquí el texto de "Copiar ajustes para Claude" y la fecha. -->
+2026-12-22, formación elegida: **trenzados**.
+```
+{"fase":"jefe","jn":24,"jr1":50,"jr2":90,"jgiro":0.35,"jacel":0.03,"jvy":0.5,"jvx":0.25,"jymin":40,"jymax":490,"jsuelta":1,"jrayo":0.2,"jlv":7,"jldist":70,"jgrav":0.001,"jalt":0,"jvmax":4,"forma":"trenzados","comunesCambiados":{"lentos":"Nada","rapidos":"Central"}}
+```
+Pasan a `JEFE_DEFAULTS` al programar los cambios 2 (los `comunesCambiados` son del disparo del laboratorio: no se tocan).
 
 ## Pruebas
 Laboratorio (2026-12-22), `node tools/probar.mjs` (extracto; todo lo demás también en verde):
@@ -127,4 +158,4 @@ cazadores rosas dando vueltas alrededor de la nave; el núcleo abajo, en su altu
 - Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
 
 ## Siguiente paso
-Berto prueba la fase "Jefe final" en el laboratorio y pega sus ajustes; luego, nivel 7 en el juego.
+Berto aprueba los cambios 2; los programo en el laboratorio con sus ajustes como valores iniciales.
