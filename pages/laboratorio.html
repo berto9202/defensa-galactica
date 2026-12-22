@@ -123,9 +123,9 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <p class="sub2">Sin enemigos: rocas que caen desde arriba durante un tiempo. Al pulsar un campo, empieza de cero. Si mueres (sin "Invencible"), también.</p>
       <div class="lv w3" id="cv"><button data-v="1">Grava<small>predominan las pequeñas</small></button><button data-v="2">Pedregal<small>las medianas</small></button><button data-v="3">Rocas gigantes<small>las grandes</small></button></div>
       <div class="rng"><span>Duración del campo</span><output id="o_cdur"></output><input type="range" id="cdur" min="20" max="240" step="5" value="90"><small>En segundos, siempre con la misma densidad. Después dejan de entrar rocas y el campo acaba cuando no queda ninguna. En el juego no se ve el tiempo; aquí sí, arriba</small></div>
-      <div class="rng"><span>Rocas por minuto: Grava</span><output id="o_crate1"></output><input type="range" id="crate1" min="10" max="240" step="5" value="90"></div>
-      <div class="rng"><span>Rocas por minuto: Pedregal</span><output id="o_crate2"></output><input type="range" id="crate2" min="10" max="240" step="5" value="60"></div>
-      <div class="rng"><span>Rocas por minuto: Rocas gigantes</span><output id="o_crate3"></output><input type="range" id="crate3" min="10" max="240" step="5" value="35"><small>Cada grande acaba en 7 rocas si la rompes del todo</small></div>
+      <div class="rng"><span>Rocas por minuto: Grava</span><output id="o_crate1"></output><input type="range" id="crate1" min="10" max="400" step="5" value="240"></div>
+      <div class="rng"><span>Rocas por minuto: Pedregal</span><output id="o_crate2"></output><input type="range" id="crate2" min="10" max="400" step="5" value="240"></div>
+      <div class="rng"><span>Rocas por minuto: Rocas gigantes</span><output id="o_crate3"></output><input type="range" id="crate3" min="10" max="400" step="5" value="240"><small>Cada grande acaba en 7 rocas si la rompes del todo</small></div>
       <h2 style="margin-top:14px">Tamaños de cada campo</h2>
       <div class="rng"><span>Grava: peso grande</span><output id="o_cg1"></output><input type="range" id="cg1" min="0" max="10" step="1" value="1"></div>
       <div class="rng"><span>Grava: peso mediano</span><output id="o_cm1"></output><input type="range" id="cm1" min="0" max="10" step="1" value="2"></div>
@@ -138,8 +138,10 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <div class="rng"><span>Rocas gigantes: peso pequeño</span><output id="o_cp3"></output><input type="range" id="cp3" min="0" max="10" step="1" value="1"></div>
       <h2 style="margin-top:14px">Cómo entran</h2>
       <div class="rng"><span>Proporción que entra por los laterales</span><output id="o_clat"></output><input type="range" id="clat" min="0" max="1" step="0.05" value="0.1"><small>El resto entra por arriba</small></div>
+      <div class="rng"><span>Velocidad mínima de entrada</span><output id="o_cvmin"></output><input type="range" id="cvmin" min="0.1" max="3" step="0.05" value="0.3"></div>
+      <div class="rng"><span>Velocidad máxima de entrada</span><output id="o_cvmax"></output><input type="range" id="cvmax" min="0.1" max="3" step="0.05" value="0.7"><small>Lenta: es la nave la que entra en el campo y se hace hueco. Con rocas más lentas, las mismas rocas por minuto llenan más la pantalla. Los trozos, al partirse, usan las velocidades de las rocas sueltas</small></div>
       <div class="rng"><span>Ángulo mínimo de entrada</span><output id="o_cang"></output><input type="range" id="cang" min="5" max="90" step="5" value="65"><small>En grados con la horizontal: con 90, todas en vertical. Al romperse, los trozos usan el ángulo de las rocas sueltas (20°) y pueden irse casi en horizontal</small></div>
-      <div class="rng"><span>Probabilidad de soltar ficha</span><output id="o_cficha"></output><input type="range" id="cficha" min="0" max="0.5" step="0.01" value="0.02"><small>Para las rocas del campo y sus trozos. Las velocidades y el giro son los de las rocas sueltas</small></div>
+      <div class="rng"><span>Probabilidad de soltar ficha</span><output id="o_cficha"></output><input type="range" id="cficha" min="0" max="0.5" step="0.01" value="0.02"><small>Para las rocas del campo y sus trozos. El giro es el de las rocas sueltas</small></div>
     </section>
 
     <section class="card" id="cAst"><h2>Asteroides</h2>

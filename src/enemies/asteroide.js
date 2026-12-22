@@ -142,10 +142,12 @@ export function astTamano(cfg, p = [cfg.apg, cfg.apm, cfg.app]) {
 // Aparece una roca (tamaño t, o al azar) por un punto al azar de la mitad superior: borde de arriba o laterales.
 // Desde un lateral siempre va hacia dentro.
 //  · Rocas sueltas (sin entrada): el punto se reparte por todo el borde y el ángulo mínimo es cfg.aang.
-//  · Con entrada = { ang: grados, lat: proporción por los laterales, origen, pf } (los campos): entra por un lateral
-//    con probabilidad lat y si no por arriba, con al menos ang grados. Sus trozos ya no siguen esta entrada.
+//  · Con entrada = { ang: grados, lat: proporción por los laterales, vmin, vmax, origen, pf } (los campos): entra por
+//    un lateral con probabilidad lat y si no por arriba, con al menos ang grados y velocidad entre vmin y vmax.
+//    Sus trozos ya no siguen esta entrada.
 export function astAparecer(G, cfg, t = astTamano(cfg), entrada = null) {
-  const r = astRad(t), m = (entrada ? entrada.ang : cfg.aang) * AST_GRADO, v = rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax));
+  const vmin = entrada ? entrada.vmin : cfg.avmin, vmax = entrada ? entrada.vmax : cfg.avmax;
+  const r = astRad(t), m = (entrada ? entrada.ang : cfg.aang) * AST_GRADO, v = rnd(vmin, Math.max(vmin, vmax));
   const origen = entrada ? entrada.origen : 'suelta', pf = entrada ? entrada.pf : null;
   const lado = entrada ? Math.random() < entrada.lat : Math.random() * (W + H) >= W;   // arriba mide W, los laterales H/2 cada uno
   if (!lado) return astRoca(G, cfg, t, rnd(0, W), -r, rnd(m, Math.PI - m), v, origen, pf);
