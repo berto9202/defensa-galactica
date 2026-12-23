@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio de ideas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Laboratorio de ideas: misma cara que el laboratorio de siempre (laboratorio.html), con su selector de enemigos.
+   VOICE: banco de pruebas de un juego arcade: técnico pero amable
+   IDEA: la pantalla del juego junto a un panel de mandos de taller
+   PICTURE: el propio juego en marcha, a la izquierda
+   COLOUR and TYPE: noche espacial #070a24, acento amarillo #ffd23f; Press Start 2P para rótulos, Rubik para texto
+   LAYOUT: juego + panel lateral; en móvil, juego arriba y panel debajo */
+:root{color-scheme:dark;--bg:#070a24;--card:#11163d;--line:#2a3180;--ink:#e9ecff;--dim:#9aa3d6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;max-width:1100px;margin:0 auto;padding:14px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.screen{position:relative;width:min(100%,calc((100vh - 110px)*.75));max-width:520px;aspect-ratio:3/4;margin:0 auto;border-radius:12px;padding:8px;background:linear-gradient(#262b66,#0d1030);box-shadow:0 0 0 2px #3a4194}
+canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pixelated;background:#04061a;touch-action:none}
+h1{font:15px/1.3 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 6px}
+.lead{margin:0 0 12px;color:var(--dim);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font:11px/1.4 "Press Start 2P",monospace;color:#fff;margin:0 0 10px}
+.sub2{margin:12px 0 4px;color:var(--dim);font-size:13px}
+.seg{display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin-top:6px;font-size:13px}
+.seg button{text-align:center;padding:6px 2px;font-size:12px;min-height:36px}
+.left{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pad{display:flex;gap:10px;width:100%;max-width:520px;user-select:none;-webkit-user-select:none}
+.track{flex:1;position:relative;height:66px;border-radius:33px;background:#11163d;border:2px solid #4a52b8;touch-action:none}
+.knob{position:absolute;top:7px;left:50%;width:76px;height:48px;border-radius:24px;background:linear-gradient(#a9c8ff,#5f8fe0);transform:translateX(-50%);box-shadow:0 2px 0 #2a3f80;pointer-events:none}
+.track::after{content:"◀  mueve la nave  ▶";position:absolute;inset:0;display:grid;place-items:center;color:#4a52b8;font-size:12px;pointer-events:none}
+.fire{width:104px;height:66px;border-radius:33px;background:#ff5a4e;border:2px solid #ffb3ad;color:#fff;font:12px "Press Start 2P",monospace;text-align:center;touch-action:none;-webkit-touch-callout:none}
+.fire.on{background:#ffd23f;color:#2a1600}
+.seg.two{grid-template-columns:72px repeat(2,minmax(0,1fr))}
+.seg small{display:block;font-size:10px;opacity:.8}
+.lv.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lv.w3 button{text-align:center}
+.lv small{display:block;font-size:11px;opacity:.8}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+button{font:14px Rubik,sans-serif;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:left}
+button:hover,button:focus-visible{border-color:var(--acc);outline:none}
+button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.row button{flex:1 1 auto;text-align:center}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px 40px;gap:2px 6px;align-items:center;margin-top:6px;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.rng.edit{border-color:var(--acc);background:#1a1f55}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px;pointer-events:none;opacity:.45}
+.rng.edit input{pointer-events:auto;opacity:1}
+.rng output{text-align:center;font-variant-numeric:tabular-nums;color:var(--acc)}
+.rng .st{min-height:36px;padding:0;text-align:center;font-size:20px;line-height:1}
+.lock{font-size:13px;color:var(--dim);margin:0 0 10px}
+.rng small{grid-column:1/-1;color:var(--dim);font-size:13px;margin-top:-2px}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:32px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:#0a0e2c;border-radius:8px;padding:8px;text-align:center}
+.stats b{display:block;font:15px "Press Start 2P",monospace;color:var(--acc);margin-bottom:4px}
+.stats span{font-size:12px;color:var(--dim)}
+.keys{font-size:13px;color:var(--dim)}
+kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
+#desc{font-size:13px;color:var(--dim);margin:8px 0 0}
+button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
+#fov{position:absolute;inset:8px;display:flex;align-items:flex-start;justify-content:center;background:#04061ae6;border-radius:6px;padding:12px;overflow:auto}
+#fov[hidden]{display:none}
+#comunes{padding:0}
+#comunes>summary{cursor:pointer;padding:12px 14px}
+#comunes>summary h2{display:inline;margin:0}
+#comunes>summary span{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+#comunes[open]>summary{border-bottom:1px solid var(--line)}
+#comunes>.card{border:0;border-radius:0;margin:0;background:none}
+[hidden]{display:none!important}
+.lv.w1{grid-template-columns:minmax(0,1fr)}
+#en{grid-template-columns:repeat(2,minmax(0,1fr))}
+#en button{min-height:52px}
+.enlace{color:var(--acc);font-size:13px}
+/* menú de fichas (mismo aspecto en juego.html y laboratorio.html) */
+.fpanel,.panel.fp{width:100%;max-width:400px;text-align:center}
+.fpanel h2,.panel.fp h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
+.fsub,.fnota,.panel .fsub,.panel .fnota{margin:6px 0;font-size:13px;color:var(--dim)}
+.fsel{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fsel button,.fmejs button{font:14px Rubik,sans-serif;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:center}
+.fsel button{min-height:36px;padding:4px}
+.fsel button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.fsel button:disabled,.fmejs button:disabled{opacity:.35;cursor:default}
+.fmejs{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fmejs b{text-align:center;color:var(--dim);font-weight:400}
+.fmejs button{min-height:40px;padding:3px 2px;font-size:12px;line-height:1.15}
+.fmejs button small{display:block;font-size:10px;opacity:.8}
+.fmejs button.e1{border-color:#5df28a;color:#5df28a}
+.fmejs button.e2{border-color:var(--acc);color:var(--acc);opacity:1}
+.fnota i{font-style:normal}.fnota .c1{color:#5df28a}.fnota .c2{color:var(--acc)}
+.fpanel .btns,.panel.fp .btns{margin:10px 0 4px}
+.fpanel .btns button,.panel.fp .btns button{width:100%;text-align:center;font:12px "Press Start 2P",monospace;min-height:44px}
+.fpanel .btns button.main{background:var(--acc);color:#2a1600;border-color:#fff3b0}
+/* botón FICHAS, debajo de FUEGO */
+.pbtns{display:flex;flex-direction:column;gap:6px}
+.fichb{width:104px;height:34px;border-radius:17px;background:#1a1f55;border:2px solid var(--acc);color:var(--acc);font:9px "Press Start 2P",monospace;text-align:center;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
+.fichb[hidden]{display:none}
+</style>
+<div class="wrap">
+  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas></div>
+  <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><div class="pbtns"><button class="fire" id="fb">FUEGO</button></div></div></div>
+  <div>
+    <h1>Laboratorio de ideas</h1>
+    <p class="lead">Enemigos nuevos para probar y elegir. Ninguno está aún en el juego: cuando uno te guste, copia sus ajustes y pégamelos. <a class="enlace" href="laboratorio.html">Laboratorio de siempre →</a></p>
+    <section class="card"><h2>Tu disparo</h2>
+      <div class="lv" id="lv"></div>
+      <p class="sub2">O combínalo a mano:</p>
+      <div class="seg" id="pS"><span>Lentos</span></div>
+      <div class="seg" id="pF"><span>Rápidos</span></div>
+      <label class="chk"><input type="checkbox" id="god" checked> Invencible (los golpes se cuentan, pero no mueres; sin marcar, un golpe repite la oleada)</label>
+      <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>1</kbd>–<kbd>8</kbd> nivel · en móvil, la barra y el botón FUEGO</p>
+    </section>
+    <section class="card" id="cSel"><h2>Enemigos</h2>
+      <div class="lv" id="en"></div>
+      <p id="desc"></p>
+      <h2 style="margin-top:14px">Oleadas</h2>
+      <div class="lv" id="ol"></div>
+      <div class="row"><button id="reset">Empezar de cero</button><button id="copy">Copiar ajustes para Claude</button></div>
+    </section>
+    <div id="tarjetas"></div>
+  </div>
+</div>
+<!--SCRIPT-->
+</body>
+</html>

@@ -4,6 +4,7 @@ Matamarcianos inspirado en **Galacta: The Battle for Saturn** (1992). Se juega e
 
 - **Juego:** `docs/index.html`
 - **Laboratorio:** `docs/laboratorio.html`, para probar y ajustar cada mecánica con barras antes de pasarla al juego.
+- **Laboratorio de ideas:** `docs/ideas.html`, 22 enemigos nuevos para probar y elegir cuáles pasan al juego.
 
 Los dos son archivos únicos: se pueden abrir con doble clic en Windows sin instalar nada y funcionan sin internet.
 
@@ -32,7 +33,12 @@ src/
     enemyShots.js    bombas, balas dirigidas y balas con inercia
   enemies/
     murcielago.js    murciélagos verdes: recorrido, disparos y valores ajustados
+    asteroide.js · campo.js · jefe.js   asteroides, campos de asteroides y el jefe final
     index.js         registro de enemigos
+  ideas/           laboratorio de ideas: un fichero por enemigo de prueba
+    comun.js         cómo es un enemigo de ideas y piezas comunes
+    index.js         registro, en el orden del selector
+    main.js          la página
   levels.js        orden de los niveles del juego
   game/main.js     el juego
   lab/main.js      el laboratorio
@@ -52,7 +58,7 @@ Necesitas [Node.js](https://nodejs.org) 18 o superior. No hay dependencias que i
 node tools/build.mjs
 ```
 
-El comando genera `docs/index.html` y `docs/laboratorio.html`. Hay que ejecutarlo después de cada cambio en `src/` o `pages/`.
+El comando genera `docs/index.html`, `docs/laboratorio.html` y `docs/ideas.html`. Hay que ejecutarlo después de cada cambio en `src/` o `pages/`.
 
 Para probarlo todo (build incluido) hace falta además [Playwright](https://playwright.dev), instalado fuera del repo en `~/.local/share/dg-pruebas`:
 
@@ -66,6 +72,7 @@ En el repositorio, ve a **Settings → Pages**. En "Build and deployment", elige
 
 - el juego estará en `https://berto9202.github.io/defensa-galactica/`
 - el laboratorio en `https://berto9202.github.io/defensa-galactica/laboratorio.html`
+- el laboratorio de ideas en `https://berto9202.github.io/defensa-galactica/ideas.html`
 
 ## Añadir un enemigo nuevo
 

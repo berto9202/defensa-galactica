@@ -1,6 +1,6 @@
 # Tarea: laboratorio de ideas (22 enemigos nuevos para elegir)
 
-**Estado:** en curso
+**Estado:** hecha (esperando que Berto pruebe los enemigos)
 **Carril:** spec
 **Rama:** laboratorio-ideas
 **Fecha:** 2026-12-23
@@ -72,19 +72,60 @@ barras y elige cuáles pasan al juego.
   Si son divertidos, cuáles valen y con qué ajustes, lo decide Berto jugando.
 
 ## Checklist
-- [ ] Página `ideas.html` con disparo, Invencible, selector y tarjetas
-- [ ] 22 enemigos en `src/ideas/`
-- [ ] Comprobaciones en `tools/probar.mjs` y mosaico de capturas
-- [ ] `node tools/probar.mjs --capturas` en verde
+- [x] Página `ideas.html` con disparo, Invencible, selector y tarjetas
+- [x] 22 enemigos en `src/ideas/`
+- [x] Comprobaciones en `tools/probar.mjs` y mosaico de capturas
+- [x] `node tools/probar.mjs --capturas` en verde
 
 ## Pruebas
+2026-12-23, `node tools/probar.mjs --capturas`: todo en verde (juego y laboratorio de siempre también). Sección nueva:
 ```
-<salida>
+Laboratorio de ideas (docs/ideas.html)
+  ✔ hay 22 enemigos de ideas (47 oleadas en total)
+  ✔ cada enemigo tiene sus barras (sin claves repetidas) y arrancan con sus *_DEFAULTS
+  ✔ ningún enemigo comparte dibujo con otro
+  ✔ ejemplos de Berto: los zigzagueantes salen por abajo, tu bala rebota en el cristal y le baja el contador, los estorninos dejan libre el rincón (frente máx 410 px), los halcones aceleran al lanzarse
+  ✔ 1. zigzag: O1 9 s, 5 bajas, 3 se van, máx 8 enemigos y 0 balas · O2 10 s, 10 bajas, 6 se van, máx 16 enemigos y 0 balas · O3 10 s, 5 bajas, 3 se van, máx 8 enemigos y 16 balas
+  ✔ 2. cristal: O1 12 s, 1 bajas, 0 se van, máx 1 enemigos y 4 balas · O2 23 s, 3 bajas, 0 se van, máx 3 enemigos y 4 balas
+  ✔ 3. estornino: O1 10 s, 10 bajas, 4 se van, máx 14 enemigos y 0 balas · O2 10 s, 13 bajas, 1 se van, máx 14 enemigos y 0 balas · O3 18 s, 16 bajas, 12 se van, máx 18 enemigos y 0 balas
+  ✔ 4. halcon: O1 7 s, 4 bajas, 3 se van, máx 7 enemigos y 0 balas · O2 5 s, 5 bajas, 2 se van, máx 7 enemigos y 0 balas · O3 5 s, 5 bajas, 2 se van, máx 7 enemigos y 0 balas
+  ✔ 5. minador: O1 9 s, 6 bajas, 1 se van, máx 5 enemigos y 0 balas · O2 12 s, 10 bajas, 2 se van, máx 11 enemigos y 15 balas
+  ✔ 6. ciempies: O1 32 s, 12 bajas, 0 se van, máx 12 enemigos y 0 balas · O2 37 s, 24 bajas, 0 se van, máx 24 enemigos y 0 balas
+  ✔ 7. acorazado: O1 27 s, 0 bajas, 3 se van, máx 3 enemigos y 8 balas · O2 27 s, 0 bajas, 5 se van, máx 5 enemigos y 12 balas
+  ✔ 8. paracaidista: O1 17 s, 8 bajas, 0 se van, máx 5 enemigos y 0 balas · O2 10 s, 8 bajas, 0 se van, máx 6 enemigos y 0 balas
+  ✔ 9. parpadeo: O1 19 s, 1 bajas, 2 se van, máx 3 enemigos y 9 balas · O2 18 s, 0 bajas, 5 se van, máx 5 enemigos y 18 balas
+  ✔ 10. ballena: O1 56 s, 0 bajas, 1 se van, máx 1 enemigos y 6 balas
+  ✔ 11. ameba: O1 19 s, 7 bajas, 0 se van, máx 4 enemigos y 0 balas · O2 36 s, 17 bajas, 0 se van, máx 6 enemigos y 0 balas
+  ✔ 12. desviador: O1 10 s, 1 bajas, 0 se van, máx 1 enemigos y 3 balas · O2 29 s, 3 bajas, 0 se van, máx 3 enemigos y 8 balas
+  ✔ 13. lanza: O1 9 s, 6 bajas, 0 se van, máx 3 enemigos y 0 balas · O2 6 s, 4 bajas, 2 se van, máx 4 enemigos y 0 balas · O3 6 s, 3 bajas, 3 se van, máx 5 enemigos y 0 balas
+  ✔ 14. muro: O1 27 s, 22 bajas, 6 se van, máx 28 enemigos y 0 balas · O2 44 s, 63 bajas, 23 se van, máx 86 enemigos y 0 balas
+  ✔ 15. reflejo: O1 4 s, 1 bajas, 0 se van, máx 1 enemigos y 2 balas · O2 8 s, 2 bajas, 0 se van, máx 2 enemigos y 3 balas
+  ✔ 16. medusa: O1 13 s, 4 bajas, 0 se van, máx 4 enemigos y 63 balas · O2 20 s, 6 bajas, 0 se van, máx 6 enemigos y 64 balas
+  ✔ 17. tejedora: O1 6 s, 3 bajas, 0 se van, máx 1 enemigos y 0 balas · O2 9 s, 6 bajas, 0 se van, máx 3 enemigos y 0 balas
+  ✔ 18. remolino: O1 25 s, 8 bajas, 6 se van, máx 11 enemigos y 0 balas · O2 26 s, 24 bajas, 18 se van, máx 38 enemigos y 0 balas
+  ✔ 19. nodriza: O1 41 s, 26 bajas, 1 se van, máx 4 enemigos y 0 balas
+  ✔ 20. faro: O1 5 s, 1 bajas, 0 se van, máx 1 enemigos y 0 balas · O2 12 s, 3 bajas, 0 se van, máx 3 enemigos y 0 balas
+  ✔ 21. pelota: O1 19 s, 2 bajas, 0 se van, máx 2 enemigos y 0 balas · O2 20 s, 1 bajas, 3 se van, máx 4 enemigos y 0 balas
+  ✔ 22. mosquito: O1 19 s, 10 bajas, 2 se van, máx 12 enemigos y 0 balas · O2 19 s, 14 bajas, 4 se van, máx 18 enemigos y 0 balas · O3 20 s, 15 bajas, 9 se van, máx 24 enemigos y 0 balas
+  ✔ solo se ve la tarjeta del enemigo elegido, copiar lleva solo sus valores (y el disparo si se cambia), y sin Invencible un golpe repite la oleada
+  ✔ al volver a abrir el laboratorio de ideas sale el último enemigo elegido (lanza)
+  ✔ sin errores en la consola
+
+Capturas en .capturas/
+
+✔ Todo correcto
 ```
+- **Mosaico (`ideas-mosaico.png`):** los 22 a los 4 s de su oleada 1, cada uno con su dibujo y su forma de moverse
+  (zigzag en columna, cristal con contador, bandada a ras de nave, halcones en V, minas, ciempiés, escudos, paracaídas,
+  rombo con aviso, ballena, ameba, campo del desviador, lanza, muro con hueco, medusas con anillos, araña colgada,
+  espiral, nodriza con drones, faro, pelotas y mosquitos).
+- **Lo que dice el bot** (dispara recto y se pone bajo el enemigo más bajo, sin esquivar): a los Acorazados no les da
+  nunca (el escudo funciona); a la Ballena casi no le da, porque con la bala lenta hay que adelantar el tiro; el Muro
+  y el Remolino son las oleadas con más enemigos (86 y 38 a la vez). Todas las oleadas acaban: entre 4 s y 56 s.
 
 ## Fuera de alcance
 - Pasar enemigos al juego (cuando Berto elija).
 - Quitar del laboratorio de siempre las pruebas de disparo.
 
 ## Siguiente paso
-Programar el laboratorio y los enemigos.
+Berto prueba los 22 en `docs/ideas.html` y dice cuáles le gustan (con sus ajustes). Cada elegido pasa al juego con la skill `nuevo-enemigo`, con una ficha corta porque ya está probado.

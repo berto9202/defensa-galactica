@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio de ideas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Laboratorio de ideas: misma cara que el laboratorio de siempre (laboratorio.html), con su selector de enemigos.
+   VOICE: banco de pruebas de un juego arcade: técnico pero amable
+   IDEA: la pantalla del juego junto a un panel de mandos de taller
+   PICTURE: el propio juego en marcha, a la izquierda
+   COLOUR and TYPE: noche espacial #070a24, acento amarillo #ffd23f; Press Start 2P para rótulos, Rubik para texto
+   LAYOUT: juego + panel lateral; en móvil, juego arriba y panel debajo */
+:root{color-scheme:dark;--bg:#070a24;--card:#11163d;--line:#2a3180;--ink:#e9ecff;--dim:#9aa3d6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;max-width:1100px;margin:0 auto;padding:14px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.screen{position:relative;width:min(100%,calc((100vh - 110px)*.75));max-width:520px;aspect-ratio:3/4;margin:0 auto;border-radius:12px;padding:8px;background:linear-gradient(#262b66,#0d1030);box-shadow:0 0 0 2px #3a4194}
+canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pixelated;background:#04061a;touch-action:none}
+h1{font:15px/1.3 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 6px}
+.lead{margin:0 0 12px;color:var(--dim);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font:11px/1.4 "Press Start 2P",monospace;color:#fff;margin:0 0 10px}
+.sub2{margin:12px 0 4px;color:var(--dim);font-size:13px}
+.seg{display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin-top:6px;font-size:13px}
+.seg button{text-align:center;padding:6px 2px;font-size:12px;min-height:36px}
+.left{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pad{display:flex;gap:10px;width:100%;max-width:520px;user-select:none;-webkit-user-select:none}
+.track{flex:1;position:relative;height:66px;border-radius:33px;background:#11163d;border:2px solid #4a52b8;touch-action:none}
+.knob{position:absolute;top:7px;left:50%;width:76px;height:48px;border-radius:24px;background:linear-gradient(#a9c8ff,#5f8fe0);transform:translateX(-50%);box-shadow:0 2px 0 #2a3f80;pointer-events:none}
+.track::after{content:"◀  mueve la nave  ▶";position:absolute;inset:0;display:grid;place-items:center;color:#4a52b8;font-size:12px;pointer-events:none}
+.fire{width:104px;height:66px;border-radius:33px;background:#ff5a4e;border:2px solid #ffb3ad;color:#fff;font:12px "Press Start 2P",monospace;text-align:center;touch-action:none;-webkit-touch-callout:none}
+.fire.on{background:#ffd23f;color:#2a1600}
+.seg.two{grid-template-columns:72px repeat(2,minmax(0,1fr))}
+.seg small{display:block;font-size:10px;opacity:.8}
+.lv.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lv.w3 button{text-align:center}
+.lv small{display:block;font-size:11px;opacity:.8}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+button{font:14px Rubik,sans-serif;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:left}
+button:hover,button:focus-visible{border-color:var(--acc);outline:none}
+button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.row button{flex:1 1 auto;text-align:center}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px 40px;gap:2px 6px;align-items:center;margin-top:6px;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.rng.edit{border-color:var(--acc);background:#1a1f55}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px;pointer-events:none;opacity:.45}
+.rng.edit input{pointer-events:auto;opacity:1}
+.rng output{text-align:center;font-variant-numeric:tabular-nums;color:var(--acc)}
+.rng .st{min-height:36px;padding:0;text-align:center;font-size:20px;line-height:1}
+.lock{font-size:13px;color:var(--dim);margin:0 0 10px}
+.rng small{grid-column:1/-1;color:var(--dim);font-size:13px;margin-top:-2px}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:32px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:#0a0e2c;border-radius:8px;padding:8px;text-align:center}
+.stats b{display:block;font:15px "Press Start 2P",monospace;color:var(--acc);margin-bottom:4px}
+.stats span{font-size:12px;color:var(--dim)}
+.keys{font-size:13px;color:var(--dim)}
+kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
+#desc{font-size:13px;color:var(--dim);margin:8px 0 0}
+button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
+#fov{position:absolute;inset:8px;display:flex;align-items:flex-start;justify-content:center;background:#04061ae6;border-radius:6px;padding:12px;overflow:auto}
+#fov[hidden]{display:none}
+#comunes{padding:0}
+#comunes>summary{cursor:pointer;padding:12px 14px}
+#comunes>summary h2{display:inline;margin:0}
+#comunes>summary span{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+#comunes[open]>summary{border-bottom:1px solid var(--line)}
+#comunes>.card{border:0;border-radius:0;margin:0;background:none}
+[hidden]{display:none!important}
+.lv.w1{grid-template-columns:minmax(0,1fr)}
+#en{grid-template-columns:repeat(2,minmax(0,1fr))}
+#en button{min-height:52px}
+.enlace{color:var(--acc);font-size:13px}
+/* menú de fichas (mismo aspecto en juego.html y laboratorio.html) */
+.fpanel,.panel.fp{width:100%;max-width:400px;text-align:center}
+.fpanel h2,.panel.fp h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
+.fsub,.fnota,.panel .fsub,.panel .fnota{margin:6px 0;font-size:13px;color:var(--dim)}
+.fsel{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fsel button,.fmejs button{font:14px Rubik,sans-serif;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:center}
+.fsel button{min-height:36px;padding:4px}
+.fsel button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.fsel button:disabled,.fmejs button:disabled{opacity:.35;cursor:default}
+.fmejs{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fmejs b{text-align:center;color:var(--dim);font-weight:400}
+.fmejs button{min-height:40px;padding:3px 2px;font-size:12px;line-height:1.15}
+.fmejs button small{display:block;font-size:10px;opacity:.8}
+.fmejs button.e1{border-color:#5df28a;color:#5df28a}
+.fmejs button.e2{border-color:var(--acc);color:var(--acc);opacity:1}
+.fnota i{font-style:normal}.fnota .c1{color:#5df28a}.fnota .c2{color:var(--acc)}
+.fpanel .btns,.panel.fp .btns{margin:10px 0 4px}
+.fpanel .btns button,.panel.fp .btns button{width:100%;text-align:center;font:12px "Press Start 2P",monospace;min-height:44px}
+.fpanel .btns button.main{background:var(--acc);color:#2a1600;border-color:#fff3b0}
+/* botón FICHAS, debajo de FUEGO */
+.pbtns{display:flex;flex-direction:column;gap:6px}
+.fichb{width:104px;height:34px;border-radius:17px;background:#1a1f55;border:2px solid var(--acc);color:var(--acc);font:9px "Press Start 2P",monospace;text-align:center;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
+.fichb[hidden]{display:none}
+</style>
+<div class="wrap">
+  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas></div>
+  <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><div class="pbtns"><button class="fire" id="fb">FUEGO</button></div></div></div>
+  <div>
+    <h1>Laboratorio de ideas</h1>
+    <p class="lead">Enemigos nuevos para probar y elegir. Ninguno está aún en el juego: cuando uno te guste, copia sus ajustes y pégamelos. <a class="enlace" href="laboratorio.html">Laboratorio de siempre →</a></p>
+    <section class="card"><h2>Tu disparo</h2>
+      <div class="lv" id="lv"></div>
+      <p class="sub2">O combínalo a mano:</p>
+      <div class="seg" id="pS"><span>Lentos</span></div>
+      <div class="seg" id="pF"><span>Rápidos</span></div>
+      <label class="chk"><input type="checkbox" id="god" checked> Invencible (los golpes se cuentan, pero no mueres; sin marcar, un golpe repite la oleada)</label>
+      <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>1</kbd>–<kbd>8</kbd> nivel · en móvil, la barra y el botón FUEGO</p>
+    </section>
+    <section class="card" id="cSel"><h2>Enemigos</h2>
+      <div class="lv" id="en"></div>
+      <p id="desc"></p>
+      <h2 style="margin-top:14px">Oleadas</h2>
+      <div class="lv" id="ol"></div>
+      <div class="row"><button id="reset">Empezar de cero</button><button id="copy">Copiar ajustes para Claude</button></div>
+    </section>
+    <div id="tarjetas"></div>
+  </div>
+</div>
+<script>
+// Generado por tools/build.mjs a partir de src/. No editar a mano.
+(() => {
+'use strict';
+// ── src/core/base.js ──
+// Medidas de la pantalla y utilidades comunes.
+// La pantalla lógica mide siempre 480×640; el canvas se escala con CSS.
+const W = 480, H = 640;
+const PY = H - 44;                 // altura fija de la nave del jugador
+const TAU = Math.PI * 2;
+const FONT = '"Press Start 2P",monospace';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ── src/core/audio.js ──
+// Sonidos sintetizados con Web Audio (no hay archivos de audio).
+
+const audio = { muted: false, ctx: null };
+
+function audioCtx() {
+  try {
+    audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+  } catch (e) { }
+  return audio.ctx;
+}
+
+// Pitido: frecuencia, duración, forma de onda, volumen y deslizamiento de tono
+function snd(f, d, type = 'square', v = .03, slide = 0) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) { }
+}
+
+// Explosión: ruido filtrado
+function boom(v = .2, d = .45) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0);
+    for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = v;
+    s.buffer = b; s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  } catch (e) { }
+}
+
+// ── src/core/input.js ──
+// Mandos: teclado, barra táctil para mover y botón FUEGO.
+
+// keys: teclas pulsadas (en minúsculas) · trkX: destino marcado en la barra
+// fire: botón FUEGO mantenido · tap: se pulsó disparar en este fotograma
+// Medio ancho del mando de la barra (76 px en pages/*.html)
+const TRK_KNOB_HALF = 38;
+const input = { keys: {}, trkX: null, fire: false, tap: false };
+
+// buttonSpace: si es true, Espacio pulsa el botón que tenga el foco (menús del juego)
+function setupInput({ track, fireBtn, onKey, onBlur, buttonSpace = true }) {
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (e.target.tagName === 'INPUT' && k !== ' ') return;
+    // Espacio sobre un botón con foco lo pulsa; en el resto evitamos que la página se desplace
+    if (['arrowleft', 'arrowright', ' '].includes(k) && !(buttonSpace && e.target.tagName === 'BUTTON')) e.preventDefault();
+    const first = !input.keys[k];
+    input.keys[k] = true;
+    if (first && (k === ' ' || k === 'z')) input.tap = true;
+    if (onKey) onKey(k, first, e);
+  });
+  addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
+  addEventListener('blur', () => {
+    for (const k in input.keys) input.keys[k] = false;
+    input.fire = false; fireBtn.classList.remove('on');
+    if (onBlur) onBlur();
+  });
+
+  // Barra: la nave va hacia donde está el dedo, a la misma velocidad que con teclado.
+  // El dedo manda el CENTRO del mando: los últimos TRK_KNOB_HALF px de cada lado cuentan como "a tope".
+  const tset = e => { const r = track.getBoundingClientRect(); input.trkX = 18 + clamp((e.clientX - r.left - TRK_KNOB_HALF) / (r.width - 2 * TRK_KNOB_HALF), 0, 1) * (W - 36); };
+  track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); tset(e); });
+  track.addEventListener('pointermove', e => { if (track.hasPointerCapture(e.pointerId)) tset(e); });
+  track.addEventListener('pointerup', () => input.trkX = null);
+  track.addEventListener('pointercancel', () => input.trkX = null);
+
+  // FUEGO: mantenido dispara en cuanto hay cupo
+  fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); fireBtn.setPointerCapture(e.pointerId); input.fire = true; input.tap = true; fireBtn.classList.add('on'); audioCtx(); });
+  const up = () => { input.fire = false; fireBtn.classList.remove('on'); };
+  fireBtn.addEventListener('pointerup', up);
+  fireBtn.addEventListener('pointercancel', up);
+  fireBtn.addEventListener('lostpointercapture', up);
+  fireBtn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// Coloca el mando de la barra según la posición de la nave
+function placeKnob(knob, px) {
+  const f = (px - 18) / (W - 36);
+  knob.style.left = `calc(${f * 100}% + ${TRK_KNOB_HALF - f * 2 * TRK_KNOB_HALF}px)`;
+}
+
+const firePressed = () => input.keys[' '] || input.keys.z || input.fire;
+
+// ── src/core/sprites.js ──
+// Dibujos en pixel art: cada letra es un color de PAL, el punto es transparente.
+
+const PAL = {
+  r: '#ff5a4e', y: '#ffd23f', w: '#ffffff', g: '#5df28a', c: '#36d6ff', p: '#c77dff', k: '#1a1030',
+  b: '#7fb2ff', o: '#ff9a3c', d: '#2a9a55', B: '#3d6bff', m: '#ff4fd8',
+  // rocas: gris (a), gris oscuro (A), brillo (l), marrón (n), marrón oscuro (N), marrón claro (q)
+  a: '#8a8496', A: '#56506a', l: '#c4bfd0', n: '#8f6b4c', N: '#5a4231', q: '#b8916a'
+};
+
+// Los dibujos se pintan una vez en un canvas aparte y luego se copian en cada fotograma. Al dejar la pestaña
+// en segundo plano, el navegador puede vaciar esos canvas para ahorrar memoria (la nave, los enemigos y las
+// fichas desaparecían, pero no las balas, que se pintan de cero cada fotograma). Por eso cada dibujo apunta
+// cómo pintarse y se repinta al volver a la pestaña o cuando el navegador avisa de que ha recuperado el canvas.
+const SPR_TODOS = [];   // { c: canvas, repinta: función que lo vuelve a pintar }
+function sprCanvas(w, h, pintar) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  // willReadFrequently: el canvas vive en memoria normal y no en la tarjeta gráfica, que es la que se vacía
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const repinta = () => { g.clearRect(0, 0, w, h); pintar(g); };
+  c.addEventListener('contextrestored', repinta);
+  SPR_TODOS.push({ c, repinta }); repinta();
+  return c;
+}
+function sprRepintar() { for (const d of SPR_TODOS) d.repinta(); }
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sprRepintar(); });
+  addEventListener('pageshow', sprRepintar);
+}
+
+// Convierte filas de letras en un canvas; s = tamaño de cada píxel. Guarda las filas en c.filas
+// para que la colisión no dependa de los píxeles del canvas.
+function spr(rows, s = 3) {
+  const c = sprCanvas(rows[0].length * s, rows.length * s, g =>
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(i * s, j * s, s, s); } })));
+  c.filas = rows; c.escala = s;
+  return c;
+}
+
+// Solo para tools/probar.mjs: vaciar todos los dibujos (como hace el navegador) y contar sus píxeles pintados
+const SPR_PRUEBA = {
+  vaciar: () => { for (const { c } of SPR_TODOS) c.getContext('2d').clearRect(0, 0, c.width, c.height); },
+  pixeles: () => SPR_TODOS.reduce((n, { c }) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }, 0)
+};
+
+const SHIP = spr([".....w.....", ".....w.....", "....bwb....", "....bwb....", "...bbwbb...", "r..bcccb..r", "b.bbbbbbb.b", "bbbbbbbbbbb", "bb.bo.ob.bb", "....o.o...."]);
+const MINI_SHIP = spr([".....w.....", "....bwb....", "...bbwbb...", "b.bbbbbbb.b", "bbbbbbbbbbb"], 2);
+
+// ── src/core/world.js ──
+// Estado de una partida o prueba (nave, balas, enemigos, partículas) y lo que es común a todos.
+
+// P: nave · pb: balas del jugador · eb: balas enemigas · en: enemigos · ast: asteroides (aparte: no cuentan
+// para acabar la oleada) · fl: fotograma
+function makeWorld() {
+  return { P: { x: W / 2, vx: 0, inv: 0, cs: 0, cf: 0 }, pb: [], eb: [], en: [], ast: [], parts: [], fl: 0, vid: 0 };
+}
+
+// La nave solo se mueve en horizontal. vx se guarda para la inercia de la bala lenta.
+function movePlayer(G) {
+  const P = G.P, k = input.keys, ox = P.x;
+  const dx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0);
+  if (dx) P.x += dx * 5;
+  else if (input.trkX !== null) P.x += clamp(input.trkX - P.x, -5, 5);
+  P.x = clamp(P.x, 18, W - 18);
+  P.vx = P.x - ox;
+  if (P.cs > 0) P.cs--;
+  if (P.cf > 0) P.cf--;
+  if (P.inv > 0) P.inv--;
+}
+
+function explode(G, x0, y0, c, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = rnd(1, 3.5);
+    G.parts.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(20, 40), c: Math.random() < .3 ? '#fff' : c });
+  }
+}
+
+function stepParticles(G) {
+  for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.vy *= .96; p.l--; }
+  G.parts = G.parts.filter(p => p.l > 0);
+}
+
+function drawParticles(x, G) {
+  for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 20); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  x.globalAlpha = 1;
+}
+
+// Fondo de estrellas en tres capas
+const STARS = [...Array(80)].map((_, i) => ({ x: Math.random() * W, y: Math.random() * H, l: i % 3 }));
+function stepStars() {
+  for (const s of STARS) { s.y += [.3, .7, 1.4][s.l]; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } }
+}
+function drawBackground(x) {
+  x.fillStyle = '#04061a'; x.fillRect(0, 0, W, H);
+  for (const s of STARS) { x.fillStyle = ['#4a5296', '#a7b0ff', '#fff'][s.l]; x.fillRect(s.x, s.y, 1 + s.l, 1 + s.l); }
+}
+
+// Nave con llama del motor; parpadea mientras es invulnerable
+function drawShip(x, G) {
+  const P = G.P;
+  if (P.inv > 0 && (P.inv >> 2) % 2) return;
+  x.fillStyle = G.fl % 4 < 2 ? '#ff9a3c' : '#ffd23f';
+  x.fillRect(P.x - 5, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.fillRect(P.x + 2, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.drawImage(SHIP, P.x - SHIP.width / 2, PY - SHIP.height / 2);
+}
+
+// ── src/core/playerShots.js ──
+// Disparo del jugador: ráfagas de balas lentas (aceleran y heredan la inercia lateral) y rápidas.
+// Cada tipo tiene su propio cupo de ráfagas en pantalla: en cuanto se libera una, se puede volver a disparar.
+
+const SHOT_DEFAULTS = {
+  cap: 2,      // ráfagas en pantalla por tipo
+  gap: 6,      // fotogramas mínimos entre ráfagas
+  s0: 1.25,    // bala lenta: velocidad al salir
+  sac: .14,    // bala lenta: aceleración por fotograma
+  smax: 10,    // bala lenta: velocidad máxima
+  in: .5,      // bala lenta: inercia lateral heredada de la nave
+  fv: 11       // bala rápida: velocidad
+};
+
+// Patrones de ráfaga: 0 nada, 1 central, 2 laterales, 3 los tres
+const PATTERNS = ['Nada', 'Central', 'Laterales', 'Los tres'];
+const OFFSETS = [[], [0], [-11, 11], [-11, 0, 11]];
+// Niveles del original: [nombre, patrón lento, patrón rápido]
+const SHOT_LEVELS = [['1 lento', 1, 0], ['1 rápido', 0, 1], ['2 rápidos laterales', 0, 2], ['3 rápidos', 0, 3], ['3 lentos', 3, 0], ['3 lentos + 1 rápido', 3, 1], ['3 lentos + 2 rápidos', 3, 2], ['3 lentos + 3 rápidos', 3, 3]];
+
+// Ráfagas vivas de un tipo (una ráfaga cuenta mientras le quede alguna bala)
+const liveVolleys = (G, slow) => new Set(G.pb.filter(b => b.slow === slow).map(b => b.v)).size;
+
+// Intenta disparar; devuelve 0 si no salió nada, 1 si salió lenta, 2 si salió rápida
+function firePlayer(G, cfg, slowPat, fastPat) {
+  const P = G.P; let did = 0;
+  if (slowPat && P.cs <= 0 && liveVolleys(G, true) < cfg.cap) {
+    G.vid++;
+    for (const o of OFFSETS[slowPat]) G.pb.push({ x: P.x + o, y: PY - 14, vx: P.vx * cfg.in, vy: -cfg.s0, slow: true, v: G.vid });
+    P.cs = cfg.gap; did = 1;
+  }
+  if (fastPat && P.cf <= 0 && liveVolleys(G, false) < cfg.cap) {
+    G.vid++;
+    for (const o of OFFSETS[fastPat]) G.pb.push({ x: P.x + o, y: PY - 16, vx: 0, vy: -cfg.fv, slow: false, v: G.vid });
+    P.cf = cfg.gap; did = 2;
+  }
+  if (did) snd(did === 1 ? 600 : 900, .07, 'square', .025, -450);
+  return did;
+}
+
+function stepPlayerShots(G, cfg) {
+  for (const b of G.pb) { if (b.slow) b.vy = Math.max(-cfg.smax, b.vy - cfg.sac); b.x += b.vx; b.y += b.vy; }
+}
+
+function prunePlayerShots(G, W) {
+  G.pb = G.pb.filter(b => !b.dead && b.y > -20 && b.x > -20 && b.x < W + 20);
+}
+
+function drawPlayerShots(x, G) {
+  for (const b of G.pb) {
+    if (b.slow) { x.fillStyle = '#ff9a3c'; x.beginPath(); x.arc(b.x, b.y, 4, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.fillRect(b.x - 1, b.y - 1, 2, 2); }
+    else { x.fillStyle = '#ffd23f'; x.fillRect(b.x - 1.5, b.y - 7, 3, 14); }
+  }
+}
+
+// ── src/core/collision.js ──
+// Colisiones con la nave del jugador, según la forma del dibujo (la misma en el juego y en el laboratorio).
+//  · balas y bombas: matan si su CENTRO cae sobre un píxel de la nave (alas incluidas, huecos no)
+//  · enemigos: matan si algún píxel de su dibujo toca un píxel de la nave
+
+// Máscara de un dibujo: qué píxeles no son transparentes. Se calcula una vez por dibujo, a partir de sus filas de
+// letras (c.filas) y no de los píxeles del canvas, que el navegador puede vaciar con la pestaña en segundo plano.
+const COL_MASKS = new WeakMap();
+function spriteMask(c) {
+  let m = COL_MASKS.get(c);
+  if (!m) {
+    m = { w: c.width, h: c.height, on: new Uint8Array(c.width * c.height) };
+    if (c.filas) {
+      const s = c.escala;
+      c.filas.forEach((r, j) => [...r].forEach((ch, i) => {
+        if (PAL[ch]) for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) m.on[(j * s + y) * m.w + i * s + x] = 1;
+      }));
+    } else {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 0; i < m.on.length; i++) m.on[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    }
+    COL_MASKS.set(c, m);
+  }
+  return m;
+}
+
+// Esquina superior izquierda de la nave dibujada (drawShip la centra en P.x, PY)
+const shipLeft = P => P.x - SHIP.width / 2;
+const SHIP_TOP = PY - SHIP.height / 2;
+
+// ¿El punto (x, y) está sobre un píxel de la nave?
+function pointHitsShip(P, x, y) {
+  const m = spriteMask(SHIP), i = Math.floor(x - shipLeft(P)), j = Math.floor(y - SHIP_TOP);
+  return i >= 0 && j >= 0 && i < m.w && j < m.h && m.on[j * m.w + i] === 1;
+}
+
+// ¿Algún píxel del dibujo spr, centrado en (ex, ey), toca un píxel de la nave?
+function spriteHitsShip(P, spr, ex, ey) {
+  const a = spriteMask(SHIP), b = spriteMask(spr);
+  const ax = Math.round(shipLeft(P)), ay = Math.round(SHIP_TOP);
+  const bx = Math.round(ex - b.w / 2), by = Math.round(ey - b.h / 2);
+  const x0 = Math.max(ax, bx), x1 = Math.min(ax + a.w, bx + b.w), y0 = Math.max(ay, by), y1 = Math.min(ay + a.h, by + b.h);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++)
+    if (a.on[(y - ay) * a.w + x - ax] && b.on[(y - by) * b.w + x - bx]) return true;
+  return false;
+}
+
+// Laboratorio: pinta las zonas que cuentan. La nave y los enemigos en rojo translúcido;
+// de cada bala enemiga, su centro (el punto que tiene que caer sobre la nave).
+const COL_TINTS = new WeakMap();
+function tinted(spr) {
+  let t = COL_TINTS.get(spr);
+  if (!t) {
+    const m = spriteMask(spr);
+    t = sprCanvas(m.w, m.h, g => { g.fillStyle = '#ff2a2a'; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.on[j * m.w + i]) g.fillRect(i, j, 1, 1); });
+    COL_TINTS.set(spr, t);
+  }
+  return t;
+}
+function drawCollisionZones(x, G, enemySprite) {
+  x.save(); x.globalAlpha = .55;
+  x.drawImage(tinted(SHIP), Math.round(shipLeft(G.P)), Math.round(SHIP_TOP));
+  for (const e of G.en) { const s = enemySprite(e); if (s && e.y > -30) x.drawImage(tinted(s), Math.round(e.x - s.width / 2), Math.round(e.y - s.height / 2)); }
+  x.globalAlpha = 1; x.fillStyle = '#ffff00';
+  for (const b of G.eb) { x.fillRect(Math.floor(b.x) - 1, Math.floor(b.y) - 1, 3, 3); }
+  x.restore();
+}
+
+// ── src/ideas/comun.js ──
+// LABORATORIO DE IDEAS: piezas comunes de los enemigos de prueba (src/ideas/*.js).
+// Cada enemigo de ideas es un objeto IDEA_<NOMBRE> con:
+//   id, n (nombre), corto (para su botón), d (descripción), oleadas (1–3), olas (qué trae cada oleada),
+//   D (sus *_DEFAULTS), barras ([clave, texto, mín, máx, paso, nota]), dibujos (sus dibujos: no se comparten),
+//   crear(G, w, c) pone la oleada w · paso(G, c) lo de toda la oleada (opcional) · mover(G, e, c) cada enemigo
+//   golpe(G, e, b, c) cuando una bala tuya le da (opcional: por defecto pierde un golpe de vida)
+//   choca(G, e, c) peligros que no son su dibujo, como un rayo (opcional) · dibujar(x, e, fl, G, c) (opcional)
+// G.ola: estado de la oleada (w, t y lo que guarde cada enemigo). G.ola.pend > 0: aún faltan enemigos por salir.
+// Cada enemigo: e.dead (muere o desaparece) · e.muerto (lo has matado tú) · e.fuera (se ha ido: se escapa)
+// e.oculto (ni se ve ni se toca) · e.intocable (se ve pero tus balas lo atraviesan y no choca)
+
+// Enemigo nuevo en la oleada. hp: golpes que aguanta. caja: mitad del ancho y del alto donde le dan tus balas.
+function ideaNuevo(G, k, x, y, o = {}) {
+  const e = { k, x, y, vx: 0, vy: 0, hp: 1, t: 0, fl: 0, caja: { hitW: 12, hitH: 10 }, ...o };
+  e.hp0 = e.hp; G.en.push(e); return e;
+}
+
+// Bala enemiga del laboratorio de ideas (sin la gravedad común): ax, ay aceleración · r radio · c color · vida
+function ideaBala(G, x, y, vx, vy, o = {}) {
+  const b = { x, y, vx, vy, ax: 0, ay: 0, r: 3, c: '#ff5a4e', vida: 1200, ...o };
+  G.ib.push(b); return b;
+}
+function ideaHacia(x, y, tx, ty, v) { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1; return [dx / d * v, dy / d * v]; }
+function ideaApunta(G, e, v, o) { const [vx, vy] = ideaHacia(e.x, e.y, G.P.x, PY, v); return ideaBala(G, e.x, e.y + 6, vx, vy, o); }
+function ideaAnillo(G, x, y, n, v, giro = 0, o) {
+  for (let i = 0; i < n; i++) { const a = giro + TAU * i / n; ideaBala(G, x, y, Math.cos(a) * v, Math.sin(a) * v, o); }
+}
+
+function ideaMuere(G, e, c = '#ff9a3c', n = 16) {
+  if (e.dead) return;
+  e.dead = e.muerto = true; explode(G, e.x, e.y, c, n); snd(160, .15, 'sawtooth', .03, -80);
+}
+function ideaDanar(G, e, c) { e.fl = 6; if (--e.hp <= 0) ideaMuere(G, e, c); else snd(520, .05, 'square', .02); }
+const ideaAcierta = (b, e) => Math.abs(b.x - e.x) < e.caja.hitW && Math.abs(b.y - e.y) < e.caja.hitH;
+const ideaFuera = (e, m = 60) => e.y > H + m || e.x < -m || e.x > W + m;
+const ideaSeg = s => Math.max(1, Math.round(s * 60));   // segundos → fotogramas
+// Diferencia entre dos ángulos, de −π a π
+const ideaAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+// Dibujo por defecto: su dibujo (girado si tiene rot, transparente si tiene alpha) y un destello al recibir un golpe
+function ideaPintar(x, e, s = e.spr) {
+  if (!s) return;
+  x.save(); x.translate(e.x, e.y); if (e.rot) x.rotate(e.rot); if (e.alpha != null) x.globalAlpha = e.alpha;
+  x.drawImage(s, -s.width / 2, -s.height / 2);
+  if (e.fl > 0 && e.fl % 2) { x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); }
+  x.restore();
+}
+
+// ── src/ideas/zigzag.js ──
+// IDEA: Zigzagueantes. Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo
+// sin volver. Oleada 2: dos columnas que se cruzan. Oleada 3: zigzag más ancho y disparan en algunos giros.
+
+const ZZ_DEFAULTS = { zz_n: 8, zz_vy: 1.6, zz_amp: 90, zz_per: 1.6, zz_sep: 34, zz_tiro: .5, zz_vb: 3 };
+const ZZ_SPR = spr(["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."]);
+// Onda en triángulo, de −1 a 1: los giros son secos
+const zzTri = s => { const f = s - Math.floor(s); return f < .5 ? 4 * f - 1 : 3 - 4 * f; };
+
+const IDEA_ZIGZAG = {
+  id: 'zigzag', n: 'Zigzagueantes', corto: 'bajan en zigzag y salen por abajo',
+  d: 'Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo sin volver. Un golpe basta.',
+  oleadas: 3, olas: ['una columna', 'dos columnas cruzadas', 'zigzag ancho: disparan al girar'],
+  D: ZZ_DEFAULTS,
+  barras: [
+    ['zz_n', 'Naves por columna', 3, 16, 1], ['zz_vy', 'Velocidad de bajada', .5, 4, .1],
+    ['zz_amp', 'Anchura del zigzag', 20, 200, 5, 'Píxeles a cada lado del centro'], ['zz_per', 'Segundos por vaivén', .4, 4, .1],
+    ['zz_sep', 'Separación entre naves', 18, 80, 2], ['zz_tiro', 'Oleada 3: probabilidad de disparar en un giro', 0, 1, .05],
+    ['zz_vb', 'Oleada 3: velocidad de la bala', 1, 6, .25]
+  ],
+  dibujos: [ZZ_SPR],
+  crear(G, w, c) {
+    const amp = c.zz_amp * (w === 3 ? 1.4 : 1);
+    const cols = w === 2 ? [[W * .3, 0], [W * .7, .5]] : [[clamp(rnd(amp + 20, W - amp - 20), 40, W - 40), 0]];
+    for (const [cx, fase] of cols) for (let i = 0; i < c.zz_n; i++) {
+      ideaNuevo(G, 'zz', cx, -20 - i * c.zz_sep, { cx, fase, amp, tira: w === 3, spr: ZZ_SPR, caja: { hitW: 12, hitH: 10 } });
+    }
+  },
+  mover(G, e, c) {
+    e.y += c.zz_vy;
+    // la posición depende de la altura: todas pasan por el mismo camino
+    const s = Math.max(0, e.y) / (c.zz_vy * c.zz_per * 60) + e.fase, x0 = e.x;
+    e.x = clamp(e.cx + e.amp * zzTri(s), 12, W - 12);
+    e.rot = clamp((x0 - e.x) * .25, -.7, .7);   // se inclina hacia donde va
+    const tramo = Math.floor(2 * s);
+    if (e.tramo !== undefined && tramo !== e.tramo && e.tira && e.y > 0 && e.y < 420 && Math.random() < c.zz_tiro) ideaApunta(G, e, c.zz_vb, { c: '#36d6ff' });
+    e.tramo = tramo;
+  }
+};
+
+// ── src/ideas/cristal.js ──
+// IDEA: Cristales espejo. Rocas de cristal que bajan despacio. Tus balas les hacen daño pero rebotan hacia abajo,
+// hacia ti (cuidado al dispararles de cerca). Llevan encima un contador con los golpes que les quedan.
+
+const CR_DEFAULTS = { cr_vida: 12, cr_vy: .35, cr_vb: 4, cr_abre: 25, cr_n2: 3 };
+const CR_FILAS = ["....wcc....", "...wcccc...", "..wccbccc..", ".wccbbbccc.", "wccbbwbbccc", "cccbwwwbccc", "ccbbbwbbbcc", ".ccbbbbbcc.", "..cccbccc..", "...ccccc...", "....ccc...."];
+const CR_SPR = spr(CR_FILAS);
+const CR_ROTO = spr(CR_FILAS.map((f, j) => j % 3 === 1 ? f.replace(/b/g, 'k') : f));   // con grietas: le queda menos de la mitad
+
+const IDEA_CRISTAL = {
+  id: 'cristal', n: 'Cristales espejo', corto: 'les dañas, pero tu bala rebota',
+  d: 'Rocas de cristal que bajan despacio con un contador de golpes. Cada bala les quita uno, pero rebota hacia abajo, hacia ti: cuanto más cerca disparas, menos tiempo tienes para esquivarla.',
+  oleadas: 2, olas: ['un cristal grande', 'varios a distintas alturas'],
+  D: CR_DEFAULTS,
+  barras: [
+    ['cr_vida', 'Golpes que aguanta', 2, 40, 1, 'En la oleada 2, la mitad cada uno'], ['cr_vy', 'Velocidad de bajada', .1, 1.5, .05],
+    ['cr_vb', 'Velocidad de la bala rebotada', 1, 8, .25], ['cr_abre', 'Dispersión del rebote', 0, 60, 5, 'Grados a cada lado de la vertical'],
+    ['cr_n2', 'Oleada 2: cristales', 2, 6, 1]
+  ],
+  dibujos: [CR_SPR, CR_ROTO],
+  crear(G, w, c) {
+    const n = w === 1 ? 1 : c.cr_n2, vida = w === 1 ? c.cr_vida : Math.ceil(c.cr_vida / 2);
+    for (let i = 0; i < n; i++) {
+      const x0 = n === 1 ? W / 2 : 60 + (W - 120) * i / (n - 1);
+      ideaNuevo(G, 'cr', x0, -30 - (i % 2) * 120, { x0, hp: vida, fase: rnd(0, 6), spr: CR_SPR, caja: { hitW: 16, hitH: 16 }, sinBarra: true });
+    }
+  },
+  mover(G, e, c) {
+    e.y += c.cr_vy; e.x = e.x0 + Math.sin(e.t / 70 + e.fase) * 20;
+    e.spr = e.hp * 2 <= e.hp0 ? CR_ROTO : CR_SPR;
+  },
+  golpe(G, e, b, c) {
+    b.dead = true; e.fl = 6;
+    const a = (Math.random() * 2 - 1) * c.cr_abre * Math.PI / 180;
+    ideaBala(G, b.x, e.y + 18, Math.sin(a) * c.cr_vb, Math.cos(a) * c.cr_vb, { c: '#ffd23f', rebote: true });   // tu bala vuelve
+    snd(1400, .05, 'triangle', .03);
+    if (--e.hp <= 0) ideaMuere(G, e, '#36d6ff', 30);
+  },
+  dibujar(x, e) {
+    ideaPintar(x, e);
+    x.font = '9px ' + FONT; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(String(e.hp), e.x, e.y - 22); x.textAlign = 'left';
+  }
+};
+
+// ── src/ideas/estornino.js ──
+// IDEA: Estorninos. Una bandada a tu altura entra por un lado y te barre hacia el otro borde: avanza hasta dejar
+// libre solo un hueco junto a la pared (el rincón), espera un poco y se va hacia arriba. Hay que huir hacia el rincón
+// y, si puedes, abrirte paso a tiros por el frente de la bandada.
+// Oleada 2: desde el otro lado. Oleada 3: una bandada y, cuando se va, otra desde el lado contrario.
+
+const ES_DEFAULTS = { es_n: 14, es_v: 1.2, es_rincon: 70, es_espera: 2, es_alto: 60, es_largo: 150 };
+const ES_SPR = [spr(["o.....o", "oo...oo", ".ooNoo.", "..oNo..", "...N..."]), spr(["...N...", "..oNo..", ".ooNoo.", "oo...oo", "o.....o"])];
+
+// Bandada: f es su frente (el pájaro más adelantado); lado 1 entra por la izquierda y avanza hacia la derecha
+function esBandada(G, c, lado) {
+  const B = { lado, f: lado > 0 ? -10 : W + 10, fase: 'entra', t: 0 };
+  G.ola.bandadas.push(B);
+  for (let i = 0; i < c.es_n; i++) ideaNuevo(G, 'es', -99, -99, { B, ox: rnd(0, c.es_largo), oy: rnd(0, c.es_alto), ph: rnd(0, 6), spr: ES_SPR[0], caja: { hitW: 10, hitH: 8 }, margen: 300 });
+}
+
+const IDEA_ESTORNINO = {
+  id: 'estornino', n: 'Estorninos', corto: 'bandada que te arrincona',
+  d: 'Una bandada a tu altura entra por un lado y te barre hacia el otro borde. Solo deja libre el rincón; espera un poco y se va hacia arriba. Huye al rincón o ábrete paso a tiros por su frente.',
+  oleadas: 3, olas: ['desde la izquierda', 'desde la derecha', 'una y luego la otra'],
+  D: ES_DEFAULTS,
+  barras: [
+    ['es_n', 'Pájaros por bandada', 4, 40, 1], ['es_v', 'Velocidad de avance', .3, 4, .1],
+    ['es_rincon', 'Hueco libre junto al borde', 30, 200, 5, 'Tu nave mide unos 33 píxeles de ancho'], ['es_espera', 'Segundos que te tienen arrinconado', 0, 6, .25],
+    ['es_alto', 'Altura de la bandada', 10, 160, 5, 'Desde un poco por debajo de tu nave hacia arriba'], ['es_largo', 'Largo de la bandada', 40, 400, 10]
+  ],
+  dibujos: ES_SPR,
+  crear(G, w, c) {
+    G.ola.bandadas = [];
+    esBandada(G, c, w === 2 ? -1 : 1);
+    if (w === 3) { G.ola.otra = true; G.ola.pend = 1; }
+  },
+  paso(G, c) {
+    for (const B of G.ola.bandadas) {
+      B.t++;
+      if (B.fase === 'entra') {
+        const meta = B.lado > 0 ? W - c.es_rincon : c.es_rincon;
+        B.f += B.lado * c.es_v;
+        if ((B.f - meta) * B.lado >= 0) { B.f = meta; B.fase = 'espera'; B.t = 0; }
+      } else if (B.fase === 'espera' && B.t > ideaSeg(c.es_espera)) B.fase = 'sube';
+    }
+    if (G.ola.otra && G.ola.bandadas[0].fase === 'sube') { esBandada(G, c, -1); G.ola.otra = false; G.ola.pend = 0; }
+  },
+  mover(G, e, c) {
+    const B = e.B;
+    if (B.fase !== 'sube') {
+      e.x = B.f - B.lado * e.ox + Math.sin(e.t / 9 + e.ph) * 4;
+      e.y = PY + 8 - e.oy + Math.cos(e.t / 7 + e.ph) * 3; e.vy = 0;
+    } else { e.vy -= .05; e.y += e.vy; e.x -= B.lado * 1.2; if (e.y < -20) e.dead = e.fuera = true; }
+    e.spr = ES_SPR[((e.t + Math.round(e.ph * 10)) >> 3) & 1];
+  }
+};
+
+// ── src/ideas/halcon.js ──
+// IDEA: Halcones. Llegan en formación desde arriba, esperan y se lanzan uno a uno hacia abajo acelerando cada vez
+// más, corrigiendo un poco hacia ti. Oleada 1: en V. Oleada 2: en línea, desde los extremos hacia el centro.
+// Oleada 3: en rombo, de dos en dos.
+
+const HA_DEFAULTS = { ha_n: 7, ha_espera: 1.2, ha_cad: .35, ha_acel: .12, ha_vmax: 11, ha_giro: .03 };
+const HA_SPR = spr(["r.........r", "rr.......rr", ".rrw...wrr.", "..rrwwwrr..", "...rrwrr...", "....yry....", ".....y....."]);
+
+// Huecos de la formación: [x, y, turno de lanzamiento]
+function haFormacion(w, n) {
+  const s = [];
+  for (let i = 0; i < n; i++) {
+    const k = i - (n - 1) / 2;
+    if (w === 1) s.push([W / 2 + k * 40, 160 - Math.abs(k) * 24, Math.abs(k) === 0 ? 0 : Math.abs(k) * 2 - (k < 0 ? 1 : 0)]);   // V: la punta primero
+    else if (w === 2) s.push([W / 2 + k * 44, 120, (n - 1) / 2 - Math.abs(k)]);                                                     // línea: de fuera hacia dentro
+    else { const a = Math.PI * 2 * i / n; s.push([W / 2 + Math.cos(a) * 110, 160 + Math.sin(a) * 70, Math.floor(i / 2)]); }        // rombo (anillo): de dos en dos
+  }
+  return s.map(([x, y, turno]) => [clamp(x, 20, W - 20), y, turno]);
+}
+
+const IDEA_HALCON = {
+  id: 'halcon', n: 'Halcones', corto: 'formación que se lanza acelerando',
+  d: 'Llegan en formación desde arriba, esperan y se lanzan uno a uno hacia abajo acelerando cada vez más, corrigiendo un poco hacia ti. Al principio son fáciles de esquivar; al final, muy rápidos.',
+  oleadas: 3, olas: ['en V, la punta primero', 'en línea, de fuera adentro', 'en anillo, de dos en dos'],
+  D: HA_DEFAULTS,
+  barras: [
+    ['ha_n', 'Halcones', 3, 14, 1], ['ha_espera', 'Segundos en formación antes del primero', 0, 4, .1],
+    ['ha_cad', 'Segundos entre lanzamientos', .1, 2, .05], ['ha_acel', 'Aceleración al lanzarse', .02, .5, .01],
+    ['ha_vmax', 'Velocidad máxima', 3, 16, .5], ['ha_giro', 'Cuánto corrigen hacia ti', 0, .2, .005, '0 = bajan rectos']
+  ],
+  dibujos: [HA_SPR],
+  crear(G, w, c) {
+    for (const [sx, sy, turno] of haFormacion(w, c.ha_n)) {
+      ideaNuevo(G, 'ha', sx + rnd(-30, 30), sy - 280, { sx, sy, sale: ideaSeg(1.6 + c.ha_espera + turno * c.ha_cad), lanzado: false, spr: HA_SPR, caja: { hitW: 14, hitH: 10 } });
+    }
+  },
+  mover(G, e, c) {
+    if (!e.lanzado) {
+      e.x += (e.sx - e.x) * .06; e.y += (e.sy + Math.sin(e.t / 20) * 3 - e.y) * .06;
+      if (G.ola.t >= e.sale) { e.lanzado = true; e.vx = 0; e.vy = .5; }
+      return;
+    }
+    e.vy = Math.min(c.ha_vmax, e.vy + c.ha_acel);
+    e.vx = (e.vx + clamp(G.P.x - e.x, -1, 1) * c.ha_giro * e.vy) * .97;
+    e.x += e.vx; e.y += e.vy;
+    e.rot = Math.atan2(-e.vx, e.vy);
+  },
+  dibujar(x, e) {
+    if (e.lanzado) {   // estela del motor, más larga cuanto más rápido
+      x.strokeStyle = '#ffd23f88'; x.lineWidth = 2; x.beginPath();
+      for (const d of [-5, 5]) { x.moveTo(e.x + d, e.y - 10); x.lineTo(e.x + d - e.vx * 2, e.y - 10 - e.vy * 3); }
+      x.stroke(); x.lineWidth = 1;
+    }
+    ideaPintar(x, e);
+  }
+};
+
+// ── src/ideas/minador.js ──
+// IDEA: Minador. Una nave cruza la pantalla soltando minas. Cada mina baja, se para, parpadea cada vez más deprisa
+// y estalla en un anillo de balas. Las minas se pueden destruir antes de que estallen (sin anillo).
+// Oleada 2: dos minadores a distintas alturas, en sentidos contrarios.
+
+const MI_DEFAULTS = { mi_v: 1.5, mi_cada: .8, mi_mecha: 3, mi_balas: 8, mi_vb: 2, mi_vida: 6 };
+const MI_NAVE = spr(["...AAAAAAAAA...", ".AAaaaaaaaaaAA.", "AaaoaaoaaoaaaaA", "AaaaaaaaaaaaaaA", ".AAAAkkkkkAAAA.", "......kok......"]);
+const MI_FILAS = ["..r.r..", ".rkkkr.", "rkkrkkr", ".krrrk.", "rkkrkkr", ".rkkkr.", "..r.r.."];
+const MI_MINA = [spr(MI_FILAS), spr(MI_FILAS.map(f => f.replace(/k/g, 'y')))];
+
+const IDEA_MINADOR = {
+  id: 'minador', n: 'Minador', corto: 'siembra minas que estallan en anillo',
+  d: 'Una nave cruza soltando minas. Cada mina baja, se para y parpadea cada vez más deprisa hasta estallar en un anillo de balas. Destrúyelas antes o apártate del anillo.',
+  oleadas: 2, olas: ['un minador', 'dos, en sentidos contrarios'],
+  D: MI_DEFAULTS,
+  barras: [
+    ['mi_v', 'Velocidad del minador', .5, 4, .1], ['mi_cada', 'Segundos entre minas', .3, 3, .1],
+    ['mi_mecha', 'Segundos hasta que estalla la mina', 1, 6, .25, 'Desde que se para'], ['mi_balas', 'Balas del anillo', 3, 20, 1],
+    ['mi_vb', 'Velocidad de las balas', .5, 5, .25], ['mi_vida', 'Golpes que aguanta el minador', 1, 20, 1]
+  ],
+  dibujos: [MI_NAVE, ...MI_MINA],
+  crear(G, w, c) {
+    const pasadas = w === 1 ? [[-40, 100, 1]] : [[-40, 90, 1], [W + 40, 170, -1]];
+    for (const [x, y, dir] of pasadas) ideaNuevo(G, 'mi', x, y, { dir, hp: c.mi_vida, spr: MI_NAVE, caja: { hitW: 22, hitH: 9 }, margen: 70 });
+  },
+  mover(G, e, c) {
+    if (e.k === 'mi') {
+      e.x += e.dir * c.mi_v;
+      if (e.t % ideaSeg(c.mi_cada) === 0 && e.x > 20 && e.x < W - 20) {
+        ideaNuevo(G, 'mina', e.x, e.y + 12, { vy: 1.2, para: rnd(260, 460), mecha: ideaSeg(c.mi_mecha), spr: MI_MINA[0], caja: { hitW: 9, hitH: 9 } });
+      }
+      return;
+    }
+    if (e.y < e.para) { e.y += e.vy; e.vy = Math.max(.3, e.vy * .995); return; }
+    e.mecha--;
+    e.spr = MI_MINA[(e.t >> (e.mecha < 60 ? 2 : 4)) & 1];   // parpadea más deprisa al final
+    if (e.mecha <= 0) {
+      ideaAnillo(G, e.x, e.y, c.mi_balas, c.mi_vb, rnd(0, TAU), { c: '#ff9a3c' });
+      explode(G, e.x, e.y, '#ff9a3c', 10); snd(200, .2, 'sawtooth', .03, -100); e.dead = true;
+    }
+  }
+};
+
+// ── src/ideas/ciempies.js ──
+// IDEA: Ciempiés. Una cadena de segmentos recorre la pantalla en filas onduladas y, en cada borde, baja y da la
+// vuelta. Todos los segmentos siguen el mismo camino; cada uno cae por separado, y la cadena se acelera al perderlos.
+// El primero de cada trozo lleva cabeza. Si llega abajo, sale de la pantalla.
+// Oleada 2: dos cadenas, una desde cada lado.
+
+const CI_DEFAULTS = { ci_n: 12, ci_v: 2.2, ci_baja: 40, ci_onda: 16, ci_gap: 15, ci_acel: .04 };
+const CI_CABEZA = spr(["..y...y..", "...y.y...", ".ggggggg.", "ggwkgkwgg", "ggggggggg", "gg.ggg.gg", ".ggggggg.", "..g...g..", ".g.....g."]);
+const CI_CUERPO = spr(["...ddd...", ".ddgggdd.", "dggggggd.", "dgg...ggd", "dgg...ggd", "dgggggggd", ".ddgggdd.", "...ddd...", ".d.....d."]);
+const CI_M = 24;   // margen a los lados
+
+// Posición en el camino tras recorrer s píxeles (s < 0: aún bajando desde arriba)
+function ciCamino(s, lado, y0, c) {
+  const L = W - 2 * CI_M;
+  if (s < 0) return [lado > 0 ? CI_M : W - CI_M, y0 + s];
+  const r = Math.floor(s / (L + c.ci_baja)), u = s - r * (L + c.ci_baja), dir = r % 2 === 0 ? lado : -lado, y = y0 + r * c.ci_baja;
+  if (u < L) { const xx = CI_M + u; return [dir > 0 ? xx : W - xx, y + c.ci_onda * Math.sin(Math.PI * u / L * 3)]; }
+  return [dir > 0 ? W - CI_M : CI_M, y + (u - L)];
+}
+
+const IDEA_CIEMPIES = {
+  id: 'ciempies', n: 'Ciempiés', corto: 'cadena que baja fila a fila',
+  d: 'Una cadena de segmentos recorre la pantalla en filas onduladas y baja en cada borde. Cada segmento cae por separado y la cadena va más deprisa cuantos menos le quedan. Si llega abajo, pasa junto a tu nave.',
+  oleadas: 2, olas: ['una cadena', 'dos, una desde cada lado'],
+  D: CI_DEFAULTS,
+  barras: [
+    ['ci_n', 'Segmentos', 4, 30, 1], ['ci_v', 'Velocidad', .5, 6, .1], ['ci_baja', 'Cuánto baja en cada borde', 15, 120, 5],
+    ['ci_onda', 'Altura de las ondas', 0, 40, 1], ['ci_gap', 'Separación entre segmentos', 10, 30, 1],
+    ['ci_acel', 'Aceleración por segmento perdido', 0, .2, .01, '0,04 = un 4 % más rápida']
+  ],
+  dibujos: [CI_CABEZA, CI_CUERPO],
+  crear(G, w, c) {
+    G.ola.cadenas = w === 1 ? [{ s: 0, lado: 1, y0: 40, v: c.ci_v }] : [{ s: 0, lado: 1, y0: 40, v: c.ci_v }, { s: -120, lado: -1, y0: 40 + c.ci_baja / 2, v: c.ci_v }];
+    for (const C of G.ola.cadenas) {
+      C.segs = [];
+      for (let i = 0; i < c.ci_n; i++) C.segs.push(ideaNuevo(G, 'ci', -99, -99, { C, i, spr: CI_CUERPO, caja: { hitW: 12, hitH: 12 }, margen: 200 }));
+    }
+  },
+  paso(G, c) {
+    for (const C of G.ola.cadenas) {
+      const vivos = C.segs.filter(e => !e.dead).length;
+      C.v = c.ci_v * (1 + c.ci_acel * (C.segs.length - vivos));
+      C.s += C.v;
+    }
+  },
+  mover(G, e, c) {
+    const C = e.C, s = C.s - e.i * c.ci_gap, [x, y] = ciCamino(s, C.lado, C.y0, c), [x2, y2] = ciCamino(s + 2, C.lado, C.y0, c);
+    e.x = x; e.y = y; e.rot = Math.atan2(-(x2 - x), y2 - y);
+    const delante = C.segs[e.i - 1];
+    e.spr = !delante || delante.dead ? CI_CABEZA : CI_CUERPO;
+    if (e.y > H + 20) e.dead = e.fuera = true;
+  },
+  dibujar(x, e) { if (e.y > -20) ideaPintar(x, e); }
+};
+
+// ── src/ideas/acorazado.js ──
+// IDEA: Acorazados. Naves blindadas con un escudo que siempre gira para mirarte, pero con retraso. Las balas que
+// llegan por el lado del escudo rebotan; hay que moverse rápido para pillarlas de lado o aprovechar la curva de la
+// bala lenta. Disparan desde el escudo hacia ti. Se van al cabo de un rato.
+// Oleada 2: más acorazados y que giran más deprisa.
+
+const AC_DEFAULTS = { ac_n: 3, ac_vida: 3, ac_arco: 120, ac_gira: 70, ac_tiro: 1.8, ac_vb: 2.5, ac_tiempo: 25 };
+const AC_SPR = spr(["..AAAAAAA..", ".AaaaaaaaA.", "AaabbbbbaaA", "AabBwwwBbaA", "AabwrrrwbaA", "AabBwwwBbaA", "AaabbbbbaaA", ".AaaaaaaaA.", "..AAAAAAA.."]);
+
+const IDEA_ACORAZADO = {
+  id: 'acorazado', n: 'Acorazados', corto: 'escudo que gira para mirarte',
+  d: 'Llevan un escudo que siempre gira hacia ti, pero con retraso. Por el lado del escudo tus balas rebotan: muévete deprisa para pillarlos de lado o usa la curva de la bala lenta. Disparan desde el escudo.',
+  oleadas: 2, olas: ['tres acorazados', 'más, y giran más deprisa'],
+  D: AC_DEFAULTS,
+  barras: [
+    ['ac_n', 'Acorazados (oleada 1)', 1, 6, 1, 'En la oleada 2, dos más'], ['ac_vida', 'Golpes que aguantan', 1, 10, 1],
+    ['ac_arco', 'Ancho del escudo', 30, 300, 10, 'Grados que cubre'], ['ac_gira', 'Velocidad de giro del escudo', 10, 360, 10, 'Grados por segundo'],
+    ['ac_tiro', 'Segundos entre disparos', .5, 5, .1], ['ac_vb', 'Velocidad de la bala', 1, 6, .25], ['ac_tiempo', 'Segundos hasta que se van', 8, 60, 1]
+  ],
+  dibujos: [AC_SPR],
+  crear(G, w, c) {
+    const n = c.ac_n + (w === 2 ? 2 : 0);
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? W / 2 : 50 + (W - 100) * i / (n - 1);
+      ideaNuevo(G, 'ac', x, -30, { yy: 110 + (i % 2) * 80, dx: i % 2 ? 1 : -1, ang: Math.PI / 2, gira: w === 2 ? 1.5 : 1, cool: ideaSeg(rnd(.5, c.ac_tiro)), hp: c.ac_vida, spr: AC_SPR, caja: { hitW: 16, hitH: 14 } });
+    }
+  },
+  mover(G, e, c) {
+    if (e.t > ideaSeg(c.ac_tiempo)) { e.vy -= .05; e.y += e.vy; if (e.y < -40) e.dead = e.fuera = true; }
+    else { e.y += (e.yy - e.y) * .03; e.x += e.dx * .8; if (e.x < 40 || e.x > W - 40) { e.dx *= -1; e.x = clamp(e.x, 40, W - 40); } }
+    const meta = Math.atan2(PY - e.y, G.P.x - e.x), g = c.ac_gira * e.gira * Math.PI / 180 / 60;
+    e.ang += clamp(ideaAng(meta, e.ang), -g, g);
+    if (--e.cool <= 0 && e.y > 20) {
+      e.cool = ideaSeg(c.ac_tiro);
+      ideaBala(G, e.x + Math.cos(e.ang) * 20, e.y + Math.sin(e.ang) * 20, Math.cos(e.ang) * c.ac_vb, Math.sin(e.ang) * c.ac_vb, { c: '#36d6ff' });
+    }
+  },
+  golpe(G, e, b, c) {
+    // ¿de dónde viene la bala? Si llega por el lado que tapa el escudo, rebota
+    const viene = Math.atan2(-b.vy, -b.vx);
+    if (Math.abs(ideaAng(viene, e.ang)) < c.ac_arco * Math.PI / 360) { b.dead = true; explode(G, b.x, b.y, '#36d6ff', 4); snd(1600, .04, 'square', .02); return; }
+    b.dead = true; ideaDanar(G, e, '#7fb2ff');
+  },
+  dibujar(x, e, fl, G, c) {
+    ideaPintar(x, e);
+    const a = c.ac_arco * Math.PI / 360;
+    x.strokeStyle = '#36d6ff'; x.lineWidth = 4; x.beginPath(); x.arc(e.x, e.y, 20, e.ang - a, e.ang + a); x.stroke();
+    x.strokeStyle = '#ffffff88'; x.lineWidth = 1; x.beginPath(); x.arc(e.x, e.y, 22, e.ang - a, e.ang + a); x.stroke();
+  }
+};
+
+// ── src/ideas/paracaidista.js ──
+// IDEA: Paracaidistas. Cápsulas que bajan despacio colgadas de un paracaídas. Si llegan al suelo, parpadean un
+// momento y estallan en una onda de fuego a ras de suelo: hay que alejarse. Una vez en el suelo ya no se les puede
+// dar (tus balas salen por encima). Oleada 2: caen justo sobre ti y más seguidas.
+
+const PA_DEFAULTS = { pa_n: 8, pa_cada: 1.2, pa_vy: .7, pa_onda: 110, pa_vonda: 4, pa_aviso: 1 };
+const PA_SPR = spr([".aAAAa.", "aAoooAa", "AowwwoA", "AowwwoA", "aAoooAa", ".aAAAa.", "..A.A.."]);
+const PA_SUELO = H - 16;
+
+const IDEA_PARACAIDISTA = {
+  id: 'paracaidista', n: 'Paracaidistas', corto: 'si tocan el suelo, onda de fuego',
+  d: 'Cápsulas que bajan despacio con paracaídas. Si llegan al suelo parpadean y estallan en una onda de fuego a ras de suelo: aléjate. En el suelo ya no se les puede dar.',
+  oleadas: 2, olas: ['caen en cualquier sitio', 'caen sobre ti, más seguidas'],
+  D: PA_DEFAULTS,
+  barras: [
+    ['pa_n', 'Cápsulas', 2, 20, 1], ['pa_cada', 'Segundos entre cápsulas', .3, 4, .1, 'En la oleada 2, algo menos'],
+    ['pa_vy', 'Velocidad de bajada', .2, 2, .05], ['pa_onda', 'Alcance de la onda', 30, 250, 5, 'Píxeles a cada lado'],
+    ['pa_vonda', 'Velocidad de la onda', 1, 10, .5], ['pa_aviso', 'Segundos de aviso en el suelo', 0, 3, .1]
+  ],
+  dibujos: [PA_SPR],
+  crear(G, w, c) { G.ola.pend = c.pa_n; G.ola.prox = 0; },
+  paso(G, c) {
+    if (G.ola.pend > 0 && --G.ola.prox <= 0) {
+      const sobreTi = G.ola.w === 2;
+      G.ola.prox = ideaSeg(c.pa_cada * (sobreTi ? .7 : 1)); G.ola.pend--;
+      const x = sobreTi ? clamp(G.P.x + rnd(-30, 30), 30, W - 30) : rnd(30, W - 30);
+      ideaNuevo(G, 'pa', x, -30, { x0: x, fase: 'cae', ph: rnd(0, TAU), spr: PA_SPR, caja: { hitW: 11, hitH: 11 } });
+    }
+  },
+  mover(G, e, c) {
+    if (e.fase === 'cae') {
+      e.y += c.pa_vy; e.x = e.x0 + Math.sin(e.t / 40 + e.ph) * 12;
+      if (e.y >= PA_SUELO) { e.y = PA_SUELO; e.fase = 'aviso'; e.cuenta = ideaSeg(c.pa_aviso); e.intocable = true; }
+    } else if (e.fase === 'aviso') {
+      if (--e.cuenta <= 0) { e.fase = 'onda'; e.r = 0; e.spr = null; snd(90, .5, 'sawtooth', .05, -40); }
+    } else if ((e.r += c.pa_vonda) >= c.pa_onda) e.dead = e.fuera = true;
+  },
+  choca(G, e) { return e.fase === 'onda' && Math.abs(G.P.x - e.x) < e.r + 8; },
+  dibujar(x, e, fl, G, c) {
+    if (e.fase === 'cae') {   // paracaídas: cúpula y cuerdas
+      x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(e.x, e.y - 22, 14, Math.PI, 0); x.fill();
+      x.fillStyle = '#ff5a4e'; x.fillRect(e.x - 1, e.y - 36, 2, 14);
+      x.strokeStyle = '#ffffff99'; x.beginPath(); x.moveTo(e.x - 14, e.y - 22); x.lineTo(e.x - 6, e.y - 9); x.moveTo(e.x + 14, e.y - 22); x.lineTo(e.x + 6, e.y - 9); x.stroke();
+      ideaPintar(x, e);
+    } else if (e.fase === 'aviso') { if ((fl >> 2) % 2) ideaPintar(x, e); x.strokeStyle = '#ff5a4e66'; x.strokeRect(e.x - c.pa_onda, e.y - 4, c.pa_onda * 2, 12); }
+    else {
+      x.globalAlpha = 1 - e.r / c.pa_onda * .6;
+      x.fillStyle = fl % 4 < 2 ? '#ff9a3c' : '#ffd23f'; x.beginPath(); x.ellipse(e.x, H - 8, e.r, 12, 0, Math.PI, 0); x.fill();
+      x.globalAlpha = 1;
+    }
+  }
+};
+
+// ── src/ideas/parpadeo.js ──
+// IDEA: Parpadeantes. Desaparecen y aparecen en otro sitio. Al aparecer se ven a medias (aviso) y no se les puede
+// dar; luego se materializan, te disparan una ráfaga y vuelven a desaparecer. Solo se les da mientras se ven del todo.
+// Tras varias apariciones se van. Oleada 2: más a la vez y se dejan ver menos tiempo.
+
+const PP_DEFAULTS = { pp_n: 3, pp_veces: 5, pp_aviso: .8, pp_visible: 1.6, pp_rafaga: 3, pp_vb: 3.2, pp_vida: 2 };
+const PP_SPR = spr(["....m....", "...mpm...", "..mpwpm..", ".mpwkwpm.", "mpwkmkwpm", ".mpwkwpm.", "..mpwpm..", "...mpm...", "....m...."]);
+
+function ppOcultar(e) { e.fase = 'oculto'; e.oculto = true; e.cuenta = ideaSeg(rnd(.5, 1.5)); }
+
+const IDEA_PARPADEO = {
+  id: 'parpadeo', n: 'Parpadeantes', corto: 'aparecen, disparan y se esfuman',
+  d: 'Aparecen en un sitio (primero se ven a medias y no se les puede dar), te disparan una ráfaga y desaparecen para salir en otro. Solo se les da mientras se ven del todo.',
+  oleadas: 2, olas: ['tres a la vez', 'más, y se dejan ver menos'],
+  D: PP_DEFAULTS,
+  barras: [
+    ['pp_n', 'A la vez (oleada 1)', 1, 6, 1, 'En la oleada 2, dos más'], ['pp_veces', 'Apariciones antes de irse', 1, 12, 1],
+    ['pp_aviso', 'Segundos de aviso al aparecer', .2, 2, .1], ['pp_visible', 'Segundos que se dejan ver', .5, 4, .1, 'En la oleada 2, un 30 % menos'],
+    ['pp_rafaga', 'Balas por ráfaga', 1, 8, 1], ['pp_vb', 'Velocidad de las balas', 1, 6, .1], ['pp_vida', 'Golpes que aguantan', 1, 6, 1]
+  ],
+  dibujos: [PP_SPR],
+  crear(G, w, c) {
+    const n = c.pp_n + (w === 2 ? 2 : 0);
+    for (let i = 0; i < n; i++) { const e = ideaNuevo(G, 'pp', -50, -50, { veces: c.pp_veces, hp: c.pp_vida, spr: PP_SPR, caja: { hitW: 13, hitH: 13 } }); ppOcultar(e); e.cuenta = ideaSeg(.3 + i * .5); }
+  },
+  mover(G, e, c) {
+    if (--e.cuenta > 0) {
+      if (e.fase === 'visible') { const k = ideaSeg(c.pp_visible * (G.ola.w === 2 ? .7 : 1)) - e.cuenta; if (k % 8 === 0 && k / 8 >= 1 && k / 8 <= c.pp_rafaga) ideaApunta(G, e, c.pp_vb, { c: '#ff4fd8' }); }
+      return;
+    }
+    if (e.fase === 'oculto') {
+      if (e.veces <= 0) { e.dead = e.fuera = true; return; }
+      e.fase = 'aviso'; e.oculto = false; e.intocable = true; e.cuenta = ideaSeg(c.pp_aviso);
+      e.x = rnd(30, W - 30); e.y = rnd(60, 360); if (Math.abs(e.x - G.P.x) < 50 && e.y > PY - 200) e.y = rnd(60, 200);
+      snd(1800, .1, 'sine', .02, -1200);
+    } else if (e.fase === 'aviso') { e.fase = 'visible'; e.intocable = false; e.cuenta = ideaSeg(c.pp_visible * (G.ola.w === 2 ? .7 : 1)); }
+    else { e.veces--; ppOcultar(e); snd(600, .1, 'sine', .02, 900); }
+  },
+  dibujar(x, e, fl, G, c) {
+    if (e.fase === 'aviso') {
+      const f = e.cuenta / ideaSeg(c.pp_aviso);
+      e.alpha = (fl >> 2) % 2 ? .25 : .55; ideaPintar(x, e); e.alpha = null;
+      x.strokeStyle = '#ff4fd8aa'; x.beginPath(); x.arc(e.x, e.y, 14 + 30 * f, 0, TAU); x.stroke();
+    } else ideaPintar(x, e);
+  }
+};
+
+// ── src/ideas/ballena.js ──
+// IDEA: Ballena. Un bombardero enorme y lento con mucha vida cruza la pantalla de lado a lado varias veces, bajando
+// un poco en cada pasada, y suelta alfombras de bombas (una fila de bombas seguidas que caen con gravedad).
+
+const BA_DEFAULTS = { ba_vida: 40, ba_v: .5, ba_pasadas: 3, ba_alfombra: 6, ba_cada: 2.5, ba_caida: .05 };
+const BA_SPR = spr([
+  ".......BBBBBBBBB.......", "....BBBbbbbbbbbbBBB....", "..BBbbbbwbbbwbbbbbbBB..", ".BbbbbbbbbbbbbbbbbbbbB.", "BbbcbbcbbcbbcbbcbbcbbbB",
+  "BbbbbbbbbbbbbbbbbbbbbbB", ".BBBkkkkkkkkkkkkkkkBBB.", "....kAk..kAk..kAk......", "....kAk..kAk..kAk......"
+]);
+
+const IDEA_BALLENA = {
+  id: 'ballena', n: 'Ballena', corto: 'bombardero enorme con mucha vida',
+  d: 'Un bombardero enorme y lento cruza de lado a lado varias veces, bajando un poco en cada pasada, y suelta alfombras de bombas que caen con gravedad. Tiene mucha vida: la barra de encima te dice cuánta le queda.',
+  oleadas: 1, olas: ['una ballena'],
+  D: BA_DEFAULTS,
+  barras: [
+    ['ba_vida', 'Golpes que aguanta', 5, 150, 5], ['ba_v', 'Velocidad', .2, 2, .05], ['ba_pasadas', 'Pasadas antes de irse', 1, 6, 1],
+    ['ba_alfombra', 'Bombas por alfombra', 1, 14, 1], ['ba_cada', 'Segundos entre alfombras', .5, 6, .25], ['ba_caida', 'Gravedad de las bombas', .01, .2, .005]
+  ],
+  dibujos: [BA_SPR],
+  crear(G, w, c) { ideaNuevo(G, 'ba', -40, 80, { dir: 1, pasada: 1, hp: c.ba_vida, bombas: 0, prox: ideaSeg(1), spr: BA_SPR, caja: { hitW: 32, hitH: 13 }, margen: 90 }); },
+  mover(G, e, c) {
+    e.x += e.dir * c.ba_v;
+    if ((e.dir > 0 && e.x > W + 40) || (e.dir < 0 && e.x < -40)) {
+      if (e.pasada >= c.ba_pasadas) { e.dead = e.fuera = true; return; }
+      e.pasada++; e.dir *= -1; e.y += 40;
+    }
+    if (--e.prox <= 0 && e.x > 0 && e.x < W) { e.prox = ideaSeg(c.ba_cada); e.bombas = c.ba_alfombra; }
+    if (e.bombas > 0 && e.t % 9 === 0) { e.bombas--; ideaBala(G, e.x, e.y + 16, e.dir * c.ba_v * .5, .4, { ay: c.ba_caida, c: '#c9b7ff', r: 4 }); }
+  }
+};
+
+// ── src/ideas/ameba.js ──
+// IDEA: Amebas. Gotas vivas que rebotan por la parte de arriba de la pantalla y se van acercando a ti de lado. Al
+// morir se dividen en dos más pequeñas. Las más pequeñas no rebotan en la línea de abajo: bajan hasta tu altura.
+// Al cabo de un rato, las que queden se dejan caer y se van. Oleada 2: dos grandes y una mediana.
+
+const AM_DEFAULTS = { am_v: 1.4, am_vida: 3, am_atrae: .02, am_suelo: 430, am_tiempo: 40 };
+const AM_SPR = {
+  3: [spr(["....ggggg....", "..ggdgggggg..", ".gggggwwgggg.", "gggdggwwggdgg", "ggggggggggggg", "gggggdgggggg.", ".gggggggdggg.", "..ggggggggg..", "....gg.ggg..."]),
+    spr(["...ggggggg...", ".ggdggggggg..", "gggggwwgggggg", "ggdgggwwggdgg", "ggggggggggggg", ".ggggdggggggg", "..ggggggdgg..", "...gggggggg..", "....g..gg...."])],
+  2: [spr(["..ggggg..", ".ggdgwwg.", "gggggwwgg", "gdgggggdg", ".ggggggg.", "..gg.gg.."]), spr([".gggggg..", "gggdgwwg.", "gggggwwgg", ".gdggggdg", "..gggggg.", "...g.gg.."])],
+  1: [spr([".ggg.", "ggwgg", "gdggg", ".ggg."]), spr(["..gg.", "gggwg", "ggdgg", ".gg.."])]
+};
+const AM_CAJA = { 3: { hitW: 18, hitH: 14 }, 2: { hitW: 13, hitH: 9 }, 1: { hitW: 8, hitH: 7 } };
+
+function amNueva(G, c, tam, x, y, vx, vy) {
+  return ideaNuevo(G, 'am', x, y, { tam, vx, vy, hp: Math.max(1, Math.round(c.am_vida * tam / 3)), ph: rnd(0, 20), spr: AM_SPR[tam][0], caja: AM_CAJA[tam], sinBarra: true });
+}
+
+const IDEA_AMEBA = {
+  id: 'ameba', n: 'Amebas', corto: 'rebotan y se dividen al morir',
+  d: 'Gotas vivas que rebotan por la parte de arriba y se van acercando a ti de lado. Al morir se dividen en dos más pequeñas; las más pequeñas bajan hasta tu altura. Al cabo de un rato, las que quedan se van.',
+  oleadas: 2, olas: ['una grande', 'dos grandes y una mediana'],
+  D: AM_DEFAULTS,
+  barras: [
+    ['am_v', 'Velocidad', .5, 4, .1, 'Las pequeñas, algo más rápidas'], ['am_vida', 'Golpes de la grande', 1, 10, 1, 'Las mediana y pequeña, en proporción'],
+    ['am_atrae', 'Cuánto se acercan a ti de lado', 0, .1, .005], ['am_suelo', 'Línea en la que rebotan', 250, 560, 10, 'Píxeles desde arriba. Las pequeñas bajan hasta tu altura'],
+    ['am_tiempo', 'Segundos hasta que se van', 10, 90, 5]
+  ],
+  dibujos: [...AM_SPR[3], ...AM_SPR[2], ...AM_SPR[1]],
+  crear(G, w, c) {
+    amNueva(G, c, 3, W * .3, -20, c.am_v, c.am_v);
+    if (w === 2) { amNueva(G, c, 3, W * .7, -60, -c.am_v, c.am_v); amNueva(G, c, 2, W * .5, -120, c.am_v, c.am_v); }
+  },
+  mover(G, e, c) {
+    e.spr = AM_SPR[e.tam][((e.t + e.ph) >> 4) & 1];
+    if (G.ola.t > ideaSeg(c.am_tiempo)) { e.vy += .08; e.x += e.vx; e.y += e.vy; return; }   // se dejan caer y se van
+    const v = c.am_v * (1 + (3 - e.tam) * .25), suelo = e.tam === 1 ? H - 30 : c.am_suelo;
+    e.vx += clamp(G.P.x - e.x, -1, 1) * c.am_atrae;
+    const s = Math.hypot(e.vx, e.vy) || 1; e.vx *= v / s; e.vy *= v / s;
+    e.x += e.vx; e.y += e.vy;
+    if (e.x < 15 || e.x > W - 15) { e.vx = -e.vx; e.x = clamp(e.x, 15, W - 15); }
+    if (e.y > suelo) { e.vy = -Math.abs(e.vy); e.y = suelo; }
+    if (e.y < 30 && e.vy < 0 && e.t > 60) { e.vy = Math.abs(e.vy); }
+  },
+  golpe(G, e, b, c) {
+    b.dead = true; e.fl = 6;
+    if (--e.hp > 0) { snd(400, .06, 'sine', .03, -100); return; }
+    ideaMuere(G, e, '#5df28a', 12);
+    if (e.tam > 1) for (const s of [-1, 1]) amNueva(G, c, e.tam - 1, e.x + s * 8, e.y, s * c.am_v, -c.am_v);
+  },
+  dibujar(x, e) { ideaPintar(x, e); }
+};
+
+// ── src/ideas/desviador.js ──
+// IDEA: Desviadores. Generan un campo redondo que empuja tus balas hacia fuera, así que se curvan y no les llegan.
+// El campo se apaga a ratos: ese es el momento de dispararles. Sueltan de vez en cuando una bala lenta hacia ti.
+// Se van al cabo de un rato. Oleada 2: varios, con los campos solapados.
+
+const DE_DEFAULTS = { de_n: 3, de_radio: 90, de_fuerza: .35, de_ciclo: 3, de_apagado: .35, de_vida: 4, de_tiro: 2.5, de_tiempo: 30 };
+const DE_SPR = spr(["...bbbbb...", "..bBBBBBb..", ".bBcccccBb.", "bBccwwwccBb", "bBcwwkwwcBb", "bBccwwwccBb", ".bBcccccBb.", "..bBBBBBb..", "...b.b.b..."]);
+const deEncendido = (e, c) => (e.t % ideaSeg(c.de_ciclo)) / ideaSeg(c.de_ciclo) < 1 - c.de_apagado;
+
+const IDEA_DESVIADOR = {
+  id: 'desviador', n: 'Desviadores', corto: 'un campo aparta tus balas',
+  d: 'Generan un campo redondo que empuja tus balas hacia fuera: se curvan y no les llegan. El campo se apaga a ratos y entonces se les puede dar. Sueltan de vez en cuando una bala lenta hacia ti.',
+  oleadas: 2, olas: ['uno en el centro', 'varios con los campos solapados'],
+  D: DE_DEFAULTS,
+  barras: [
+    ['de_n', 'Oleada 2: desviadores', 2, 5, 1], ['de_radio', 'Radio del campo', 30, 180, 5], ['de_fuerza', 'Fuerza con que empuja tus balas', .05, 1.5, .05],
+    ['de_ciclo', 'Segundos por ciclo del campo', 1, 8, .25], ['de_apagado', 'Parte del ciclo con el campo apagado', 0, .9, .05, '0,35 = apagado un 35 % del tiempo'],
+    ['de_vida', 'Golpes que aguantan', 1, 12, 1], ['de_tiro', 'Segundos entre disparos', .5, 8, .25], ['de_tiempo', 'Segundos hasta que se van', 10, 60, 1]
+  ],
+  dibujos: [DE_SPR],
+  crear(G, w, c) {
+    const n = w === 1 ? 1 : c.de_n;
+    for (let i = 0; i < n; i++) {
+      const x0 = n === 1 ? W / 2 : 70 + (W - 140) * i / (n - 1);
+      ideaNuevo(G, 'de', x0, -30, { x0, yy: 140 + (i % 2) * 90, cool: ideaSeg(rnd(1, c.de_tiro)), hp: c.de_vida, spr: DE_SPR, caja: { hitW: 15, hitH: 14 } });
+    }
+  },
+  paso(G, c) {
+    for (const e of G.en) {
+      if (e.k !== 'de' || !deEncendido(e, c)) continue;
+      for (const b of G.pb) {
+        const dx = b.x - e.x, dy = b.y - e.y, d = Math.hypot(dx, dy);
+        if (d > 1 && d < c.de_radio) { const f = c.de_fuerza * (1.4 - d / c.de_radio); b.vx += dx / d * f; b.vy += dy / d * f * .3; }
+      }
+    }
+  },
+  mover(G, e, c) {
+    if (e.t > ideaSeg(c.de_tiempo)) { e.vy -= .04; e.y += e.vy; if (e.y < -40) e.dead = e.fuera = true; }
+    else { e.y += (e.yy - e.y) * .03; e.x = e.x0 + Math.sin(e.t / 120) * 60; }
+    if (--e.cool <= 0 && e.y > 20) { e.cool = ideaSeg(c.de_tiro); ideaApunta(G, e, 1.6, { c: '#7fb2ff', r: 4 }); }
+  },
+  dibujar(x, e, fl, G, c) {
+    if (deEncendido(e, c)) {
+      x.strokeStyle = '#36d6ff55'; x.lineWidth = 2; x.setLineDash([6, 6]); x.lineDashOffset = -fl;
+      x.beginPath(); x.arc(e.x, e.y, c.de_radio - (fl % 20) * .4, 0, TAU); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
+      x.fillStyle = '#36d6ff10'; x.beginPath(); x.arc(e.x, e.y, c.de_radio, 0, TAU); x.fill();
+    }
+    ideaPintar(x, e);
+  }
+};
+
+// ── src/ideas/lanza.js ──
+// IDEA: Lanzas. Se asoman por arriba y te apuntan con una línea que te sigue; poco antes de salir, la línea se queda
+// fija y embisten en línea recta a mucha velocidad, hasta salir de la pantalla. Mientras apuntan se les puede dar.
+// Oleada 1: de una en una. Oleada 2: de dos en dos, desde los lados. Oleada 3: tres a la vez.
+
+const LA_DEFAULTS = { la_n: 6, la_apunta: 1, la_fija: .25, la_v: 9, la_cada: 1.2 };
+const LA_SPR = spr(["..w..", ".wrw.", ".wrw.", "wwrww", ".wrw.", ".wrw.", ".wrw.", "..r..", "..y.."]);
+
+const IDEA_LANZA = {
+  id: 'lanza', n: 'Lanzas', corto: 'te apuntan con una línea y embisten',
+  d: 'Se asoman por arriba y te apuntan con una línea que te sigue. Poco antes de salir la línea se queda fija: apártate de ella, porque embisten en línea recta a mucha velocidad. Mientras apuntan se les puede dar.',
+  oleadas: 3, olas: ['de una en una', 'de dos en dos, desde los lados', 'tres a la vez'],
+  D: LA_DEFAULTS,
+  barras: [
+    ['la_n', 'Lanzas por oleada', 2, 20, 1], ['la_apunta', 'Segundos apuntando', .3, 3, .1], ['la_fija', 'Segundos con la línea fija antes de salir', 0, 1.5, .05],
+    ['la_v', 'Velocidad de la embestida', 3, 18, .5], ['la_cada', 'Segundos entre lanzas', .3, 4, .1]
+  ],
+  dibujos: [LA_SPR],
+  crear(G, w, c) { G.ola.pend = c.la_n; G.ola.prox = ideaSeg(.5); },
+  paso(G, c) {
+    if (G.ola.pend <= 0 || --G.ola.prox > 0) return;
+    const w = G.ola.w, xs = w === 1 ? [rnd(40, W - 40)] : w === 2 ? [rnd(25, 90), rnd(W - 90, W - 25)] : [W * .2, W * .5, W * .8];
+    for (const x of xs) if (G.ola.pend-- > 0) ideaNuevo(G, 'la', x, -30, { fase: 'entra', tx: G.P.x, ty: PY, spr: LA_SPR, caja: { hitW: 8, hitH: 13 } });
+    G.ola.prox = ideaSeg(c.la_cada * (w === 3 ? 2 : 1));
+  },
+  mover(G, e, c) {
+    if (e.fase === 'entra') { e.y += (45 - e.y) * .12; if (e.t > 20) { e.fase = 'apunta'; e.cuenta = ideaSeg(c.la_apunta); } }
+    else if (e.fase === 'apunta') {
+      if (e.cuenta > ideaSeg(c.la_fija)) { e.tx = G.P.x; e.ty = PY; }   // al final deja de seguirte
+      if (--e.cuenta <= 0) { e.fase = 'sale'; [e.vx, e.vy] = ideaHacia(e.x, e.y, e.tx, e.ty, c.la_v); snd(300, .25, 'sawtooth', .03, 500); }
+    } else { e.x += e.vx; e.y += e.vy; if (e.y < -40) e.dead = e.fuera = true; }
+    if (e.fase !== 'entra') e.rot = Math.atan2(-(e.tx - e.x), e.ty - e.y);
+  },
+  dibujar(x, e, fl, G, c) {
+    if (e.fase === 'apunta') {
+      const fija = e.cuenta <= ideaSeg(c.la_fija), dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy) || 1, L = H * 1.5;
+      if (!fija || (fl >> 1) % 2) {
+        x.strokeStyle = fija ? '#ff5a4ecc' : '#ff5a4e55'; x.lineWidth = fija ? 2 : 1; x.setLineDash(fija ? [] : [4, 6]);
+        x.beginPath(); x.moveTo(e.x, e.y); x.lineTo(e.x + dx / d * L, e.y + dy / d * L); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
+      }
+    }
+    ideaPintar(x, e);
+  }
+};
+
+// ── src/ideas/muro.js ──
+// IDEA: Muro. Una pared de bloques ocupa todo el ancho y baja por la pantalla. Trae algún hueco ya abierto; puedes
+// abrir el tuyo a tiros (cada bloque aguanta unos golpes) y meterte en él antes de que la pared llegue a tu altura.
+// Oleada 2: tres paredes seguidas, con los huecos en sitios distintos y la última sin hueco.
+
+const MU_DEFAULTS = { mu_vy: .45, mu_vida: 2, mu_filas: 2, mu_huecos: 1, mu_sep: 220 };
+const MU_FILAS = ["nnnnnNnnnnn", "qqnqqNqqnqq", "NNNNNNNNNNN", "nnNnnnnnNnn", "qqNqqnqqNqq"];
+const MU_SPR = spr(MU_FILAS);
+const MU_ROTO = spr(MU_FILAS.map((f, j) => j === 1 || j === 3 ? f.replace(/q/g, 'k') : f));
+const MU_COLS = 15;   // bloques de 32 píxeles en 480
+
+const IDEA_MURO = {
+  id: 'muro', n: 'Muro', corto: 'pared que baja: ábrete un hueco',
+  d: 'Una pared de bloques ocupa todo el ancho y baja despacio. Trae algún hueco abierto, pero puedes abrir el tuyo a tiros y meterte en él antes de que llegue a tu altura.',
+  oleadas: 2, olas: ['una pared', 'tres seguidas; la última, sin hueco'],
+  D: MU_DEFAULTS,
+  barras: [
+    ['mu_vy', 'Velocidad de bajada', .15, 1.5, .05], ['mu_vida', 'Golpes por bloque', 1, 6, 1], ['mu_filas', 'Filas de bloques', 1, 4, 1],
+    ['mu_huecos', 'Huecos ya abiertos', 0, 4, 1, 'Cada hueco es de un bloque'], ['mu_sep', 'Oleada 2: distancia entre paredes', 120, 400, 10]
+  ],
+  dibujos: [MU_SPR, MU_ROTO],
+  crear(G, w, c) {
+    const muros = w === 1 ? 1 : 3;
+    for (let k = 0; k < muros; k++) {
+      const huecos = new Set(), n = w === 2 && k === muros - 1 ? 0 : c.mu_huecos;
+      while (huecos.size < n) huecos.add(Math.floor(rnd(0, MU_COLS)));
+      for (let r = 0; r < c.mu_filas; r++) for (let i = 0; i < MU_COLS; i++) {
+        if (!huecos.has(i)) ideaNuevo(G, 'mu', 16 + i * 32, -20 - k * c.mu_sep - r * 16, { hp: c.mu_vida, spr: MU_SPR, caja: { hitW: 16, hitH: 8 }, sinBarra: true });
+      }
+    }
+  },
+  mover(G, e, c) { e.y += c.mu_vy; e.spr = e.hp < e.hp0 ? MU_ROTO : MU_SPR; },
+  dibujar(x, e) { if (e.y > -20) ideaPintar(x, e); }
+};
+
+// ── src/ideas/reflejo.js ──
+// IDEA: Reflejos. Una nave arriba copia tu movimiento con un poco de retraso y dispara recto hacia abajo (avisa con
+// un destello antes). Si te quedas quieto te da; si te mueves, te sigue. Se van al cabo de un rato.
+// Oleada 2: además otra que se mueve como en un espejo (cuando vas a la derecha, ella va a la izquierda).
+
+const RE_DEFAULTS = { re_y: 110, re_retraso: .3, re_cada: 1.4, re_aviso: .4, re_vb: 4.5, re_vida: 5, re_tiempo: 25 };
+const RE_SPR = spr(["mm.......mm", "mpp.....ppm", ".mpppppppm.", "..mpkwkpm..", "...mpwpm...", "....mpm....", "....m.m...."]);
+
+const IDEA_REFLEJO = {
+  id: 'reflejo', n: 'Reflejos', corto: 'te copian y disparan recto',
+  d: 'Una nave arriba copia tu movimiento con un poco de retraso y dispara recto hacia abajo, avisando con un destello. Si te quedas quieto, te da. En la oleada 2 llega otra que se mueve como en un espejo.',
+  oleadas: 2, olas: ['una que te copia', 'una que te copia y otra en espejo'],
+  D: RE_DEFAULTS,
+  barras: [
+    ['re_y', 'Altura', 40, 300, 10], ['re_retraso', 'Segundos de retraso al copiarte', 0, 1.5, .05], ['re_cada', 'Segundos entre disparos', .5, 4, .1],
+    ['re_aviso', 'Segundos de aviso antes de disparar', 0, 1.5, .05], ['re_vb', 'Velocidad de la bala', 2, 10, .25],
+    ['re_vida', 'Golpes que aguantan', 1, 15, 1], ['re_tiempo', 'Segundos hasta que se van', 8, 60, 1]
+  ],
+  dibujos: [RE_SPR],
+  crear(G, w, c) {
+    G.ola.hist = [];
+    ideaNuevo(G, 're', W / 2, -30, { espejo: false, cool: ideaSeg(c.re_cada), hp: c.re_vida, spr: RE_SPR, caja: { hitW: 15, hitH: 10 } });
+    if (w === 2) ideaNuevo(G, 're', W / 2, -60, { espejo: true, cool: ideaSeg(c.re_cada * 1.5), hp: c.re_vida, spr: RE_SPR, caja: { hitW: 15, hitH: 10 } });
+  },
+  paso(G) { G.ola.hist.push(G.P.x); if (G.ola.hist.length > 200) G.ola.hist.shift(); },
+  mover(G, e, c) {
+    const h = G.ola.hist, px = h[Math.max(0, h.length - 1 - ideaSeg(c.re_retraso))] ?? G.P.x, tx = e.espejo ? W - px : px;
+    e.x += clamp(tx - e.x, -6, 6);
+    if (e.t > ideaSeg(c.re_tiempo)) { e.vy -= .05; e.y += e.vy; if (e.y < -40) e.dead = e.fuera = true; return; }
+    e.y += (c.re_y - e.y) * .05;
+    e.carga = e.cool <= ideaSeg(c.re_aviso);
+    if (--e.cool <= 0) { e.cool = ideaSeg(c.re_cada); ideaBala(G, e.x, e.y + 14, 0, c.re_vb, { c: '#c77dff', r: 4 }); }
+  },
+  dibujar(x, e, fl) {
+    ideaPintar(x, e);
+    if (e.carga && (fl >> 1) % 2) { x.fillStyle = '#ffffffcc'; x.beginPath(); x.arc(e.x, e.y + 14, 5, 0, TAU); x.fill(); }
+  }
+};
+
+// ── src/ideas/medusa.js ──
+// IDEA: Medusas. Bajan despacio a impulsos, como nadando. En cada impulso se encogen, dan un empujón hacia abajo y
+// sueltan un anillo de balas lentas (girado un poco cada vez). Salen por abajo.
+// Oleada 2: más medusas, escalonadas.
+
+const ME_DEFAULTS = { me_n: 4, me_vy: .3, me_pulso: 2.2, me_balas: 10, me_vb: 1.4, me_vida: 3 };
+const ME_SPR = [
+  spr(["...mmmmm...", "..mmwwwmm..", ".mmwmmmwmm.", "mmmmmmmmmmm", "mpmpmpmpmpm", ".p.p.p.p.p.", ".p.p.p.p.p.", "p.p.p.p.p.p", ".p.p.p.p.p."]),
+  spr(["...........", "...mmmmm...", "..mmwwwmm..", ".mmmmmmmmm.", ".mpmpmpmpm.", "..p.p.p.p..", "..p.p.p.p..", "..p.p.p.p..", "...p.p.p..."])
+];
+
+const IDEA_MEDUSA = {
+  id: 'medusa', n: 'Medusas', corto: 'a cada impulso, un anillo de balas',
+  d: 'Bajan despacio a impulsos, como nadando. En cada impulso se encogen, dan un empujón hacia abajo y sueltan un anillo de balas lentas, girado un poco cada vez. Salen por abajo.',
+  oleadas: 2, olas: ['cuatro en fila', 'más, escalonadas'],
+  D: ME_DEFAULTS,
+  barras: [
+    ['me_n', 'Medusas (oleada 1)', 1, 8, 1, 'En la oleada 2, dos más'], ['me_vy', 'Velocidad de bajada', .05, 1.5, .05],
+    ['me_pulso', 'Segundos entre impulsos', .8, 5, .1], ['me_balas', 'Balas por anillo', 3, 24, 1],
+    ['me_vb', 'Velocidad de las balas', .5, 4, .1], ['me_vida', 'Golpes que aguantan', 1, 10, 1]
+  ],
+  dibujos: ME_SPR,
+  crear(G, w, c) {
+    const n = c.me_n + (w === 2 ? 2 : 0);
+    for (let i = 0; i < n; i++) {
+      const x0 = n === 1 ? W / 2 : 40 + (W - 80) * i / (n - 1);
+      ideaNuevo(G, 'me', x0, -20 - (w === 2 ? (i % 3) * 70 : 0), { x0, off: Math.round(i * ideaSeg(c.me_pulso) / n), giro: rnd(0, 6), ph: rnd(0, 6), hp: c.me_vida, spr: ME_SPR[0], caja: { hitW: 15, hitH: 13 } });
+    }
+  },
+  mover(G, e, c) {
+    const pt = (e.t + e.off) % ideaSeg(c.me_pulso);
+    if (pt === 0 && e.y > 10) { e.vy = c.me_vy + 1.6; e.giro += .3; ideaAnillo(G, e.x, e.y + 6, c.me_balas, c.me_vb, e.giro, { c: '#ff4fd8' }); }
+    e.vy += (c.me_vy - e.vy) * .03; e.y += Math.max(e.vy, .1);
+    e.x = e.x0 + Math.sin(e.t / 60 + e.ph) * 12;
+    e.spr = ME_SPR[pt < 20 ? 1 : 0];
+  },
+  dibujar(x, e) { ideaPintar(x, e); }
+};
+
+// ── src/ideas/tejedora.js ──
+// IDEA: Tejedoras. Arañas que bajan colgadas de un hilo desde arriba, se balancean como un péndulo sobre ti y vuelven
+// a subir. Si cortas el hilo con una bala, caen (y te pueden caer encima). Al cuerpo también se le puede dar.
+// Oleada 1: de una en una, sobre ti. Oleada 2: más, de dos en dos.
+
+const TE_DEFAULTS = { te_n: 3, te_largo: 560, te_baja: 3, te_vaiven: .5, te_balanceo: 4, te_cada: 2.5, te_vida: 2 };
+const TE_SPR = spr(["p..p.p..p", ".p.ppp.p.", "..pkkkp..", "ppkrkrkpp", "..pkkkp..", ".p.ppp.p.", "p.......p"]);
+const TE_G = .4;   // gravedad del péndulo
+
+const IDEA_TEJEDORA = {
+  id: 'tejedora', n: 'Tejedoras', corto: 'arañas que se balancean colgadas',
+  d: 'Arañas que bajan colgadas de un hilo, se balancean como un péndulo sobre ti y vuelven a subir. Si cortas el hilo con una bala, caen (y te pueden caer encima). Al cuerpo también se le puede dar.',
+  oleadas: 2, olas: ['de una en una, sobre ti', 'más, de dos en dos'],
+  D: TE_DEFAULTS,
+  barras: [
+    ['te_n', 'Arañas (oleada 1)', 1, 10, 1, 'En la oleada 2, el doble'], ['te_largo', 'Largo del hilo', 200, 620, 10, 'Píxeles desde arriba. Tu nave está a 596'],
+    ['te_baja', 'Velocidad al descolgarse', 1, 8, .25], ['te_vaiven', 'Amplitud del balanceo', .1, 1.2, .05, 'En radianes: 0,5 son unos 30 grados'],
+    ['te_balanceo', 'Segundos balanceándose', 1, 10, .5], ['te_cada', 'Segundos entre arañas', .5, 6, .25], ['te_vida', 'Golpes que aguantan', 1, 6, 1]
+  ],
+  dibujos: [TE_SPR],
+  crear(G, w, c) { G.ola.pend = c.te_n * w; G.ola.prox = ideaSeg(.4); },
+  paso(G, c) {
+    if (G.ola.pend > 0 && --G.ola.prox <= 0) {
+      G.ola.prox = ideaSeg(c.te_cada);
+      for (let k = 0; k < G.ola.w && G.ola.pend > 0; k++, G.ola.pend--) {
+        const ax = clamp(G.P.x + rnd(-120, 120), 40, W - 40);
+        ideaNuevo(G, 'te', ax, 0, { ax, L: 0, th: 0, om: 0, fase: 'baja', hp: c.te_vida, spr: TE_SPR, caja: { hitW: 13, hitH: 10 } });
+      }
+    }
+    // tus balas cortan el hilo (no el cuerpo: eso es un golpe normal)
+    for (const e of G.en) {
+      if (e.fase === 'cae' || e.dead) continue;
+      for (const b of G.pb) {
+        if (b.dead || b.y > e.y - 14) continue;
+        const f = clamp(b.y / Math.max(1, e.y), 0, 1), hx = e.ax + (e.x - e.ax) * f;
+        if (Math.abs(b.x - hx) < 3) { b.dead = true; e.fase = 'cae'; e.vx = e.om * e.L * Math.cos(e.th); e.vy = 0; snd(900, .08, 'triangle', .03, -600); break; }
+      }
+    }
+  },
+  mover(G, e, c) {
+    if (e.fase === 'cae') { e.vy += .25; e.x += e.vx; e.y += e.vy; return; }
+    if (e.fase === 'baja') {
+      e.L += c.te_baja;
+      if (e.L >= c.te_largo) { e.L = c.te_largo; e.fase = 'vaiven'; e.cuenta = ideaSeg(c.te_balanceo); e.th = c.te_vaiven * (G.P.x < e.ax ? 1 : -1); e.om = 0; }
+    } else if (e.fase === 'vaiven') { if (--e.cuenta <= 0) e.fase = 'sube'; }
+    else { e.L -= c.te_baja * .7; e.om *= .97; e.th *= .97; if (e.L < 5) { e.dead = e.fuera = true; return; } }
+    if (e.fase !== 'baja') { e.om += -TE_G / Math.max(30, e.L) * Math.sin(e.th); e.th += e.om; }
+    e.x = e.ax + e.L * Math.sin(e.th); e.y = e.L * Math.cos(e.th); e.rot = -e.th;
+  },
+  dibujar(x, e) {
+    if (e.fase !== 'cae') { x.strokeStyle = '#ffffff88'; x.beginPath(); x.moveTo(e.ax, 0); x.lineTo(e.x, e.y - 8); x.stroke(); }
+    ideaPintar(x, e);
+  }
+};
+
+// ── src/ideas/remolino.js ──
+// IDEA: Remolino. Nacen uno tras otro de un nido y salen girando en espiral, cada vez más abierta, hasta salir de la
+// pantalla: el brazo de la espiral barre la pantalla entera. Oleada 2: varios brazos a la vez.
+
+const RM_DEFAULTS = { rm_n: 14, rm_giro: .45, rm_abre: 80, rm_cada: .3, rm_cy: 200, rm_brazos: 3 };
+const RM_SPR = spr(["y...o..", "yy..o..", ".yyoo..", "..oko..", "..ooyy.", "..o..yy", "..o...y"]);
+const RM_NIDO = spr([".nqqqn.", "nqNNNqn", "qNkkkNq", "qNkkkNq", "nqNNNqn", ".nqqqn."]);
+
+const IDEA_REMOLINO = {
+  id: 'remolino', n: 'Remolino', corto: 'salen del nido en espiral',
+  d: 'Nacen uno tras otro de un nido y salen girando en una espiral cada vez más abierta, hasta salir de la pantalla. El brazo de la espiral barre la pantalla entera: busca el hueco entre vueltas.',
+  oleadas: 2, olas: ['un brazo', 'varios brazos'],
+  D: RM_DEFAULTS,
+  barras: [
+    ['rm_n', 'Enemigos por brazo', 4, 30, 1], ['rm_giro', 'Vueltas por segundo (cerca del nido)', .1, 1.5, .05, 'Lejos del nido giran más despacio'],
+    ['rm_abre', 'Cuánto se abre la espiral por vuelta', 30, 200, 5], ['rm_cada', 'Segundos entre salidas', .1, 1, .05],
+    ['rm_cy', 'Altura del nido', 80, 400, 10], ['rm_brazos', 'Oleada 2: brazos', 2, 5, 1]
+  ],
+  dibujos: [RM_SPR, RM_NIDO],
+  crear(G, w, c) { G.ola.pend = c.rm_n; G.ola.prox = 0; G.ola.brazos = w === 1 ? 1 : c.rm_brazos; G.ola.nido = true; },
+  paso(G, c) {
+    if (G.ola.pend > 0 && --G.ola.prox <= 0) {
+      G.ola.prox = ideaSeg(c.rm_cada); G.ola.pend--;
+      for (let k = 0; k < G.ola.brazos; k++) ideaNuevo(G, 'rm', W / 2, c.rm_cy, { th: TAU * k / G.ola.brazos, r: 6, spr: RM_SPR, caja: { hitW: 9, hitH: 9 } });
+    }
+  },
+  mover(G, e, c) {
+    const om = c.rm_giro * TAU / 60 / (1 + e.r / 120);   // lejos del nido, más despacio
+    e.th += om; e.r += c.rm_abre * om / TAU;
+    e.x = W / 2 + e.r * Math.cos(e.th); e.y = c.rm_cy + e.r * Math.sin(e.th); e.rot = e.t * .25;
+    if (e.r > 760) e.dead = e.fuera = true;
+  },
+  dibujar(x, e, fl, G, c) {
+    if (G.ola.pend > 0) x.drawImage(RM_NIDO, W / 2 - RM_NIDO.width / 2, c.rm_cy - RM_NIDO.height / 2);
+    ideaPintar(x, e);
+  }
+};
+
+// ── src/ideas/nodriza.js ──
+// IDEA: Nodriza. Una nave grande patrulla arriba y suelta drones por la panza. Cada dron vuela a velocidad fija y
+// gira poco a poco hacia ti; si no lo derribas, se apaga al cabo de unos segundos. Si destruyes la nodriza, caen
+// todos sus drones. Se va al cabo de un rato.
+
+const NO_DEFAULTS = { no_vida: 25, no_cada: 1.5, no_max: 6, no_v: 2.2, no_giro: .05, no_dron: 6, no_tiempo: 40 };
+const NO_SPR = spr(["......BBBBBBB......", "...BBBbbbbbbbBBB...", ".BBbbcbbbbbbbcbbBB.", "BbbbbbbwwwwwbbbbbbB", "BbbbbbbbbbbbbbbbbbB", ".BBBBkkkkkkkkkBBBB.", "....kk.kkkkk.kk...."]);
+const NO_DRON = spr(["o...o", "ooyoo", ".oyo.", "..o.."]);
+
+const IDEA_NODRIZA = {
+  id: 'nodriza', n: 'Nodriza', corto: 'suelta drones que te persiguen',
+  d: 'Una nave grande patrulla arriba y suelta drones. Cada dron gira poco a poco hacia ti a velocidad fija y se apaga al cabo de unos segundos. Si destruyes la nodriza, caen todos sus drones.',
+  oleadas: 1, olas: ['una nodriza'],
+  D: NO_DEFAULTS,
+  barras: [
+    ['no_vida', 'Golpes que aguanta la nodriza', 5, 80, 1], ['no_cada', 'Segundos entre drones', .3, 5, .1], ['no_max', 'Drones a la vez como mucho', 1, 15, 1],
+    ['no_v', 'Velocidad de los drones', .5, 6, .1], ['no_giro', 'Cuánto giran los drones hacia ti', .005, .2, .005, 'Poco: describen curvas amplias y se pueden esquivar'],
+    ['no_dron', 'Segundos que vive un dron', 1, 15, .5], ['no_tiempo', 'Segundos hasta que se va la nodriza', 10, 90, 5]
+  ],
+  dibujos: [NO_SPR, NO_DRON],
+  crear(G, w, c) { ideaNuevo(G, 'no', W / 2, -40, { hp: c.no_vida, prox: ideaSeg(1.5), spr: NO_SPR, caja: { hitW: 27, hitH: 10 } }); },
+  mover(G, e, c) {
+    if (e.k === 'dron') {
+      e.ang += clamp(ideaAng(Math.atan2(PY - e.y, G.P.x - e.x), e.ang), -c.no_giro, c.no_giro);
+      e.x += Math.cos(e.ang) * c.no_v; e.y += Math.sin(e.ang) * c.no_v; e.rot = e.ang - Math.PI / 2;
+      if (e.t > ideaSeg(c.no_dron)) { explode(G, e.x, e.y, '#a39d8f', 5); e.dead = true; }
+      return;
+    }
+    if (e.t > ideaSeg(c.no_tiempo)) { e.vy -= .04; e.y += e.vy; if (e.y < -50) e.dead = e.fuera = true; return; }
+    e.y += (70 - e.y) * .03; e.x = W / 2 + Math.sin(e.t / 200) * 150;
+    if (--e.prox <= 0 && G.en.filter(d => d.k === 'dron').length < c.no_max) {
+      e.prox = ideaSeg(c.no_cada);
+      ideaNuevo(G, 'dron', e.x, e.y + 16, { ang: Math.PI / 2, madre: e, spr: NO_DRON, caja: { hitW: 8, hitH: 7 } });
+    }
+  },
+  golpe(G, e, b) {
+    b.dead = true; ideaDanar(G, e, e.k === 'no' ? '#7fb2ff' : '#ff9a3c');
+    if (e.k === 'no' && e.dead) for (const d of G.en) if (d.madre === e) ideaMuere(G, d, '#ff9a3c', 8);   // caen sus drones
+  },
+  dibujar(x, e) { ideaPintar(x, e); }
+};
+
+// ── src/ideas/faro.js ──
+// IDEA: Faros. Torres que bajan hasta arriba de la pantalla, se colocan sobre ti, cargan (una línea fina de aviso
+// que ya no se mueve) y lanzan un rayo vertical hasta el suelo. Tras varios rayos se van.
+// Oleada 2: varias torres con los rayos escalonados.
+
+const FA_DEFAULTS = { fa_n: 3, fa_sigue: 1.5, fa_carga: 1.2, fa_rayo: .8, fa_pausa: 1.5, fa_ancho: 14, fa_veces: 4, fa_vida: 5 };
+const FA_SPR = spr(["..AAAAA..", ".AaaaaaA.", "AaawwwaaA", "AawyyywaA", "AaawwwaaA", ".AaaaaaA.", "..AaaaA..", "..AayaA..", "...AyA...", "....y...."]);
+
+const IDEA_FARO = {
+  id: 'faro', n: 'Faros', corto: 'cargan y lanzan un rayo vertical',
+  d: 'Torres que se colocan sobre ti, cargan (una línea fina de aviso que ya no se mueve) y lanzan un rayo vertical hasta el suelo. Apártate de la línea. Tras varios rayos se van.',
+  oleadas: 2, olas: ['una torre', 'varias, escalonadas'],
+  D: FA_DEFAULTS,
+  barras: [
+    ['fa_n', 'Oleada 2: torres', 2, 5, 1], ['fa_sigue', 'Velocidad al colocarse sobre ti', 0, 5, .1, '0 = no se mueven'],
+    ['fa_carga', 'Segundos de aviso', .2, 3, .1], ['fa_rayo', 'Segundos de rayo', .2, 3, .1], ['fa_pausa', 'Segundos entre rayos', .2, 5, .1],
+    ['fa_ancho', 'Ancho del rayo', 4, 60, 2], ['fa_veces', 'Rayos antes de irse', 1, 10, 1], ['fa_vida', 'Golpes que aguantan', 1, 15, 1]
+  ],
+  dibujos: [FA_SPR],
+  crear(G, w, c) {
+    const n = w === 1 ? 1 : c.fa_n;
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? W / 2 : 60 + (W - 120) * i / (n - 1);
+      ideaNuevo(G, 'fa', x, -30, { fase: 'pausa', cuenta: ideaSeg(1 + i * (c.fa_carga + c.fa_rayo) * .7), veces: c.fa_veces, hp: c.fa_vida, spr: FA_SPR, caja: { hitW: 13, hitH: 15 } });
+    }
+  },
+  mover(G, e, c) {
+    if (e.fase === 'vete') { e.vy -= .05; e.y += e.vy; if (e.y < -40) e.dead = e.fuera = true; return; }
+    e.y += (50 - e.y) * .06;
+    if (e.fase === 'pausa') e.x = clamp(e.x + clamp(G.P.x - e.x, -c.fa_sigue, c.fa_sigue), 15, W - 15);
+    if (--e.cuenta > 0) return;
+    if (e.fase === 'pausa') { e.fase = 'carga'; e.cuenta = ideaSeg(c.fa_carga); }
+    else if (e.fase === 'carga') { e.fase = 'rayo'; e.cuenta = ideaSeg(c.fa_rayo); snd(70, c.fa_rayo, 'sawtooth', .05); }
+    else { e.fase = --e.veces > 0 ? 'pausa' : 'vete'; e.cuenta = ideaSeg(c.fa_pausa); }
+  },
+  choca(G, e, c) { return e.fase === 'rayo' && Math.abs(G.P.x - e.x) < c.fa_ancho / 2 + 12; },
+  dibujar(x, e, fl, G, c) {
+    if (e.fase === 'carga') { x.fillStyle = (fl >> 1) % 2 ? '#ff5a4e99' : '#ffd23f66'; x.fillRect(e.x - 1, e.y + 15, 2, H); }
+    if (e.fase === 'rayo') {
+      const a = c.fa_ancho;
+      x.fillStyle = '#ffd23f88'; x.fillRect(e.x - a / 2 - 3, e.y + 12, a + 6, H);
+      x.fillStyle = fl % 4 < 2 ? '#ffffff' : '#fff6a8'; x.fillRect(e.x - a / 2, e.y + 12, a, H);
+    }
+    ideaPintar(x, e);
+  }
+};
+
+// ── src/ideas/pelota.js ──
+// IDEA: Pelotas. Rebotan por las cuatro paredes, también por la de abajo (pasan por tu altura), y van más deprisa
+// en cada rebote. Tras unos cuantos rebotes dejan de rebotar y se van por donde les toque.
+// Oleada 1: dos pelotas. Oleada 2: más.
+
+const PE_DEFAULTS = { pe_n: 4, pe_v: 2.5, pe_acel: 1.06, pe_vmax: 7, pe_rebotes: 8, pe_vida: 3 };
+const PE_SPR = spr(["..rrwrr..", ".rrrwrrr.", "rrrrwrrrr", "wwwwwwwww", "rrrrwrrrr", "rrrrwrrrr", "wwwwwwwww", ".rrrwrrr.", "..rrwrr.."]);
+const PE_R = 13;
+
+const IDEA_PELOTA = {
+  id: 'pelota', n: 'Pelotas', corto: 'rebotan por toda la pantalla',
+  d: 'Rebotan por las cuatro paredes, también por la de abajo (así que pasan por tu altura), y van más deprisa en cada rebote. Tras unos cuantos rebotes se van.',
+  oleadas: 2, olas: ['dos pelotas', 'más pelotas'],
+  D: PE_DEFAULTS,
+  barras: [
+    ['pe_n', 'Oleada 2: pelotas', 2, 8, 1], ['pe_v', 'Velocidad al entrar', 1, 6, .1], ['pe_acel', 'Aceleración en cada rebote', 1, 1.3, .01, '1,06 = un 6 % más rápida'],
+    ['pe_vmax', 'Velocidad máxima', 2, 12, .5], ['pe_rebotes', 'Rebotes antes de irse', 1, 20, 1], ['pe_vida', 'Golpes que aguantan', 1, 10, 1]
+  ],
+  dibujos: [PE_SPR],
+  crear(G, w, c) {
+    const n = w === 1 ? 2 : c.pe_n;
+    for (let i = 0; i < n; i++) {
+      const a = rnd(.5, 1.1) * (i % 2 ? 1 : -1) + Math.PI / 2;
+      ideaNuevo(G, 'pe', rnd(60, W - 60), -20 - i * 50, { vx: Math.cos(a) * c.pe_v, vy: Math.sin(a) * c.pe_v, reb: 0, hp: c.pe_vida, spr: PE_SPR, caja: { hitW: 13, hitH: 13 } });
+    }
+  },
+  mover(G, e, c) {
+    e.x += e.vx; e.y += e.vy; e.rot = (e.rot || 0) + e.vx * .03;
+    if (e.reb >= c.pe_rebotes) { if (e.y < -40) e.dead = e.fuera = true; return; }   // ya no rebota: se va
+    let reboto = false;
+    if (e.x < PE_R || e.x > W - PE_R) { e.vx = -e.vx; e.x = clamp(e.x, PE_R, W - PE_R); reboto = true; }
+    if (e.y > H - PE_R) { e.vy = -Math.abs(e.vy); reboto = true; }
+    if (e.y < PE_R && e.vy < 0) { e.vy = Math.abs(e.vy); reboto = true; }
+    if (reboto) {
+      e.reb++; const v = Math.hypot(e.vx, e.vy), k = Math.min(c.pe_vmax, v * c.pe_acel) / v;
+      e.vx *= k; e.vy *= k; snd(300 + e.reb * 40, .05, 'square', .02);
+    }
+  },
+  dibujar(x, e) { ideaPintar(x, e); }
+};
+
+// ── src/ideas/mosquito.js ──
+// IDEA: Mosquitos. Un enjambre de bichos pequeños y nerviosos que zumban sobre ti cambiando de dirección sin parar.
+// De vez en cuando uno pica: baja en línea recta hacia donde estabas y vuelve a subir. Al cabo de un rato se van.
+// Oleada 1: pocos. Oleada 2: más. Oleada 3: muchos y más rápidos.
+
+const MO_DEFAULTS = { mo_n: 12, mo_v: 3, mo_nervio: .6, mo_atrae: .02, mo_altura: 330, mo_pica: .003, mo_tiempo: 18 };
+const MO_SPR = [spr(["w...w", ".wyw.", "..y..", ".k.k."], 2), spr(["..w..", "wwyww", "..y..", ".k.k."], 2)];
+
+const IDEA_MOSQUITO = {
+  id: 'mosquito', n: 'Mosquitos', corto: 'enjambre nervioso que pica',
+  d: 'Un enjambre de bichos pequeños y nerviosos zumba sobre ti cambiando de dirección sin parar. De vez en cuando uno pica: baja en línea recta hacia donde estabas y vuelve a subir. Al cabo de un rato se van.',
+  oleadas: 3, olas: ['pocos', 'más', 'muchos y más rápidos'],
+  D: MO_DEFAULTS,
+  barras: [
+    ['mo_n', 'Mosquitos (oleada 1)', 4, 40, 1, 'Oleada 2: ×1,5 · oleada 3: ×2'], ['mo_v', 'Velocidad', 1, 6, .1], ['mo_nervio', 'Nervio (cambios de dirección)', 0, 1.5, .05],
+    ['mo_atrae', 'Cuánto se acercan a ti', 0, .1, .005], ['mo_altura', 'Altura a la que zumban', 100, 500, 10, 'Píxeles desde arriba'],
+    ['mo_pica', 'Probabilidad de picar', 0, .02, .001, 'Por mosquito y fotograma'], ['mo_tiempo', 'Segundos hasta que se van', 5, 60, 1]
+  ],
+  dibujos: MO_SPR,
+  crear(G, w, c) {
+    const n = Math.round(c.mo_n * [1, 1.5, 2][w - 1]), vm = w === 3 ? 1.3 : 1;
+    for (let i = 0; i < n; i++) ideaNuevo(G, 'mo', rnd(20, W - 20), rnd(-80, -10), { a: rnd(0, TAU), vm, pica: false, spr: MO_SPR[0], caja: { hitW: 7, hitH: 6 } });
+  },
+  mover(G, e, c) {
+    const v = c.mo_v * e.vm;
+    e.spr = MO_SPR[(e.t >> 1) & 1];
+    if (G.ola.t > ideaSeg(c.mo_tiempo)) { e.vy -= .15; e.y += e.vy; e.x += e.vx; if (e.y < -30) e.dead = e.fuera = true; return; }
+    if (e.pica) {
+      e.x += e.vx; e.y += e.vy;
+      if (e.y > PY + 10) { e.pica = false; e.vy = -v; }
+      return;
+    }
+    if (Math.random() < c.mo_pica && e.y > 0) { e.pica = true; [e.vx, e.vy] = ideaHacia(e.x, e.y, G.P.x, PY + 20, v * 1.8); return; }
+    e.a += rnd(-1, 1) * c.mo_nervio;
+    const ax = Math.cos(e.a) * v + (G.P.x - e.x) * c.mo_atrae, ay = Math.sin(e.a) * v + (c.mo_altura - e.y) * c.mo_atrae;
+    e.vx = e.vx * .8 + ax * .2; e.vy = e.vy * .8 + ay * .2;
+    const s = Math.hypot(e.vx, e.vy); if (s > v) { e.vx *= v / s; e.vy *= v / s; }
+    e.x = clamp(e.x + e.vx, 6, W - 6); e.y += e.vy;
+  }
+};
+
+// ── src/ideas/index.js ──
+// LABORATORIO DE IDEAS: registro de los enemigos de prueba, en el orden en que salen en el selector.
+// Cada uno vive en src/ideas/<nombre>.js (ver comun.js). Cuando Berto elige uno para el juego, pasa a src/enemies/
+// con la skill nuevo-enemigo.
+
+const IDEAS = [
+  IDEA_ZIGZAG, IDEA_CRISTAL, IDEA_ESTORNINO, IDEA_HALCON, IDEA_MINADOR, IDEA_CIEMPIES, IDEA_ACORAZADO, IDEA_PARACAIDISTA,
+  IDEA_PARPADEO, IDEA_BALLENA, IDEA_AMEBA, IDEA_DESVIADOR, IDEA_LANZA, IDEA_MURO, IDEA_REFLEJO, IDEA_MEDUSA,
+  IDEA_TEJEDORA, IDEA_REMOLINO, IDEA_NODRIZA, IDEA_FARO, IDEA_PELOTA, IDEA_MOSQUITO
+];
+
+// ── src/ideas/main.js ──
+// LABORATORIO DE IDEAS: banco de pruebas para enemigos nuevos, a modo de lluvia de ideas. No es el juego.
+// Arriba: tu disparo e Invencible. Debajo: el selector de enemigos y la tarjeta con las barras del elegido.
+// Cada enemigo vive en src/ideas/<nombre>.js (cómo es uno: src/ideas/comun.js) y sus barras salen de su ficha.
+
+const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
+const IDL_GUARDA = 'dg-ideas-enemigo';   // el último enemigo elegido se recuerda en el navegador
+const IDL_POR_ID = Object.fromEntries(IDEAS.map(d => [d.id, d]));
+
+/* tarjetas y barras: salen de la ficha de cada enemigo; valores iniciales desde sus *_DEFAULTS */
+const DEFAULTS = { ...SHOT_DEFAULTS };
+for (const d of IDEAS) Object.assign(DEFAULTS, d.D);
+$('en').innerHTML = IDEAS.map(d => `<button data-e="${d.id}">${d.n}<small>${d.corto}</small></button>`).join('');
+$('tarjetas').innerHTML = IDEAS.map(d => `<section class="card" id="c_${d.id}" hidden><h2>${d.n}</h2>` +
+  d.barras.map(([k, t, mn, mx, st, nota]) => `<div class="rng"><span>${t}</span><output id="o_${k}"></output><input type="range" id="${k}" min="${mn}" max="${mx}" step="${st}" value="${d.D[k]}">${nota ? `<small>${nota}</small>` : ''}</div>`).join('') +
+  '</section>').join('');
+const cfg = { ...SHOT_DEFAULTS };
+for (const i of document.querySelectorAll('.rng input[type=range]')) {
+  const id = i.id, o = $('o_' + id);
+  i.value = DEFAULTS[id];
+  const u = () => { cfg[id] = +i.value; o.textContent = i.value; };
+  i.addEventListener('input', u); u();
+  const mk = (t, dd) => {   // botones − y + junto al valor
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'st'; b.textContent = t;
+    b.setAttribute('aria-label', (dd < 0 ? 'Bajar ' : 'Subir ') + (i.parentElement.querySelector('span')?.textContent || ''));
+    b.addEventListener('click', ev => { ev.stopPropagation(); const s = +i.step || 1, v = clamp(+i.value + dd * s, +i.min, +i.max); i.value = +v.toFixed(4); i.dispatchEvent(new Event('input')); });
+    return b;
+  };
+  o.before(mk('−', -1)); o.after(mk('+', 1));
+}
+// las barras están bloqueadas para que el scroll no las mueva: se desbloquea la fila que tocas
+document.addEventListener('click', e => {
+  const r = e.target.closest('.rng'); if (r && e.target.classList.contains('st')) return;
+  document.querySelectorAll('.rng.edit').forEach(el => { if (el !== r) el.classList.remove('edit'); });
+  if (r && e.target.tagName !== 'INPUT') r.classList.toggle('edit');
+});
+
+/* estado */
+let G = null, def = IDEAS[0], w = 1, T = 0, hits = 0, bajas = 0, escapan = 0, pausa = 0, superadas = 0, deadFlash = 0;
+let pS = 1, pF = 0, lvl = 0;
+const onIn = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(v)));
+const clickOn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
+
+/* tu disparo */
+$('lv').innerHTML = SHOT_LEVELS.map((l, i) => `<button data-l="${i}">${i + 1} · ${l[0]}</button>`).join('');
+for (const id of ['pS', 'pF']) $(id).insertAdjacentHTML('beforeend', PATTERNS.map((n, i) => `<button data-n="${i}">${n}</button>`).join(''));
+function pintarDisparo() {
+  lvl = SHOT_LEVELS.findIndex(l => l[1] === pS && l[2] === pF);
+  onIn('#lv button', 'l', lvl); onIn('#pS button', 'n', pS); onIn('#pF button', 'n', pF);
+}
+function ponNivel(i) { i = clamp(i, 0, 7); pS = SHOT_LEVELS[i][1]; pF = SHOT_LEVELS[i][2]; pintarDisparo(); }
+clickOn('lv', d => ponNivel(+d.l));
+clickOn('pS', d => { pS = +d.n; pintarDisparo(); });
+clickOn('pF', d => { pF = +d.n; pintarDisparo(); });
+
+/* enemigos y oleadas */
+function empezar(wn) {
+  const P = G ? G.P : null;
+  G = makeWorld(); if (P) G.P.x = P.x;
+  G.ib = []; w = wn; G.ola = { w, t: 0 }; pausa = 0; bajas = 0; escapan = 0;
+  def.crear(G, w, cfg);
+  onIn('#ol button', 'w', w);
+}
+function elegir(id) {
+  def = IDL_POR_ID[id] || IDEAS[0];
+  onIn('#en button', 'e', def.id);
+  $('desc').textContent = def.d;
+  $('ol').innerHTML = def.olas.map((t, i) => `<button data-w="${i + 1}">Oleada ${i + 1}<small>${t}</small></button>`).join('');
+  $('ol').className = 'lv w' + def.oleadas;
+  for (const d of IDEAS) $('c_' + d.id).hidden = d !== def;
+  try { localStorage.setItem(IDL_GUARDA, def.id); } catch (e) { /* sin almacenamiento: no se recuerda */ }
+  empezar(1);
+}
+clickOn('en', d => elegir(d.e));
+clickOn('ol', d => empezar(+d.w));
+$('reset').onclick = () => empezar(w);
+// Ajustes del enemigo elegido: sus barras, la oleada y el disparo si no es el de partida
+function ajustes() {
+  const o = { enemigo: def.id, oleada: w };
+  for (const [k] of def.barras) o[k] = cfg[k];
+  if (pS !== 1 || pF !== 0) o.disparo = { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] };
+  return o;
+}
+$('copy').onclick = async () => {
+  const t = `Ajustes del laboratorio de ideas (${def.n}): ` + JSON.stringify(ajustes());
+  try { await navigator.clipboard.writeText(t); $('copy').textContent = '¡Copiado! Pégamelo en el chat'; } catch (e) { $('copy').textContent = t; }
+  setTimeout(() => $('copy').textContent = 'Copiar ajustes para Claude', 4000);
+};
+
+setupInput({
+  track: $('trk'), fireBtn: $('fb'), buttonSpace: false,
+  onKey: (k, first) => { if (first && k >= '1' && k <= '8') ponNivel(+k - 1); }
+});
+
+/* un golpe: con Invencible se cuenta; sin él, se repite la oleada desde cero */
+function tocado() {
+  hits++;
+  if ($('god').checked) { G.P.inv = 40; explode(G, G.P.x, PY, '#36d6ff', 10); snd(250, .2, 'triangle', .04); return; }
+  explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); deadFlash = 40;
+  const parts = G.parts; empezar(w); G.parts = parts; G.P.inv = 120;
+}
+
+function update() {
+  T++; G.fl++; stepStars();
+  const P = G.P;
+  movePlayer(G);
+  if (input.keys[' '] || input.keys.z || input.fire || input.tap) firePlayer(G, cfg, pS, pF);
+  input.tap = false;
+  stepPlayerShots(G, cfg);
+  if (pausa > 0 && --pausa === 0) { empezar(w % def.oleadas + 1); return; }
+  G.ola.t++;
+  if (def.paso) def.paso(G, cfg);
+  for (const e of G.en) {
+    e.t++; if (e.fl > 0) e.fl--;
+    def.mover(G, e, cfg);
+    if (!e.dead && e.t > 20 && ideaFuera(e, e.margen ?? 60)) e.dead = e.fuera = true;
+  }
+  // tus balas contra los enemigos
+  for (const b of G.pb) {
+    if (b.dead) continue;
+    for (const e of G.en) {
+      if (b.dead) break;
+      if (e.dead || e.oculto || e.intocable || e.y < -8 || !ideaAcierta(b, e)) continue;
+      if (def.golpe) def.golpe(G, e, b, cfg); else { b.dead = true; ideaDanar(G, e); }
+    }
+  }
+  // balas enemigas
+  let golpe = false;
+  for (const b of G.ib) {
+    b.vx += b.ax; b.vy += b.ay; b.x += b.vx; b.y += b.vy; b.vida--;
+    if (P.inv <= 0 && pointHitsShip(P, b.x, b.y)) { b.dead = true; golpe = true; }
+  }
+  // choques con la nave: su dibujo o sus peligros propios (un rayo, una onda…)
+  for (const e of G.en) {
+    if (e.dead || e.oculto || P.inv > 0) continue;
+    if ((!e.intocable && e.spr && spriteHitsShip(P, e.spr, e.x, e.y)) || (def.choca && def.choca(G, e, cfg))) golpe = true;
+  }
+  for (const e of G.en) if (e.dead) { if (e.muerto) bajas++; else if (e.fuera) escapan++; }
+  G.en = G.en.filter(e => !e.dead);
+  G.ib = G.ib.filter(b => !b.dead && b.vida > 0 && b.y < H + 30 && b.y > -60 && b.x > -40 && b.x < W + 40);
+  prunePlayerShots(G, W); stepParticles(G);
+  if (golpe) return tocado();
+  if (!pausa && !G.en.length && !(G.ola.pend > 0)) { pausa = 90; superadas++; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130); }
+}
+
+function draw() {
+  drawBackground(x);
+  for (const e of G.en) {
+    if (e.oculto) continue;
+    if (def.dibujar) def.dibujar(x, e, G.fl, G, cfg); else ideaPintar(x, e);
+    if (e.hp0 > 1 && e.hp < e.hp0 && !e.sinBarra && e.spr) {   // vida que le queda
+      const a = Math.max(24, e.spr.width * .8), y = e.y - e.spr.height / 2 - 7;
+      x.fillStyle = '#0008'; x.fillRect(e.x - a / 2, y, a, 4); x.fillStyle = '#5df28a'; x.fillRect(e.x - a / 2, y, a * e.hp / e.hp0, 4);
+    }
+  }
+  drawPlayerShots(x, G);
+  for (const b of G.ib) { x.fillStyle = G.fl % 8 < 4 ? b.c : '#fff'; x.beginPath(); x.arc(b.x, b.y, b.r, 0, Math.PI * 2); x.fill(); }
+  drawShip(x, G);
+  drawParticles(x, G);
+  if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
+  x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
+  x.fillText(`${def.n.toUpperCase()} · OLEADA ${w}/${def.oleadas}`, 8, 16);
+  x.fillStyle = '#9aa3d6'; x.fillText(`BAJAS ${bajas} · SE ESCAPAN ${escapan}`, 8, 30);
+  x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
+  if (pausa > 0) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡OLEADA SUPERADA!', W / 2, H / 2); }
+  x.textAlign = 'left';
+}
+
+let last = performance.now(), acc = 0, manual = false;
+function loop(now) {
+  acc += Math.min(100, now - last); last = now;
+  if (manual) acc = 0;   // en modo manual solo avanza con __ideas.step()
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  draw(); placeKnob($('knob'), G.P.x);
+  requestAnimationFrame(loop);
+}
+
+// Mosaico de capturas (solo tools/probar.mjs): una miniatura de la pantalla por enemigo
+const IDL_MOSAICO = { c: null, n: 0 };
+// Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
+window.__ideas = {
+  lista: IDEAS.map(d => ({ id: d.id, n: d.n, oleadas: d.oleadas, claves: Object.keys(d.D), barras: d.barras.map(b => b[0]) })),
+  defaults: DEFAULTS, cfg: () => ({ ...cfg }),
+  elegir, empezar, ajustes,
+  state: () => ({ T, id: def.id, w, hits, bajas, escapan, pausa, superadas, en: G.en.length, ib: G.ib.length, olaT: G.ola.t, pend: G.ola.pend || 0 }),
+  world: () => G, manual: on => { manual = on; }, teclas: input.keys,
+  step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
+  tarjetas: () => [...document.querySelectorAll('#tarjetas > section')].filter(s => !s.hidden).map(s => s.id),
+  // filas de letras de los dibujos de cada enemigo (para comprobar que ninguno usa el de otro)
+  dibujos: () => Object.fromEntries(IDEAS.map(d => [d.id, d.dibujos.map(s => s.filas.join('/'))])),
+  mosaico: {
+    anadir: rot => {
+      const M = IDL_MOSAICO, cw = 160, ch = 213, cols = 6;
+      if (!M.c) { M.c = document.createElement('canvas'); M.c.width = cw * cols; M.c.height = ch * Math.ceil(IDEAS.length / cols); M.g = M.c.getContext('2d'); M.g.fillStyle = '#000'; M.g.fillRect(0, 0, M.c.width, M.c.height); }
+      const i = M.n++, cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch;
+      M.g.drawImage(cv, cx, cy, cw, ch); M.g.fillStyle = '#ffd23f'; M.g.font = '10px sans-serif'; M.g.fillText(rot, cx + 4, cy + ch - 6);
+      M.g.strokeStyle = '#2a3180'; M.g.strokeRect(cx + .5, cy + .5, cw - 1, ch - 1);
+    },
+    png: () => IDL_MOSAICO.c.toDataURL('image/png')
+  }
+};
+let guardado = null; try { guardado = localStorage.getItem(IDL_GUARDA); } catch (e) { /* sin almacenamiento */ }
+ponNivel(0); elegir(guardado in IDL_POR_ID ? guardado : IDEAS[0].id); requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
