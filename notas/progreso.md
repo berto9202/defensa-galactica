@@ -17,6 +17,7 @@
   "un par de enemigos más" (ficha con la skill `nuevo-enemigo`).
 
 ## Tareas abiertas
+- [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): 22 enemigos nuevos para elegir; programando.
 - [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): en el juego como nivel 7 (el último); esperando que Berto lo valide jugando.
 
 ## Planes
