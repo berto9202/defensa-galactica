@@ -119,3 +119,13 @@
   uno y derribar los cazadores. El anillo debe llegar al borde de abajo para limitar por dónde va la nave.
 - **Alternativas descartadas:** cazadores atraídos por un punto sobre la nave sin más (se quedaban en horizontal);
   anillo de tamaño fijo; núcleo sin escudo.
+
+## 2026-12-23 — Laboratorio de ideas aparte para los enemigos nuevos
+- **Decisión:** los enemigos de prueba viven en `src/ideas/` y en su propia página (`docs/ideas.html`), no en
+  `src/enemies/` ni en el laboratorio de siempre. Cada uno es una ficha (`IDEA_<NOMBRE>`) de la que salen su botón, su
+  tarjeta y sus barras; el motor de la página es común. Tienen su propia bala enemiga (sin la gravedad común) y todos
+  acaban yéndose, para que ninguna oleada se atasque. Al elegir uno, pasa a `src/enemies/` con `nuevo-enemigo`.
+- **Porqué:** Berto quiere una lluvia de ideas con muchos enemigos (20 o más) sin tener que aprobar cada ficha ni
+  cargar el juego ni el laboratorio de siempre con lo que quizá no se use.
+- **Alternativas descartadas:** meterlos como fases del laboratorio de siempre (22 tarjetas a mano y más ajustes
+  comunes); escribir una ficha por enemigo antes de probarlo.

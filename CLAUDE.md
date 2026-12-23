@@ -42,8 +42,9 @@ Spec aprobada → escenario con barras en el laboratorio → Berto ajusta y pega
 - No edites `docs/` a mano: se regenera.
 - Sin dependencias ni npm en el juego: los HTML se abren con doble clic y sin internet.
   (Playwright solo lo usa `tools/probar.mjs` y vive fuera del repo.)
-- Cada enemigo nuevo va en `src/enemies/<nombre>.js`, registrado en `src/enemies/index.js`.
-- Ganchos de prueba: `window.__dg` (juego) y `window.__lab` (laboratorio). Si añades algo que el
+- Cada enemigo nuevo va en `src/enemies/<nombre>.js`, registrado en `src/enemies/index.js`. Los de prueba del
+  laboratorio de ideas van en `src/ideas/<nombre>.js` (registro `src/ideas/index.js`) y pasan a `src/enemies/` al elegirlos.
+- Ganchos de prueba: `window.__dg` (juego), `window.__lab` (laboratorio) y `window.__ideas` (laboratorio de ideas). Si añades algo que el
   bot deba vigilar, amplíalos y añade la comprobación en `tools/probar.mjs`.
 - Enemigos, niveles y arte originales: el juego toma el género, no copia personajes ni niveles de otros.
 

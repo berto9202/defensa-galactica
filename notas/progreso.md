@@ -13,14 +13,15 @@
   sin preguntar.
 
 ## Siguiente paso
-- Berto juega el jefe (nivel 7). Si lo valida, borrar la rama `enemigo-jefe` y elegir el siguiente de
-  "un par de enemigos más" (ficha con la skill `nuevo-enemigo`).
+- Berto prueba los 22 enemigos del laboratorio de ideas (`docs/ideas.html`) y elige cuáles pasan al juego, con sus
+  ajustes. Cada elegido entra con la skill `nuevo-enemigo` (ficha corta: ya está probado).
 
 ## Tareas abiertas
-- [Jefe final](tasks/enemigo-jefe.md) (rama `enemigo-jefe`): en el juego como nivel 7 (el último); esperando que Berto lo valide jugando.
+- [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): hecho, 22 enemigos en `docs/ideas.html`; Berto los prueba y elige.
 
 ## Planes
-- Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas y un enemigo final.
+- Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas. El jefe final ya está (nivel 7); Berto quizá lo
+  cambie o añada más jefes.
 - Orden pensado por Berto: murciélagos y campos intercalados (Murciélagos 1, Grava, Murciélagos 2, Pedregal,
   Murciélagos 3, Rocas gigantes), luego un jefe final y más enemigos con versiones distintas entre los campos.
   No tienen por qué ser coherentes entre sí, pero cada uno con un comportamiento propio reconocible.

@@ -19,7 +19,7 @@
 // (o en la carpeta que diga DG_PRUEBAS). Las librerías de sistema que le faltan a Chromium
 // están en <esa carpeta>/libs/root (ver .claude/skills/verificar/SKILL.md).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
@@ -684,6 +684,109 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
   check(tras.scen === 'tiradores' && tras.vis.join() === 'cEnem', `al volver a abrir el laboratorio sale la última fase elegida (${tras.scen})`);
   if (CAPTURAS) await page.screenshot({ path: resolve(ROOT, '.capturas', 'lab-panel.png'), fullPage: true });
 
+  check(!errores.length, 'sin errores en la consola' + (errores.length ? ':\n      ' + errores.join('\n      ') : ''));
+  await page.close();
+}
+
+// 4. Laboratorio de ideas (notas/tasks/laboratorio-ideas.md)
+console.log('\nLaboratorio de ideas (docs/ideas.html)');
+{
+  const { page, errores } = await abrir('docs/ideas.html');
+  const info0 = await page.evaluate(() => {
+    const I = window.__ideas, cfg = I.cfg(), lista = I.lista;
+    const claves = lista.flatMap(e => e.claves), repetidas = claves.filter((k, i) => claves.indexOf(k) !== i);
+    const sinBarra = lista.flatMap(e => e.claves.filter(k => !e.barras.includes(k)).map(k => e.id + '.' + k));
+    const distintos = Object.keys(I.defaults).filter(k => cfg[k] !== I.defaults[k]).map(k => `${k}: barra ${cfg[k]} ≠ módulo ${I.defaults[k]}`);
+    // dibujos: ninguno se repite entre enemigos
+    const dib = I.dibujos(), dueño = {}, compartidos = [];
+    for (const [id, fs] of Object.entries(dib)) for (const f of new Set(fs)) { if (dueño[f] && dueño[f] !== id) compartidos.push(`${dueño[f]} y ${id}`); dueño[f] = id; }
+    const sinDibujo = Object.entries(dib).filter(([, fs]) => !fs.length).map(([id]) => id);
+    return { n: lista.length, ids: lista.map(e => e.id), olas: lista.reduce((a, e) => a + e.oleadas, 0), repetidas, sinBarra, distintos, compartidos, sinDibujo };
+  });
+  check(info0.n >= 20 && new Set(info0.ids).size === info0.n, `hay ${info0.n} enemigos de ideas (${info0.olas} oleadas en total)`);
+  check(!info0.repetidas.length && !info0.sinBarra.length && !info0.distintos.length, 'cada enemigo tiene sus barras (sin claves repetidas) y arrancan con sus *_DEFAULTS' + (info0.repetidas.length || info0.sinBarra.length || info0.distintos.length ? ': ' + [...info0.repetidas, ...info0.sinBarra, ...info0.distintos].join(', ') : ''));
+  check(!info0.compartidos.length && !info0.sinDibujo.length, 'ningún enemigo comparte dibujo con otro' + (info0.compartidos.length || info0.sinDibujo.length ? ': ' + [...info0.compartidos, ...info0.sinDibujo.map(i => i + ' sin dibujo')].join(', ') : ''));
+
+  // Reglas medibles de los ejemplos de Berto
+  const ej = await page.evaluate(() => {
+    const I = window.__ideas, r = {}; I.manual(true);
+    const G = () => I.world(), c = I.cfg(), inv = () => { G().P.inv = 9999; };
+    // zigzagueantes: bajan y salen por abajo (sin disparar, se escapan todos)
+    I.elegir('zigzag'); let k = 0; while (!I.state().pausa && k++ < 6000) { inv(); I.step(1); }
+    r.zigzagSalenPorAbajo = I.state().escapan === c.zz_n && I.state().bajas === 0;
+    // cristal: una bala le quita un golpe y vuelve hacia abajo
+    I.elegir('cristal'); I.step(200); const cr = G().en[0], hp0 = cr.hp, ib0 = G().ib.length;
+    G().pb = [{ x: cr.x, y: cr.y + 5, vx: 0, vy: -11, slow: false }]; I.step(1);
+    const reb = G().ib.find(b => b.rebote);
+    r.cristalRebotaYPierdeVida = cr.hp === hp0 - 1 && G().ib.length === ib0 + 1 && !!reb && reb.vy > 0;
+    // estorninos: el frente nunca pasa del rincón (dejan libre el hueco junto al borde)
+    I.elegir('estornino'); let maxX = 0, k2 = 0;
+    while (!I.state().pausa && k2++ < 6000) { inv(); I.step(1); const B = G().ola.bandadas[0]; if (B.fase !== 'sube') maxX = Math.max(maxX, B.f, ...G().en.filter(e => e.B === B).map(e => e.x - 4)); }
+    r.estorninosDejanElRincon = maxX <= 480 - c.es_rincon + 1e-6;
+    // halcones: al lanzarse aceleran hasta su velocidad máxima
+    I.elegir('halcon'); let acelera = true, maxV = 0, lanzados = 0; const vy0 = new Map();
+    for (let i = 0; i < 900; i++) { inv(); I.step(1); for (const e of G().en) if (e.lanzado) { if (vy0.has(e) && e.vy < vy0.get(e) - 1e-9) acelera = false; vy0.set(e, e.vy); maxV = Math.max(maxV, e.vy); } lanzados = Math.max(lanzados, vy0.size); }
+    r.halconesAceleran = acelera && lanzados >= 3 && Math.abs(maxV - c.ha_vmax) < 1e-6;
+    return { r, maxX: Math.round(maxX) };
+  });
+  const ejMal = Object.entries(ej.r).filter(([, v]) => !v).map(([k]) => k);
+  check(!ejMal.length, `ejemplos de Berto: los zigzagueantes salen por abajo, tu bala rebota en el cristal y le baja el contador, los estorninos dejan libre el rincón (frente máx ${ej.maxX} px), los halcones aceleran al lanzarse` + (ejMal.length ? ': fallan ' + ejMal.join(', ') : ''));
+
+  // Bot invencible que juega todas las oleadas de todos los enemigos
+  for (const id of info0.ids) {
+    const r = await page.evaluate(([id, max]) => {
+      const I = window.__ideas; I.manual(true); I.elegir(id);
+      const lista = I.lista.find(e => e.id === id), res = [];
+      for (let w = 1; w <= lista.oleadas; w++) {
+        I.empezar(w); let f = 0, maxEn = 0, maxIb = 0, raro = false, foto = false;
+        while (f < max) {
+          const G = I.world(), P = G.P; P.inv = Math.max(P.inv, 2);
+          // bot: se coloca bajo el enemigo visible más bajo al que se le puede dar, y dispara siempre
+          const vis = G.en.filter(e => !e.oculto && !e.intocable && e.y > 0 && e.y < 570 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
+          const k = I.teclas; k[' '] = true; k.arrowleft = !!vis && vis.x < P.x - 6; k.arrowright = !!vis && vis.x > P.x + 6;
+          I.step(1); f++;
+          const H = I.world();
+          maxEn = Math.max(maxEn, H.en.length); maxIb = Math.max(maxIb, H.ib.length);
+          if (H.en.some(e => !Number.isFinite(e.x + e.y)) || H.ib.some(b => !Number.isFinite(b.x + b.y))) raro = true;
+          if (w === 1 && !foto && f >= 240) { I.mosaico.anadir(lista.n); foto = true; }
+          if (I.state().pausa) break;
+        }
+        const s = I.state(); res.push({ w, f, acaba: f < max, maxEn, maxIb, raro, bajas: s.bajas, escapan: s.escapan });
+      }
+      const k = I.teclas; for (const t in k) k[t] = false;
+      return res;
+    }, [id, 60 * 150]);
+    const nombre = info0.ids.indexOf(id) + 1 + '. ' + id;
+    const mal_ = r.filter(o => !o.acaba || o.raro || !o.maxEn);
+    check(!mal_.length, `${nombre}: ` + r.map(o => `O${o.w} ${(o.f / 60).toFixed(0)} s, ${o.bajas} bajas, ${o.escapan} se van, máx ${o.maxEn} enemigos y ${o.maxIb} balas`).join(' · ') +
+      (mal_.length ? ' — falla: ' + mal_.map(o => `O${o.w}${!o.acaba ? ' no acaba' : ''}${o.raro ? ' números no válidos' : ''}${!o.maxEn ? ' sin enemigos' : ''}`).join(', ') : ''));
+  }
+  if (CAPTURAS) {
+    const png = await page.evaluate(() => window.__ideas.mosaico.png());
+    writeFileSync(resolve(ROOT, '.capturas', 'ideas-mosaico.png'), Buffer.from(png.split(',')[1], 'base64'));
+  }
+
+  // Solo se ve la tarjeta del elegido; copiar lleva solo sus valores; sin Invencible, un golpe repite la oleada
+  const panel = await page.evaluate(() => {
+    const I = window.__ideas, r = {};
+    I.elegir('medusa'); const vis = I.tarjetas(), aj = I.ajustes(), propias = I.lista.find(e => e.id === 'medusa').barras;
+    r.soloSuTarjeta = vis.length === 1 && vis[0] === 'c_medusa';
+    r.copiaSoloLoSuyo = aj.enemigo === 'medusa' && aj.oleada === 1 && Object.keys(aj).filter(k => !['enemigo', 'oleada'].includes(k)).every(k => propias.includes(k)) && propias.every(k => k in aj) && !aj.disparo;
+    document.querySelector('#lv button[data-l="3"]').click(); r.copiaElDisparoCambiado = !!I.ajustes().disparo; document.querySelector('#lv button[data-l="0"]').click();
+    document.getElementById('god').checked = false;
+    I.empezar(2); I.step(400); const t0 = I.state().olaT, h0 = I.state().hits, G = I.world();
+    G.P.inv = 0; G.ib.push({ x: G.P.x, y: 597, vx: 0, vy: 0, ax: 0, ay: 0, r: 3, c: '#f00', vida: 99 }); I.step(1);
+    const s = I.state(); r.golpeRepiteLaOleada = s.hits === h0 + 1 && s.w === 2 && s.olaT < t0 && t0 > 300;
+    document.getElementById('god').checked = true;
+    I.elegir('lanza');
+    return r;
+  });
+  const paMal = Object.entries(panel).filter(([, v]) => !v).map(([k]) => k);
+  check(!paMal.length, 'solo se ve la tarjeta del enemigo elegido, copiar lleva solo sus valores (y el disparo si se cambia), y sin Invencible un golpe repite la oleada' + (paMal.length ? ': fallan ' + paMal.join(', ') : ''));
+  await page.reload(); await page.waitForTimeout(300);
+  const tras = await page.evaluate(() => window.__ideas.state().id);
+  check(tras === 'lanza', `al volver a abrir el laboratorio de ideas sale el último enemigo elegido (${tras})`);
+  if (CAPTURAS) await page.screenshot({ path: resolve(ROOT, '.capturas', 'ideas-panel.png'), fullPage: true });
   check(!errores.length, 'sin errores en la consola' + (errores.length ? ':\n      ' + errores.join('\n      ') : ''));
   await page.close();
 }

@@ -1,6 +1,6 @@
 # Enemigo: jefe final (el Núcleo)
 
-**Estado:** en el juego (esperando que Berto lo valide)
+**Estado:** hecha (Berto, 2026-12-23: "por el momento está bien"; quizá lo cambie o añada más jefes)
 **Rama:** enemigo-jefe
 **Fecha:** 2026-12-22
 
@@ -220,4 +220,4 @@ Al juego (2026-12-22), `node tools/probar.mjs --capturas` (extracto; todo lo dem
 - Fases del jefe (que cambie de comportamiento a mitad de combate) o un segundo jefe.
 
 ## Siguiente paso
-Berto juega el nivel 7 en el juego. Si lo valida, se borra la rama `enemigo-jefe` (aquí y en GitHub) y se cierra la tarea.
+Hecha. Rama `enemigo-jefe` borrada. Cambios futuros del jefe, en una tarea nueva.

@@ -1,5 +1,5 @@
 // Junta los módulos de src/ en páginas HTML de un solo archivo (sin dependencias).
-// Uso: node tools/build.mjs   →   docs/index.html (juego) y docs/laboratorio.html
+// Uso: node tools/build.mjs   →   docs/index.html (juego), docs/laboratorio.html y docs/ideas.html (laboratorio de ideas)
 //
 // Reglas para los módulos (las comprueba este script):
 //  · imports de una sola línea:  import { a, b } from './otro.js';
@@ -13,7 +13,8 @@ import vm from 'node:vm';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = [
   { template: 'pages/juego.html', entry: 'src/game/main.js', out: 'docs/index.html' },
-  { template: 'pages/laboratorio.html', entry: 'src/lab/main.js', out: 'docs/laboratorio.html' }
+  { template: 'pages/laboratorio.html', entry: 'src/lab/main.js', out: 'docs/laboratorio.html' },
+  { template: 'pages/ideas.html', entry: 'src/ideas/main.js', out: 'docs/ideas.html' }
 ];
 const IMPORT = /^\s*import\s*\{[^}]*\}\s*from\s*['"](.+?)['"];?\s*$/;
 
