@@ -13,13 +13,13 @@
   sin preguntar.
 
 ## Siguiente paso
-- Berto prueba los 22 enemigos del laboratorio de ideas (`docs/ideas.html`) y elige cuáles pasan al juego, con sus
+- Berto prueba los 22 enemigos del laboratorio de ideas (`docs/lab/ideas.html`) y elige cuáles pasan al juego, con sus
   ajustes. Cada elegido entra con la skill `nuevo-enemigo` (ficha corta: ya está probado).
 
 ## Tareas abiertas
-- [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): hecho, 22 enemigos en `docs/ideas.html`; Berto los prueba y elige.
-- [Portada del laboratorio](tasks/laboratorio-portada.md) (rama `laboratorio-portada`): spec escrita, espera la aprobación de
-  Berto en Trello.
+- [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): hecho, 22 enemigos en `docs/lab/ideas.html`; Berto los prueba y elige.
+- [Portada del laboratorio](tasks/laboratorio-portada.md) (rama `laboratorio-portada`): hecha y publicada en `/lab/`; Berto la
+  prueba (tarjeta de Trello).
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas. El jefe final ya está (nivel 7); Berto quizá lo

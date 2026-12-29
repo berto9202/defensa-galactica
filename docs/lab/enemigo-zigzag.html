@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio de ideas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Laboratorio de ideas: misma cara que el laboratorio de siempre (laboratorio.html), con su selector de enemigos.
+   También es la página de cada laboratorio propio (/lab/enemigo-<nombre>): con un solo enemigo no hay selector.
+   VOICE: banco de pruebas de un juego arcade: técnico pero amable
+   IDEA: la pantalla del juego junto a un panel de mandos de taller
+   PICTURE: el propio juego en marcha, a la izquierda
+   COLOUR and TYPE: noche espacial #070a24, acento amarillo #ffd23f; Press Start 2P para rótulos, Rubik para texto
+   LAYOUT: juego + panel lateral; en móvil, juego arriba y panel debajo */
+:root{color-scheme:dark;--bg:#070a24;--card:#11163d;--line:#2a3180;--ink:#e9ecff;--dim:#9aa3d6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;max-width:1100px;margin:0 auto;padding:14px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.screen{position:relative;width:min(100%,calc((100vh - 110px)*.75));max-width:520px;aspect-ratio:3/4;margin:0 auto;border-radius:12px;padding:8px;background:linear-gradient(#262b66,#0d1030);box-shadow:0 0 0 2px #3a4194}
+canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pixelated;background:#04061a;touch-action:none}
+h1{font:15px/1.3 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 6px}
+.lead{margin:0 0 12px;color:var(--dim);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font:11px/1.4 "Press Start 2P",monospace;color:#fff;margin:0 0 10px}
+.sub2{margin:12px 0 4px;color:var(--dim);font-size:13px}
+.seg{display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin-top:6px;font-size:13px}
+.seg button{text-align:center;padding:6px 2px;font-size:12px;min-height:36px}
+.left{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pad{display:flex;gap:10px;width:100%;max-width:520px;user-select:none;-webkit-user-select:none}
+.track{flex:1;position:relative;height:66px;border-radius:33px;background:#11163d;border:2px solid #4a52b8;touch-action:none}
+.knob{position:absolute;top:7px;left:50%;width:76px;height:48px;border-radius:24px;background:linear-gradient(#a9c8ff,#5f8fe0);transform:translateX(-50%);box-shadow:0 2px 0 #2a3f80;pointer-events:none}
+.track::after{content:"◀  mueve la nave  ▶";position:absolute;inset:0;display:grid;place-items:center;color:#4a52b8;font-size:12px;pointer-events:none}
+.fire{width:104px;height:66px;border-radius:33px;background:#ff5a4e;border:2px solid #ffb3ad;color:#fff;font:12px "Press Start 2P",monospace;text-align:center;touch-action:none;-webkit-touch-callout:none}
+.fire.on{background:#ffd23f;color:#2a1600}
+.seg.two{grid-template-columns:72px repeat(2,minmax(0,1fr))}
+.seg small{display:block;font-size:10px;opacity:.8}
+.lv.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lv.w3 button{text-align:center}
+.lv small{display:block;font-size:11px;opacity:.8}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+button{font:14px Rubik,sans-serif;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:left}
+button:hover,button:focus-visible{border-color:var(--acc);outline:none}
+button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.row button{flex:1 1 auto;text-align:center}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px 40px;gap:2px 6px;align-items:center;margin-top:6px;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.rng.edit{border-color:var(--acc);background:#1a1f55}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px;pointer-events:none;opacity:.45}
+.rng.edit input{pointer-events:auto;opacity:1}
+.rng output{text-align:center;font-variant-numeric:tabular-nums;color:var(--acc)}
+.rng .st{min-height:36px;padding:0;text-align:center;font-size:20px;line-height:1}
+.lock{font-size:13px;color:var(--dim);margin:0 0 10px}
+.rng small{grid-column:1/-1;color:var(--dim);font-size:13px;margin-top:-2px}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:32px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:#0a0e2c;border-radius:8px;padding:8px;text-align:center}
+.stats b{display:block;font:15px "Press Start 2P",monospace;color:var(--acc);margin-bottom:4px}
+.stats span{font-size:12px;color:var(--dim)}
+.keys{font-size:13px;color:var(--dim)}
+kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
+#desc{font-size:13px;color:var(--dim);margin:8px 0 0}
+button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
+#fov{position:absolute;inset:8px;display:flex;align-items:flex-start;justify-content:center;background:#04061ae6;border-radius:6px;padding:12px;overflow:auto}
+#fov[hidden]{display:none}
+#comunes{padding:0}
+#comunes>summary{cursor:pointer;padding:12px 14px}
+#comunes>summary h2{display:inline;margin:0}
+#comunes>summary span{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+#comunes[open]>summary{border-bottom:1px solid var(--line)}
+#comunes>.card{border:0;border-radius:0;margin:0;background:none}
+[hidden]{display:none!important}
+.lv.w1{grid-template-columns:minmax(0,1fr)}
+#en{grid-template-columns:repeat(2,minmax(0,1fr))}
+#en button{min-height:52px}
+.enlace{color:var(--acc);font-size:13px}
+/* menú de fichas (mismo aspecto en juego.html y laboratorio.html) */
+.fpanel,.panel.fp{width:100%;max-width:400px;text-align:center}
+.fpanel h2,.panel.fp h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
+.fsub,.fnota,.panel .fsub,.panel .fnota{margin:6px 0;font-size:13px;color:var(--dim)}
+.fsel{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fsel button,.fmejs button{font:14px Rubik,sans-serif;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:center}
+.fsel button{min-height:36px;padding:4px}
+.fsel button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.fsel button:disabled,.fmejs button:disabled{opacity:.35;cursor:default}
+.fmejs{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fmejs b{text-align:center;color:var(--dim);font-weight:400}
+.fmejs button{min-height:40px;padding:3px 2px;font-size:12px;line-height:1.15}
+.fmejs button small{display:block;font-size:10px;opacity:.8}
+.fmejs button.e1{border-color:#5df28a;color:#5df28a}
+.fmejs button.e2{border-color:var(--acc);color:var(--acc);opacity:1}
+.fnota i{font-style:normal}.fnota .c1{color:#5df28a}.fnota .c2{color:var(--acc)}
+.fpanel .btns,.panel.fp .btns{margin:10px 0 4px}
+.fpanel .btns button,.panel.fp .btns button{width:100%;text-align:center;font:12px "Press Start 2P",monospace;min-height:44px}
+.fpanel .btns button.main{background:var(--acc);color:#2a1600;border-color:#fff3b0}
+/* botón FICHAS, debajo de FUEGO */
+.pbtns{display:flex;flex-direction:column;gap:6px}
+.fichb{width:104px;height:34px;border-radius:17px;background:#1a1f55;border:2px solid var(--acc);color:var(--acc);font:9px "Press Start 2P",monospace;text-align:center;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
+.fichb[hidden]{display:none}
+</style>
+<div class="wrap">
+  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas></div>
+  <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><div class="pbtns"><button class="fire" id="fb">FUEGO</button></div></div></div>
+  <div>
+    <h1 id="tit">Lluvia de ideas</h1>
+    <p class="lead"><span id="intro">Enemigos nuevos para probar y elegir. Ninguno está aún en el juego: cuando uno te guste, copia sus ajustes y pégamelos.</span> <a class="enlace" href="index.html">← Todos los laboratorios</a></p>
+    <section class="card"><h2>Tu disparo</h2>
+      <div class="lv" id="lv"></div>
+      <p class="sub2">O combínalo a mano:</p>
+      <div class="seg" id="pS"><span>Lentos</span></div>
+      <div class="seg" id="pF"><span>Rápidos</span></div>
+      <label class="chk"><input type="checkbox" id="god" checked> Invencible (los golpes se cuentan, pero no mueres; sin marcar, un golpe repite la oleada)</label>
+      <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>1</kbd>–<kbd>8</kbd> nivel · en móvil, la barra y el botón FUEGO</p>
+    </section>
+    <section class="card" id="cSel"><h2 id="tSel">Enemigos</h2>
+      <div class="lv" id="en"></div>
+      <p id="desc"></p>
+      <h2 style="margin-top:14px">Oleadas</h2>
+      <div class="lv" id="ol"></div>
+      <div class="row"><button id="reset">Empezar de cero</button><button id="copy">Copiar ajustes para Claude</button></div>
+    </section>
+    <div id="tarjetas"></div>
+  </div>
+</div>
+<script>
+// Generado por tools/build.mjs a partir de src/. No editar a mano.
+(() => {
+'use strict';
+// ── src/core/base.js ──
+// Medidas de la pantalla y utilidades comunes.
+// La pantalla lógica mide siempre 480×640; el canvas se escala con CSS.
+const W = 480, H = 640;
+const PY = H - 44;                 // altura fija de la nave del jugador
+const TAU = Math.PI * 2;
+const FONT = '"Press Start 2P",monospace';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ── src/core/audio.js ──
+// Sonidos sintetizados con Web Audio (no hay archivos de audio).
+
+const audio = { muted: false, ctx: null };
+
+function audioCtx() {
+  try {
+    audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+  } catch (e) { }
+  return audio.ctx;
+}
+
+// Pitido: frecuencia, duración, forma de onda, volumen y deslizamiento de tono
+function snd(f, d, type = 'square', v = .03, slide = 0) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) { }
+}
+
+// Explosión: ruido filtrado
+function boom(v = .2, d = .45) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0);
+    for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = v;
+    s.buffer = b; s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  } catch (e) { }
+}
+
+// ── src/core/input.js ──
+// Mandos: teclado, barra táctil para mover y botón FUEGO.
+
+// keys: teclas pulsadas (en minúsculas) · trkX: destino marcado en la barra
+// fire: botón FUEGO mantenido · tap: se pulsó disparar en este fotograma
+// Medio ancho del mando de la barra (76 px en pages/*.html)
+const TRK_KNOB_HALF = 38;
+const input = { keys: {}, trkX: null, fire: false, tap: false };
+
+// buttonSpace: si es true, Espacio pulsa el botón que tenga el foco (menús del juego)
+function setupInput({ track, fireBtn, onKey, onBlur, buttonSpace = true }) {
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (e.target.tagName === 'INPUT' && k !== ' ') return;
+    // Espacio sobre un botón con foco lo pulsa; en el resto evitamos que la página se desplace
+    if (['arrowleft', 'arrowright', ' '].includes(k) && !(buttonSpace && e.target.tagName === 'BUTTON')) e.preventDefault();
+    const first = !input.keys[k];
+    input.keys[k] = true;
+    if (first && (k === ' ' || k === 'z')) input.tap = true;
+    if (onKey) onKey(k, first, e);
+  });
+  addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
+  addEventListener('blur', () => {
+    for (const k in input.keys) input.keys[k] = false;
+    input.fire = false; fireBtn.classList.remove('on');
+    if (onBlur) onBlur();
+  });
+
+  // Barra: la nave va hacia donde está el dedo, a la misma velocidad que con teclado.
+  // El dedo manda el CENTRO del mando: los últimos TRK_KNOB_HALF px de cada lado cuentan como "a tope".
+  const tset = e => { const r = track.getBoundingClientRect(); input.trkX = 18 + clamp((e.clientX - r.left - TRK_KNOB_HALF) / (r.width - 2 * TRK_KNOB_HALF), 0, 1) * (W - 36); };
+  track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); tset(e); });
+  track.addEventListener('pointermove', e => { if (track.hasPointerCapture(e.pointerId)) tset(e); });
+  track.addEventListener('pointerup', () => input.trkX = null);
+  track.addEventListener('pointercancel', () => input.trkX = null);
+
+  // FUEGO: mantenido dispara en cuanto hay cupo
+  fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); fireBtn.setPointerCapture(e.pointerId); input.fire = true; input.tap = true; fireBtn.classList.add('on'); audioCtx(); });
+  const up = () => { input.fire = false; fireBtn.classList.remove('on'); };
+  fireBtn.addEventListener('pointerup', up);
+  fireBtn.addEventListener('pointercancel', up);
+  fireBtn.addEventListener('lostpointercapture', up);
+  fireBtn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// Coloca el mando de la barra según la posición de la nave
+function placeKnob(knob, px) {
+  const f = (px - 18) / (W - 36);
+  knob.style.left = `calc(${f * 100}% + ${TRK_KNOB_HALF - f * 2 * TRK_KNOB_HALF}px)`;
+}
+
+const firePressed = () => input.keys[' '] || input.keys.z || input.fire;
+
+// ── src/core/sprites.js ──
+// Dibujos en pixel art: cada letra es un color de PAL, el punto es transparente.
+
+const PAL = {
+  r: '#ff5a4e', y: '#ffd23f', w: '#ffffff', g: '#5df28a', c: '#36d6ff', p: '#c77dff', k: '#1a1030',
+  b: '#7fb2ff', o: '#ff9a3c', d: '#2a9a55', B: '#3d6bff', m: '#ff4fd8',
+  // rocas: gris (a), gris oscuro (A), brillo (l), marrón (n), marrón oscuro (N), marrón claro (q)
+  a: '#8a8496', A: '#56506a', l: '#c4bfd0', n: '#8f6b4c', N: '#5a4231', q: '#b8916a'
+};
+
+// Los dibujos se pintan una vez en un canvas aparte y luego se copian en cada fotograma. Al dejar la pestaña
+// en segundo plano, el navegador puede vaciar esos canvas para ahorrar memoria (la nave, los enemigos y las
+// fichas desaparecían, pero no las balas, que se pintan de cero cada fotograma). Por eso cada dibujo apunta
+// cómo pintarse y se repinta al volver a la pestaña o cuando el navegador avisa de que ha recuperado el canvas.
+const SPR_TODOS = [];   // { c: canvas, repinta: función que lo vuelve a pintar }
+function sprCanvas(w, h, pintar) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  // willReadFrequently: el canvas vive en memoria normal y no en la tarjeta gráfica, que es la que se vacía
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const repinta = () => { g.clearRect(0, 0, w, h); pintar(g); };
+  c.addEventListener('contextrestored', repinta);
+  SPR_TODOS.push({ c, repinta }); repinta();
+  return c;
+}
+function sprRepintar() { for (const d of SPR_TODOS) d.repinta(); }
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sprRepintar(); });
+  addEventListener('pageshow', sprRepintar);
+}
+
+// Convierte filas de letras en un canvas; s = tamaño de cada píxel. Guarda las filas en c.filas
+// para que la colisión no dependa de los píxeles del canvas.
+function spr(rows, s = 3) {
+  const c = sprCanvas(rows[0].length * s, rows.length * s, g =>
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(i * s, j * s, s, s); } })));
+  c.filas = rows; c.escala = s;
+  return c;
+}
+
+// Solo para tools/probar.mjs: vaciar todos los dibujos (como hace el navegador) y contar sus píxeles pintados
+const SPR_PRUEBA = {
+  vaciar: () => { for (const { c } of SPR_TODOS) c.getContext('2d').clearRect(0, 0, c.width, c.height); },
+  pixeles: () => SPR_TODOS.reduce((n, { c }) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }, 0)
+};
+
+const SHIP = spr([".....w.....", ".....w.....", "....bwb....", "....bwb....", "...bbwbb...", "r..bcccb..r", "b.bbbbbbb.b", "bbbbbbbbbbb", "bb.bo.ob.bb", "....o.o...."]);
+const MINI_SHIP = spr([".....w.....", "....bwb....", "...bbwbb...", "b.bbbbbbb.b", "bbbbbbbbbbb"], 2);
+
+// ── src/core/world.js ──
+// Estado de una partida o prueba (nave, balas, enemigos, partículas) y lo que es común a todos.
+
+// P: nave · pb: balas del jugador · eb: balas enemigas · en: enemigos · ast: asteroides (aparte: no cuentan
+// para acabar la oleada) · fl: fotograma
+function makeWorld() {
+  return { P: { x: W / 2, vx: 0, inv: 0, cs: 0, cf: 0 }, pb: [], eb: [], en: [], ast: [], parts: [], fl: 0, vid: 0 };
+}
+
+// La nave solo se mueve en horizontal. vx se guarda para la inercia de la bala lenta.
+function movePlayer(G) {
+  const P = G.P, k = input.keys, ox = P.x;
+  const dx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0);
+  if (dx) P.x += dx * 5;
+  else if (input.trkX !== null) P.x += clamp(input.trkX - P.x, -5, 5);
+  P.x = clamp(P.x, 18, W - 18);
+  P.vx = P.x - ox;
+  if (P.cs > 0) P.cs--;
+  if (P.cf > 0) P.cf--;
+  if (P.inv > 0) P.inv--;
+}
+
+function explode(G, x0, y0, c, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = rnd(1, 3.5);
+    G.parts.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(20, 40), c: Math.random() < .3 ? '#fff' : c });
+  }
+}
+
+function stepParticles(G) {
+  for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.vy *= .96; p.l--; }
+  G.parts = G.parts.filter(p => p.l > 0);
+}
+
+function drawParticles(x, G) {
+  for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 20); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  x.globalAlpha = 1;
+}
+
+// Fondo de estrellas en tres capas
+const STARS = [...Array(80)].map((_, i) => ({ x: Math.random() * W, y: Math.random() * H, l: i % 3 }));
+function stepStars() {
+  for (const s of STARS) { s.y += [.3, .7, 1.4][s.l]; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } }
+}
+function drawBackground(x) {
+  x.fillStyle = '#04061a'; x.fillRect(0, 0, W, H);
+  for (const s of STARS) { x.fillStyle = ['#4a5296', '#a7b0ff', '#fff'][s.l]; x.fillRect(s.x, s.y, 1 + s.l, 1 + s.l); }
+}
+
+// Nave con llama del motor; parpadea mientras es invulnerable
+function drawShip(x, G) {
+  const P = G.P;
+  if (P.inv > 0 && (P.inv >> 2) % 2) return;
+  x.fillStyle = G.fl % 4 < 2 ? '#ff9a3c' : '#ffd23f';
+  x.fillRect(P.x - 5, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.fillRect(P.x + 2, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.drawImage(SHIP, P.x - SHIP.width / 2, PY - SHIP.height / 2);
+}
+
+// ── src/core/playerShots.js ──
+// Disparo del jugador: ráfagas de balas lentas (aceleran y heredan la inercia lateral) y rápidas.
+// Cada tipo tiene su propio cupo de ráfagas en pantalla: en cuanto se libera una, se puede volver a disparar.
+
+const SHOT_DEFAULTS = {
+  cap: 2,      // ráfagas en pantalla por tipo
+  gap: 6,      // fotogramas mínimos entre ráfagas
+  s0: 1.25,    // bala lenta: velocidad al salir
+  sac: .14,    // bala lenta: aceleración por fotograma
+  smax: 10,    // bala lenta: velocidad máxima
+  in: .5,      // bala lenta: inercia lateral heredada de la nave
+  fv: 11       // bala rápida: velocidad
+};
+
+// Patrones de ráfaga: 0 nada, 1 central, 2 laterales, 3 los tres
+const PATTERNS = ['Nada', 'Central', 'Laterales', 'Los tres'];
+const OFFSETS = [[], [0], [-11, 11], [-11, 0, 11]];
+// Niveles del original: [nombre, patrón lento, patrón rápido]
+const SHOT_LEVELS = [['1 lento', 1, 0], ['1 rápido', 0, 1], ['2 rápidos laterales', 0, 2], ['3 rápidos', 0, 3], ['3 lentos', 3, 0], ['3 lentos + 1 rápido', 3, 1], ['3 lentos + 2 rápidos', 3, 2], ['3 lentos + 3 rápidos', 3, 3]];
+
+// Ráfagas vivas de un tipo (una ráfaga cuenta mientras le quede alguna bala)
+const liveVolleys = (G, slow) => new Set(G.pb.filter(b => b.slow === slow).map(b => b.v)).size;
+
+// Intenta disparar; devuelve 0 si no salió nada, 1 si salió lenta, 2 si salió rápida
+function firePlayer(G, cfg, slowPat, fastPat) {
+  const P = G.P; let did = 0;
+  if (slowPat && P.cs <= 0 && liveVolleys(G, true) < cfg.cap) {
+    G.vid++;
+    for (const o of OFFSETS[slowPat]) G.pb.push({ x: P.x + o, y: PY - 14, vx: P.vx * cfg.in, vy: -cfg.s0, slow: true, v: G.vid });
+    P.cs = cfg.gap; did = 1;
+  }
+  if (fastPat && P.cf <= 0 && liveVolleys(G, false) < cfg.cap) {
+    G.vid++;
+    for (const o of OFFSETS[fastPat]) G.pb.push({ x: P.x + o, y: PY - 16, vx: 0, vy: -cfg.fv, slow: false, v: G.vid });
+    P.cf = cfg.gap; did = 2;
+  }
+  if (did) snd(did === 1 ? 600 : 900, .07, 'square', .025, -450);
+  return did;
+}
+
+function stepPlayerShots(G, cfg) {
+  for (const b of G.pb) { if (b.slow) b.vy = Math.max(-cfg.smax, b.vy - cfg.sac); b.x += b.vx; b.y += b.vy; }
+}
+
+function prunePlayerShots(G, W) {
+  G.pb = G.pb.filter(b => !b.dead && b.y > -20 && b.x > -20 && b.x < W + 20);
+}
+
+function drawPlayerShots(x, G) {
+  for (const b of G.pb) {
+    if (b.slow) { x.fillStyle = '#ff9a3c'; x.beginPath(); x.arc(b.x, b.y, 4, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.fillRect(b.x - 1, b.y - 1, 2, 2); }
+    else { x.fillStyle = '#ffd23f'; x.fillRect(b.x - 1.5, b.y - 7, 3, 14); }
+  }
+}
+
+// ── src/core/collision.js ──
+// Colisiones con la nave del jugador, según la forma del dibujo (la misma en el juego y en el laboratorio).
+//  · balas y bombas: matan si su CENTRO cae sobre un píxel de la nave (alas incluidas, huecos no)
+//  · enemigos: matan si algún píxel de su dibujo toca un píxel de la nave
+
+// Máscara de un dibujo: qué píxeles no son transparentes. Se calcula una vez por dibujo, a partir de sus filas de
+// letras (c.filas) y no de los píxeles del canvas, que el navegador puede vaciar con la pestaña en segundo plano.
+const COL_MASKS = new WeakMap();
+function spriteMask(c) {
+  let m = COL_MASKS.get(c);
+  if (!m) {
+    m = { w: c.width, h: c.height, on: new Uint8Array(c.width * c.height) };
+    if (c.filas) {
+      const s = c.escala;
+      c.filas.forEach((r, j) => [...r].forEach((ch, i) => {
+        if (PAL[ch]) for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) m.on[(j * s + y) * m.w + i * s + x] = 1;
+      }));
+    } else {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 0; i < m.on.length; i++) m.on[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    }
+    COL_MASKS.set(c, m);
+  }
+  return m;
+}
+
+// Esquina superior izquierda de la nave dibujada (drawShip la centra en P.x, PY)
+const shipLeft = P => P.x - SHIP.width / 2;
+const SHIP_TOP = PY - SHIP.height / 2;
+
+// ¿El punto (x, y) está sobre un píxel de la nave?
+function pointHitsShip(P, x, y) {
+  const m = spriteMask(SHIP), i = Math.floor(x - shipLeft(P)), j = Math.floor(y - SHIP_TOP);
+  return i >= 0 && j >= 0 && i < m.w && j < m.h && m.on[j * m.w + i] === 1;
+}
+
+// ¿Algún píxel del dibujo spr, centrado en (ex, ey), toca un píxel de la nave?
+function spriteHitsShip(P, spr, ex, ey) {
+  const a = spriteMask(SHIP), b = spriteMask(spr);
+  const ax = Math.round(shipLeft(P)), ay = Math.round(SHIP_TOP);
+  const bx = Math.round(ex - b.w / 2), by = Math.round(ey - b.h / 2);
+  const x0 = Math.max(ax, bx), x1 = Math.min(ax + a.w, bx + b.w), y0 = Math.max(ay, by), y1 = Math.min(ay + a.h, by + b.h);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++)
+    if (a.on[(y - ay) * a.w + x - ax] && b.on[(y - by) * b.w + x - bx]) return true;
+  return false;
+}
+
+// Laboratorio: pinta las zonas que cuentan. La nave y los enemigos en rojo translúcido;
+// de cada bala enemiga, su centro (el punto que tiene que caer sobre la nave).
+const COL_TINTS = new WeakMap();
+function tinted(spr) {
+  let t = COL_TINTS.get(spr);
+  if (!t) {
+    const m = spriteMask(spr);
+    t = sprCanvas(m.w, m.h, g => { g.fillStyle = '#ff2a2a'; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.on[j * m.w + i]) g.fillRect(i, j, 1, 1); });
+    COL_TINTS.set(spr, t);
+  }
+  return t;
+}
+function drawCollisionZones(x, G, enemySprite) {
+  x.save(); x.globalAlpha = .55;
+  x.drawImage(tinted(SHIP), Math.round(shipLeft(G.P)), Math.round(SHIP_TOP));
+  for (const e of G.en) { const s = enemySprite(e); if (s && e.y > -30) x.drawImage(tinted(s), Math.round(e.x - s.width / 2), Math.round(e.y - s.height / 2)); }
+  x.globalAlpha = 1; x.fillStyle = '#ffff00';
+  for (const b of G.eb) { x.fillRect(Math.floor(b.x) - 1, Math.floor(b.y) - 1, 3, 3); }
+  x.restore();
+}
+
+// ── src/ideas/comun.js ──
+// LABORATORIO DE IDEAS: piezas comunes de los enemigos de prueba (src/ideas/*.js).
+// Cada enemigo de ideas es un objeto IDEA_<NOMBRE> con:
+//   id, n (nombre), corto (para su botón), d (descripción), oleadas (1–3), olas (qué trae cada oleada),
+//   D (sus *_DEFAULTS), barras ([clave, texto, mín, máx, paso, nota]), dibujos (sus dibujos: no se comparten),
+//   crear(G, w, c) pone la oleada w · paso(G, c) lo de toda la oleada (opcional) · mover(G, e, c) cada enemigo
+//   golpe(G, e, b, c) cuando una bala tuya le da (opcional: por defecto pierde un golpe de vida)
+//   choca(G, e, c) peligros que no son su dibujo, como un rayo (opcional) · dibujar(x, e, fl, G, c) (opcional)
+// G.ola: estado de la oleada (w, t y lo que guarde cada enemigo). G.ola.pend > 0: aún faltan enemigos por salir.
+// Cada enemigo: e.dead (muere o desaparece) · e.muerto (lo has matado tú) · e.fuera (se ha ido: se escapa)
+// e.oculto (ni se ve ni se toca) · e.intocable (se ve pero tus balas lo atraviesan y no choca)
+
+// Enemigo nuevo en la oleada. hp: golpes que aguanta. caja: mitad del ancho y del alto donde le dan tus balas.
+function ideaNuevo(G, k, x, y, o = {}) {
+  const e = { k, x, y, vx: 0, vy: 0, hp: 1, t: 0, fl: 0, caja: { hitW: 12, hitH: 10 }, ...o };
+  e.hp0 = e.hp; G.en.push(e); return e;
+}
+
+// Bala enemiga del laboratorio de ideas (sin la gravedad común): ax, ay aceleración · r radio · c color · vida
+function ideaBala(G, x, y, vx, vy, o = {}) {
+  const b = { x, y, vx, vy, ax: 0, ay: 0, r: 3, c: '#ff5a4e', vida: 1200, ...o };
+  G.ib.push(b); return b;
+}
+function ideaHacia(x, y, tx, ty, v) { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1; return [dx / d * v, dy / d * v]; }
+function ideaApunta(G, e, v, o) { const [vx, vy] = ideaHacia(e.x, e.y, G.P.x, PY, v); return ideaBala(G, e.x, e.y + 6, vx, vy, o); }
+function ideaAnillo(G, x, y, n, v, giro = 0, o) {
+  for (let i = 0; i < n; i++) { const a = giro + TAU * i / n; ideaBala(G, x, y, Math.cos(a) * v, Math.sin(a) * v, o); }
+}
+
+function ideaMuere(G, e, c = '#ff9a3c', n = 16) {
+  if (e.dead) return;
+  e.dead = e.muerto = true; explode(G, e.x, e.y, c, n); snd(160, .15, 'sawtooth', .03, -80);
+}
+function ideaDanar(G, e, c) { e.fl = 6; if (--e.hp <= 0) ideaMuere(G, e, c); else snd(520, .05, 'square', .02); }
+const ideaAcierta = (b, e) => Math.abs(b.x - e.x) < e.caja.hitW && Math.abs(b.y - e.y) < e.caja.hitH;
+const ideaFuera = (e, m = 60) => e.y > H + m || e.x < -m || e.x > W + m;
+const ideaSeg = s => Math.max(1, Math.round(s * 60));   // segundos → fotogramas
+// Diferencia entre dos ángulos, de −π a π
+const ideaAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+// Dibujo por defecto: su dibujo (girado si tiene rot, transparente si tiene alpha) y un destello al recibir un golpe
+function ideaPintar(x, e, s = e.spr) {
+  if (!s) return;
+  x.save(); x.translate(e.x, e.y); if (e.rot) x.rotate(e.rot); if (e.alpha != null) x.globalAlpha = e.alpha;
+  x.drawImage(s, -s.width / 2, -s.height / 2);
+  if (e.fl > 0 && e.fl % 2) { x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); }
+  x.restore();
+}
+
+// ── src/ideas/zigzag.js ──
+// IDEA: Zigzagueantes. Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo
+// sin volver. Oleada 2: dos columnas que se cruzan. Oleada 3: zigzag más ancho y disparan en algunos giros.
+
+const ZZ_DEFAULTS = { zz_n: 8, zz_vy: 1.6, zz_amp: 90, zz_per: 1.6, zz_sep: 34, zz_tiro: .5, zz_vb: 3 };
+const ZZ_SPR = spr(["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."]);
+// Onda en triángulo, de −1 a 1: los giros son secos
+const zzTri = s => { const f = s - Math.floor(s); return f < .5 ? 4 * f - 1 : 3 - 4 * f; };
+
+const IDEA_ZIGZAG = {
+  id: 'zigzag', n: 'Zigzagueantes', corto: 'bajan en zigzag y salen por abajo',
+  d: 'Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo sin volver. Un golpe basta.',
+  oleadas: 3, olas: ['una columna', 'dos columnas cruzadas', 'zigzag ancho: disparan al girar'],
+  D: ZZ_DEFAULTS,
+  barras: [
+    ['zz_n', 'Naves por columna', 3, 16, 1], ['zz_vy', 'Velocidad de bajada', .5, 4, .1],
+    ['zz_amp', 'Anchura del zigzag', 20, 200, 5, 'Píxeles a cada lado del centro'], ['zz_per', 'Segundos por vaivén', .4, 4, .1],
+    ['zz_sep', 'Separación entre naves', 18, 80, 2], ['zz_tiro', 'Oleada 3: probabilidad de disparar en un giro', 0, 1, .05],
+    ['zz_vb', 'Oleada 3: velocidad de la bala', 1, 6, .25]
+  ],
+  dibujos: [ZZ_SPR],
+  crear(G, w, c) {
+    const amp = c.zz_amp * (w === 3 ? 1.4 : 1);
+    const cols = w === 2 ? [[W * .3, 0], [W * .7, .5]] : [[clamp(rnd(amp + 20, W - amp - 20), 40, W - 40), 0]];
+    for (const [cx, fase] of cols) for (let i = 0; i < c.zz_n; i++) {
+      ideaNuevo(G, 'zz', cx, -20 - i * c.zz_sep, { cx, fase, amp, tira: w === 3, spr: ZZ_SPR, caja: { hitW: 12, hitH: 10 } });
+    }
+  },
+  mover(G, e, c) {
+    e.y += c.zz_vy;
+    // la posición depende de la altura: todas pasan por el mismo camino
+    const s = Math.max(0, e.y) / (c.zz_vy * c.zz_per * 60) + e.fase, x0 = e.x;
+    e.x = clamp(e.cx + e.amp * zzTri(s), 12, W - 12);
+    e.rot = clamp((x0 - e.x) * .25, -.7, .7);   // se inclina hacia donde va
+    const tramo = Math.floor(2 * s);
+    if (e.tramo !== undefined && tramo !== e.tramo && e.tira && e.y > 0 && e.y < 420 && Math.random() < c.zz_tiro) ideaApunta(G, e, c.zz_vb, { c: '#36d6ff' });
+    e.tramo = tramo;
+  }
+};
+
+// ── src/ideas/index.js ──
+const IDEAS = [IDEA_ZIGZAG];
+// ── src/ideas/main.js ──
+// LABORATORIO DE IDEAS: banco de pruebas para enemigos nuevos, a modo de lluvia de ideas. No es el juego.
+// Arriba: tu disparo e Invencible. Debajo: el selector de enemigos y la tarjeta con las barras del elegido.
+// Cada enemigo vive en src/ideas/<nombre>.js (cómo es uno: src/ideas/comun.js) y sus barras salen de su ficha.
+
+const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
+const IDL_GUARDA = 'dg-ideas-enemigo';   // el último enemigo elegido se recuerda en el navegador
+const IDL_UNICO = IDEAS.length === 1;   // laboratorio propio de un enemigo (src/labs.js): sin selector y sin recordar nada
+const IDL_POR_ID = Object.fromEntries(IDEAS.map(d => [d.id, d]));
+
+/* tarjetas y barras: salen de la ficha de cada enemigo; valores iniciales desde sus *_DEFAULTS */
+const DEFAULTS = { ...SHOT_DEFAULTS };
+for (const d of IDEAS) Object.assign(DEFAULTS, d.D);
+$('en').innerHTML = IDEAS.map(d => `<button data-e="${d.id}">${d.n}<small>${d.corto}</small></button>`).join('');
+$('tarjetas').innerHTML = IDEAS.map(d => `<section class="card" id="c_${d.id}" hidden><h2>${d.n}</h2>` +
+  d.barras.map(([k, t, mn, mx, st, nota]) => `<div class="rng"><span>${t}</span><output id="o_${k}"></output><input type="range" id="${k}" min="${mn}" max="${mx}" step="${st}" value="${d.D[k]}">${nota ? `<small>${nota}</small>` : ''}</div>`).join('') +
+  '</section>').join('');
+const cfg = { ...SHOT_DEFAULTS };
+for (const i of document.querySelectorAll('.rng input[type=range]')) {
+  const id = i.id, o = $('o_' + id);
+  i.value = DEFAULTS[id];
+  const u = () => { cfg[id] = +i.value; o.textContent = i.value; };
+  i.addEventListener('input', u); u();
+  const mk = (t, dd) => {   // botones − y + junto al valor
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'st'; b.textContent = t;
+    b.setAttribute('aria-label', (dd < 0 ? 'Bajar ' : 'Subir ') + (i.parentElement.querySelector('span')?.textContent || ''));
+    b.addEventListener('click', ev => { ev.stopPropagation(); const s = +i.step || 1, v = clamp(+i.value + dd * s, +i.min, +i.max); i.value = +v.toFixed(4); i.dispatchEvent(new Event('input')); });
+    return b;
+  };
+  o.before(mk('−', -1)); o.after(mk('+', 1));
+}
+// las barras están bloqueadas para que el scroll no las mueva: se desbloquea la fila que tocas
+document.addEventListener('click', e => {
+  const r = e.target.closest('.rng'); if (r && e.target.classList.contains('st')) return;
+  document.querySelectorAll('.rng.edit').forEach(el => { if (el !== r) el.classList.remove('edit'); });
+  if (r && e.target.tagName !== 'INPUT') r.classList.toggle('edit');
+});
+
+if (IDL_UNICO) {
+  document.title = IDEAS[0].n + ' · Laboratorio'; $('tit').textContent = IDEAS[0].n;
+  $('intro').textContent = 'Laboratorio de este enemigo. Cuando te guste cómo queda, copia sus ajustes y pégalos en su tarjeta de Trello.';
+  $('en').hidden = true; $('tSel').textContent = 'Cómo es';
+}
+
+/* estado */
+let G = null, def = IDEAS[0], w = 1, T = 0, hits = 0, bajas = 0, escapan = 0, pausa = 0, superadas = 0, deadFlash = 0;
+let pS = 1, pF = 0, lvl = 0;
+const onIn = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(v)));
+const clickOn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
+
+/* tu disparo */
+$('lv').innerHTML = SHOT_LEVELS.map((l, i) => `<button data-l="${i}">${i + 1} · ${l[0]}</button>`).join('');
+for (const id of ['pS', 'pF']) $(id).insertAdjacentHTML('beforeend', PATTERNS.map((n, i) => `<button data-n="${i}">${n}</button>`).join(''));
+function pintarDisparo() {
+  lvl = SHOT_LEVELS.findIndex(l => l[1] === pS && l[2] === pF);
+  onIn('#lv button', 'l', lvl); onIn('#pS button', 'n', pS); onIn('#pF button', 'n', pF);
+}
+function ponNivel(i) { i = clamp(i, 0, 7); pS = SHOT_LEVELS[i][1]; pF = SHOT_LEVELS[i][2]; pintarDisparo(); }
+clickOn('lv', d => ponNivel(+d.l));
+clickOn('pS', d => { pS = +d.n; pintarDisparo(); });
+clickOn('pF', d => { pF = +d.n; pintarDisparo(); });
+
+/* enemigos y oleadas */
+function empezar(wn) {
+  const P = G ? G.P : null;
+  G = makeWorld(); if (P) G.P.x = P.x;
+  G.ib = []; w = wn; G.ola = { w, t: 0 }; pausa = 0; bajas = 0; escapan = 0;
+  def.crear(G, w, cfg);
+  onIn('#ol button', 'w', w);
+}
+function elegir(id) {
+  def = IDL_POR_ID[id] || IDEAS[0];
+  onIn('#en button', 'e', def.id);
+  $('desc').textContent = def.d;
+  $('ol').innerHTML = def.olas.map((t, i) => `<button data-w="${i + 1}">Oleada ${i + 1}<small>${t}</small></button>`).join('');
+  $('ol').className = 'lv w' + def.oleadas;
+  for (const d of IDEAS) $('c_' + d.id).hidden = d !== def;
+  if (!IDL_UNICO) try { localStorage.setItem(IDL_GUARDA, def.id); } catch (e) { /* sin almacenamiento: no se recuerda */ }
+  empezar(1);
+}
+clickOn('en', d => elegir(d.e));
+clickOn('ol', d => empezar(+d.w));
+$('reset').onclick = () => empezar(w);
+// Ajustes del enemigo elegido: sus barras, la oleada y el disparo si no es el de partida
+function ajustes() {
+  const o = { enemigo: def.id, oleada: w };
+  for (const [k] of def.barras) o[k] = cfg[k];
+  if (pS !== 1 || pF !== 0) o.disparo = { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] };
+  return o;
+}
+$('copy').onclick = async () => {
+  const t = `Ajustes del laboratorio${IDL_UNICO ? '' : ' de ideas'} (${def.n}): ` + JSON.stringify(ajustes());
+  try { await navigator.clipboard.writeText(t); $('copy').textContent = '¡Copiado! Pégamelo en el chat'; } catch (e) { $('copy').textContent = t; }
+  setTimeout(() => $('copy').textContent = 'Copiar ajustes para Claude', 4000);
+};
+
+setupInput({
+  track: $('trk'), fireBtn: $('fb'), buttonSpace: false,
+  onKey: (k, first) => { if (first && k >= '1' && k <= '8') ponNivel(+k - 1); }
+});
+
+/* un golpe: con Invencible se cuenta; sin él, se repite la oleada desde cero */
+function tocado() {
+  hits++;
+  if ($('god').checked) { G.P.inv = 40; explode(G, G.P.x, PY, '#36d6ff', 10); snd(250, .2, 'triangle', .04); return; }
+  explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); deadFlash = 40;
+  const parts = G.parts; empezar(w); G.parts = parts; G.P.inv = 120;
+}
+
+function update() {
+  T++; G.fl++; stepStars();
+  const P = G.P;
+  movePlayer(G);
+  if (input.keys[' '] || input.keys.z || input.fire || input.tap) firePlayer(G, cfg, pS, pF);
+  input.tap = false;
+  stepPlayerShots(G, cfg);
+  if (pausa > 0 && --pausa === 0) { empezar(w % def.oleadas + 1); return; }
+  G.ola.t++;
+  if (def.paso) def.paso(G, cfg);
+  for (const e of G.en) {
+    e.t++; if (e.fl > 0) e.fl--;
+    def.mover(G, e, cfg);
+    if (!e.dead && e.t > 20 && ideaFuera(e, e.margen ?? 60)) e.dead = e.fuera = true;
+  }
+  // tus balas contra los enemigos
+  for (const b of G.pb) {
+    if (b.dead) continue;
+    for (const e of G.en) {
+      if (b.dead) break;
+      if (e.dead || e.oculto || e.intocable || e.y < -8 || !ideaAcierta(b, e)) continue;
+      if (def.golpe) def.golpe(G, e, b, cfg); else { b.dead = true; ideaDanar(G, e); }
+    }
+  }
+  // balas enemigas
+  let golpe = false;
+  for (const b of G.ib) {
+    b.vx += b.ax; b.vy += b.ay; b.x += b.vx; b.y += b.vy; b.vida--;
+    if (P.inv <= 0 && pointHitsShip(P, b.x, b.y)) { b.dead = true; golpe = true; }
+  }
+  // choques con la nave: su dibujo o sus peligros propios (un rayo, una onda…)
+  for (const e of G.en) {
+    if (e.dead || e.oculto || P.inv > 0) continue;
+    if ((!e.intocable && e.spr && spriteHitsShip(P, e.spr, e.x, e.y)) || (def.choca && def.choca(G, e, cfg))) golpe = true;
+  }
+  for (const e of G.en) if (e.dead) { if (e.muerto) bajas++; else if (e.fuera) escapan++; }
+  G.en = G.en.filter(e => !e.dead);
+  G.ib = G.ib.filter(b => !b.dead && b.vida > 0 && b.y < H + 30 && b.y > -60 && b.x > -40 && b.x < W + 40);
+  prunePlayerShots(G, W); stepParticles(G);
+  if (golpe) return tocado();
+  if (!pausa && !G.en.length && !(G.ola.pend > 0)) { pausa = 90; superadas++; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130); }
+}
+
+function draw() {
+  drawBackground(x);
+  for (const e of G.en) {
+    if (e.oculto) continue;
+    if (def.dibujar) def.dibujar(x, e, G.fl, G, cfg); else ideaPintar(x, e);
+    if (e.hp0 > 1 && e.hp < e.hp0 && !e.sinBarra && e.spr) {   // vida que le queda
+      const a = Math.max(24, e.spr.width * .8), y = e.y - e.spr.height / 2 - 7;
+      x.fillStyle = '#0008'; x.fillRect(e.x - a / 2, y, a, 4); x.fillStyle = '#5df28a'; x.fillRect(e.x - a / 2, y, a * e.hp / e.hp0, 4);
+    }
+  }
+  drawPlayerShots(x, G);
+  for (const b of G.ib) { x.fillStyle = G.fl % 8 < 4 ? b.c : '#fff'; x.beginPath(); x.arc(b.x, b.y, b.r, 0, Math.PI * 2); x.fill(); }
+  drawShip(x, G);
+  drawParticles(x, G);
+  if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
+  x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
+  x.fillText(`${def.n.toUpperCase()} · OLEADA ${w}/${def.oleadas}`, 8, 16);
+  x.fillStyle = '#9aa3d6'; x.fillText(`BAJAS ${bajas} · SE ESCAPAN ${escapan}`, 8, 30);
+  x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
+  if (pausa > 0) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡OLEADA SUPERADA!', W / 2, H / 2); }
+  x.textAlign = 'left';
+}
+
+let last = performance.now(), acc = 0, manual = false;
+function loop(now) {
+  acc += Math.min(100, now - last); last = now;
+  if (manual) acc = 0;   // en modo manual solo avanza con __ideas.step()
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  draw(); placeKnob($('knob'), G.P.x);
+  requestAnimationFrame(loop);
+}
+
+// Mosaico de capturas (solo tools/probar.mjs): una miniatura de la pantalla por enemigo
+const IDL_MOSAICO = { c: null, n: 0 };
+// Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
+window.__ideas = {
+  lista: IDEAS.map(d => ({ id: d.id, n: d.n, oleadas: d.oleadas, claves: Object.keys(d.D), barras: d.barras.map(b => b[0]) })),
+  defaults: DEFAULTS, cfg: () => ({ ...cfg }),
+  elegir, empezar, ajustes,
+  state: () => ({ T, id: def.id, w, hits, bajas, escapan, pausa, superadas, en: G.en.length, ib: G.ib.length, olaT: G.ola.t, pend: G.ola.pend || 0 }),
+  world: () => G, manual: on => { manual = on; }, teclas: input.keys,
+  step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
+  tarjetas: () => [...document.querySelectorAll('#tarjetas > section')].filter(s => !s.hidden).map(s => s.id),
+  // filas de letras de los dibujos de cada enemigo (para comprobar que ninguno usa el de otro)
+  dibujos: () => Object.fromEntries(IDEAS.map(d => [d.id, d.dibujos.map(s => s.filas.join('/'))])),
+  mosaico: {
+    anadir: rot => {
+      const M = IDL_MOSAICO, cw = 160, ch = 213, cols = 6;
+      if (!M.c) { M.c = document.createElement('canvas'); M.c.width = cw * cols; M.c.height = ch * Math.ceil(IDEAS.length / cols); M.g = M.c.getContext('2d'); M.g.fillStyle = '#000'; M.g.fillRect(0, 0, M.c.width, M.c.height); }
+      const i = M.n++, cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch;
+      M.g.drawImage(cv, cx, cy, cw, ch); M.g.fillStyle = '#ffd23f'; M.g.font = '10px sans-serif'; M.g.fillText(rot, cx + 4, cy + ch - 6);
+      M.g.strokeStyle = '#2a3180'; M.g.strokeRect(cx + .5, cy + .5, cw - 1, ch - 1);
+    },
+    png: () => IDL_MOSAICO.c.toDataURL('image/png')
+  }
+};
+let guardado = null; if (!IDL_UNICO) try { guardado = localStorage.getItem(IDL_GUARDA); } catch (e) { /* sin almacenamiento */ }
+ponNivel(0); elegir(guardado in IDL_POR_ID ? guardado : IDEAS[0].id); requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

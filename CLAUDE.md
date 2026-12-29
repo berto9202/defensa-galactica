@@ -20,7 +20,7 @@ su padre lo juega en Windows con doble clic. Todo en español: textos, comentari
 Si dudas entre carriles, pregunta una vez y quédate en Responder.
 
 ## Flujo de una mecánica
-Spec aprobada → escenario con barras en el laboratorio → Berto ajusta y pega "Ajustes del laboratorio"
+Spec aprobada → laboratorio propio del enemigo (`/lab/enemigo-<nombre>`, una línea en `src/labs.js`) → Berto ajusta y pega "Ajustes del laboratorio"
 → esos valores pasan a los `*_DEFAULTS` del módulo (única fuente de verdad) → entra en `src/levels.js`.
 
 ## Reglas
@@ -42,9 +42,9 @@ Spec aprobada → escenario con barras en el laboratorio → Berto ajusta y pega
 - No edites `docs/` a mano: se regenera.
 - Sin dependencias ni npm en el juego: los HTML se abren con doble clic y sin internet.
   (Playwright solo lo usa `tools/probar.mjs` y vive fuera del repo.)
-- Cada enemigo nuevo va en `src/enemies/<nombre>.js`, registrado en `src/enemies/index.js`. Los de prueba del
-  laboratorio de ideas van en `src/ideas/<nombre>.js` (registro `src/ideas/index.js`) y pasan a `src/enemies/` al elegirlos.
-- Ganchos de prueba: `window.__dg` (juego), `window.__lab` (laboratorio) y `window.__ideas` (laboratorio de ideas). Si añades algo que el
+- Cada enemigo nuevo va en `src/enemies/<nombre>.js`, registrado en `src/enemies/index.js`. Los que aún
+  se prueban van en `src/ideas/<nombre>.js` y pasan a `src/enemies/` al aprobarse, sin dejar copia: su laboratorio usa ese módulo.
+- Ganchos de prueba: `window.__dg` (juego), `window.__lab` (laboratorio) y `window.__ideas` (ideas y laboratorios propios). Si añades algo que el
   bot deba vigilar, amplíalos y añade la comprobación en `tools/probar.mjs`.
 - Enemigos, niveles y arte originales: el juego toma el género, no copia personajes ni niveles de otros.
 

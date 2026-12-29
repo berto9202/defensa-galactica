@@ -1,6 +1,6 @@
 # Tarea: Portada del laboratorio y un laboratorio por enemigo
 
-**Estado:** abierta (spec sin aprobar)
+**Estado:** en curso (entregada, la prueba Berto)
 **Carril:** spec
 **Rama:** laboratorio-portada
 **Fecha:** 2026-12-29
@@ -22,16 +22,16 @@ tarjeta de Trello y vea solo eso.
    oleadas, las barras de ese enemigo y "Copiar ajustes". Sin selector de enemigos ni nada de los demás.
 4. En todos, un enlace **"← Todos los laboratorios"** que vuelve a la portada.
 
-Ejemplo: `https://berto9202.github.io/defensa-galactica/lab/enemigo-ballena`
+Ejemplo: `https://berto9202.github.io/defensa-galactica/lab/enemigo-zigzag`
 
 ### Decisiones propuestas
-- **Nombre en vez de número** en la dirección (`enemigo-ballena`, no `enemigo-44`): se reconoce al leerlo y coincide con
+- **Nombre en vez de número** en la dirección (`enemigo-zigzag`, no `enemigo-44`): se reconoce al leerlo y coincide con
   la nota y la rama de la tarea.
 - **Las direcciones de ahora siguen funcionando:** `laboratorio.html` e `ideas.html` llevan solas a su sitio nuevo.
 - **Con doble clic también:** en el disco son ficheros `docs/lab/<nombre>.html` y los enlaces entre ellos llevan `.html`.
   En la web vale con y sin `.html`.
-- **Primer laboratorio propio: la Ballena**, para comprobar que funciona con un enemigo de verdad. Sigue también en la
-  lluvia de ideas; no significa que esté elegida para el juego.
+- **Primer laboratorio propio: los Zigzagueantes** (cambio de Berto en Trello: es más posible que acaben en el juego que
+  la Ballena). Siguen también en la lluvia de ideas.
 
 ### Cómo encaja con Trello
 - Spec aprobada → hago el laboratorio, lo uno a `main`, espero a que la dirección responda en la web y entonces pongo el
@@ -59,16 +59,38 @@ Ejemplo: `https://berto9202.github.io/defensa-galactica/lab/enemigo-ballena`
 - **Berto:** si la portada se entiende y se ve bien, también en el móvil, y si el laboratorio de un solo enemigo le basta
   para decidir.
 
-- **Aprobada:** ☐
+- **Aprobada:** ☑ 2026-12-29 (Trello, tarjeta movida a *Spec aprobada*)
 
 ## Checklist
-- [ ] Portada, *Inicial* e *Ideas* en `/lab/`, y las direcciones antiguas redirigen: pruebas de enlaces
-- [ ] Motor común y laboratorio propio de la Ballena: pruebas de barras y oleadas
-- [ ] README, CLAUDE.md, skills y decisión apuntada
-- [ ] `node tools/probar.mjs --capturas` en verde y capturas revisadas
+- [x] Portada, *Inicial* e *Ideas* en `/lab/`, y las direcciones antiguas redirigen: pruebas de enlaces
+- [x] Motor común y laboratorio propio de los Zigzagueantes: pruebas de barras y oleadas
+- [x] README, CLAUDE.md, skills y decisión apuntada
+- [x] `node tools/probar.mjs --capturas` en verde y capturas revisadas
 - [ ] Enlace publicado comprobado y puesto en la tarjeta de Trello
 
 ## Pruebas
+`node tools/probar.mjs --capturas` (última parte; el juego, el inicial y las 22 ideas también en verde):
+```
+Portada y laboratorios propios (docs/lab/)
+  ✔ un cuadrado por laboratorio y sin pantalla de juego (Zigzagueantes, Lluvia de ideas, Inicial)
+  ✔ cada cuadrado tiene dibujo, nombre, frase y estado
+  ✔ los que están por probar salen primero
+  ✔ ningún enlace roto en la portada (4)
+  ✔ portada sin errores en la consola
+  ✔ todos los laboratorios vuelven a la portada
+  ✔ la dirección antigua laboratorio.html lleva a lab/inicial.html
+  ✔ la dirección antigua ideas.html lleva a lab/ideas.html
+  ✔ enemigo-zigzag: solo sale Zigzagueantes, con sus barras y sin selector
+  ✔ enemigo-zigzag: las barras arrancan con sus *_DEFAULTS y copia sus ajustes
+  ✔ enemigo-zigzag: el bot acaba sus oleadas (O1 9 s, O2 10 s, O3 9 s)
+  ✔ enemigo-zigzag: sin errores en la consola
+
+Capturas en .capturas/
+
+✔ Todo correcto
+```
+Capturas miradas: la portada enseña tres cuadrados en fila (uno por línea en el móvil) con dibujo, nombre, frase y estado;
+el de los Zigzagueantes enseña su pantalla, tu disparo, sus oleadas y sus 7 barras, sin selector. `docs/index.html` no cambia.
 
 ## Fuera de alcance
 - Un laboratorio propio para cada una de las 22 ideas: lo tendrá cada una cuando Berto la elija.
@@ -76,4 +98,4 @@ Ejemplo: `https://berto9202.github.io/defensa-galactica/lab/enemigo-ballena`
 - La skill para revisar Trello: va en su propia tarea, después de probar el flujo con esta tarjeta.
 
 ## Siguiente paso
-Berto revisa la spec en Trello: comenta cambios o mueve la tarjeta a *Spec aprobada*.
+Berto prueba la portada y el laboratorio de los Zigzagueantes desde la tarjeta de Trello.

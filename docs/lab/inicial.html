@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio de disparos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: banco de pruebas de un juego arcade: técnico pero amable
+   IDEA: la pantalla del juego junto a un panel de mandos de taller
+   PICTURE: el propio juego en marcha, a la izquierda
+   COLOUR and TYPE: noche espacial #070a24, acento amarillo #ffd23f; Press Start 2P para rótulos, Rubik para texto
+   LAYOUT: juego + panel lateral; en móvil, juego arriba y panel debajo */
+:root{color-scheme:dark;--bg:#070a24;--card:#11163d;--line:#2a3180;--ink:#e9ecff;--dim:#9aa3d6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;max-width:1100px;margin:0 auto;padding:14px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.screen{position:relative;width:min(100%,calc((100vh - 110px)*.75));max-width:520px;aspect-ratio:3/4;margin:0 auto;border-radius:12px;padding:8px;background:linear-gradient(#262b66,#0d1030);box-shadow:0 0 0 2px #3a4194}
+canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pixelated;background:#04061a;touch-action:none}
+h1{font:15px/1.3 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 6px}
+.lead{margin:0 0 12px;color:var(--dim);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font:11px/1.4 "Press Start 2P",monospace;color:#fff;margin:0 0 10px}
+.sub2{margin:12px 0 4px;color:var(--dim);font-size:13px}
+.seg{display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin-top:6px;font-size:13px}
+.seg button{text-align:center;padding:6px 2px;font-size:12px;min-height:36px}
+.left{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pad{display:flex;gap:10px;width:100%;max-width:520px;user-select:none;-webkit-user-select:none}
+.track{flex:1;position:relative;height:66px;border-radius:33px;background:#11163d;border:2px solid #4a52b8;touch-action:none}
+.knob{position:absolute;top:7px;left:50%;width:76px;height:48px;border-radius:24px;background:linear-gradient(#a9c8ff,#5f8fe0);transform:translateX(-50%);box-shadow:0 2px 0 #2a3f80;pointer-events:none}
+.track::after{content:"◀  mueve la nave  ▶";position:absolute;inset:0;display:grid;place-items:center;color:#4a52b8;font-size:12px;pointer-events:none}
+.fire{width:104px;height:66px;border-radius:33px;background:#ff5a4e;border:2px solid #ffb3ad;color:#fff;font:12px "Press Start 2P",monospace;text-align:center;touch-action:none;-webkit-touch-callout:none}
+.fire.on{background:#ffd23f;color:#2a1600}
+.seg.two{grid-template-columns:72px repeat(2,minmax(0,1fr))}
+.seg small{display:block;font-size:10px;opacity:.8}
+.lv.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lv.w3 button{text-align:center}
+.lv small{display:block;font-size:11px;opacity:.8}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+button{font:14px Rubik,sans-serif;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:left}
+button:hover,button:focus-visible{border-color:var(--acc);outline:none}
+button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.row button{flex:1 1 auto;text-align:center}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px 40px;gap:2px 6px;align-items:center;margin-top:6px;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.rng.edit{border-color:var(--acc);background:#1a1f55}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px;pointer-events:none;opacity:.45}
+.rng.edit input{pointer-events:auto;opacity:1}
+.rng output{text-align:center;font-variant-numeric:tabular-nums;color:var(--acc)}
+.rng .st{min-height:36px;padding:0;text-align:center;font-size:20px;line-height:1}
+.lock{font-size:13px;color:var(--dim);margin:0 0 10px}
+.rng small{grid-column:1/-1;color:var(--dim);font-size:13px;margin-top:-2px}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:32px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:#0a0e2c;border-radius:8px;padding:8px;text-align:center}
+.stats b{display:block;font:15px "Press Start 2P",monospace;color:var(--acc);margin-bottom:4px}
+.stats span{font-size:12px;color:var(--dim)}
+.keys{font-size:13px;color:var(--dim)}
+kbd{font:10px "Press Start 2P",monospace;background:#232870;border:1px solid #4a52b8;border-bottom-width:3px;border-radius:4px;padding:3px 5px;color:#fff}
+#desc{font-size:13px;color:var(--dim);margin:8px 0 0}
+button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
+#fov{position:absolute;inset:8px;display:flex;align-items:flex-start;justify-content:center;background:#04061ae6;border-radius:6px;padding:12px;overflow:auto}
+#fov[hidden]{display:none}
+#comunes{padding:0}
+#comunes>summary{cursor:pointer;padding:12px 14px}
+#comunes>summary h2{display:inline;margin:0}
+#comunes>summary span{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+#comunes[open]>summary{border-bottom:1px solid var(--line)}
+#comunes>.card{border:0;border-radius:0;margin:0;background:none}
+[hidden]{display:none!important}
+/* menú de fichas (mismo aspecto en juego.html y laboratorio.html) */
+.fpanel,.panel.fp{width:100%;max-width:400px;text-align:center}
+.fpanel h2,.panel.fp h2{font:14px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0 8px}
+.fsub,.fnota,.panel .fsub,.panel .fnota{margin:6px 0;font-size:13px;color:var(--dim)}
+.fsel{display:grid;grid-template-columns:70px repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fsel button,.fmejs button{font:14px Rubik,sans-serif;border-radius:8px;border:1px solid #4a52b8;background:#1a1f55;color:#fff;cursor:pointer;text-align:center}
+.fsel button{min-height:36px;padding:4px}
+.fsel button.on{background:var(--acc);color:#2a1600;border-color:#fff3b0;font-weight:600}
+.fsel button:disabled,.fmejs button:disabled{opacity:.35;cursor:default}
+.fmejs{display:grid;grid-template-columns:86px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:4px 0;font-size:13px;text-align:left}
+.fmejs b{text-align:center;color:var(--dim);font-weight:400}
+.fmejs button{min-height:40px;padding:3px 2px;font-size:12px;line-height:1.15}
+.fmejs button small{display:block;font-size:10px;opacity:.8}
+.fmejs button.e1{border-color:#5df28a;color:#5df28a}
+.fmejs button.e2{border-color:var(--acc);color:var(--acc);opacity:1}
+.fnota i{font-style:normal}.fnota .c1{color:#5df28a}.fnota .c2{color:var(--acc)}
+.fpanel .btns,.panel.fp .btns{margin:10px 0 4px}
+.fpanel .btns button,.panel.fp .btns button{width:100%;text-align:center;font:12px "Press Start 2P",monospace;min-height:44px}
+.fpanel .btns button.main{background:var(--acc);color:#2a1600;border-color:#fff3b0}
+/* botón FICHAS, debajo de FUEGO */
+.pbtns{display:flex;flex-direction:column;gap:6px}
+.fichb{width:104px;height:34px;border-radius:17px;background:#1a1f55;border:2px solid var(--acc);color:var(--acc);font:9px "Press Start 2P",monospace;text-align:center;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
+.fichb[hidden]{display:none}
+</style>
+<div class="wrap">
+  <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas><div id="fov" hidden><div class="fpanel" id="fpn"></div></div></div>
+  <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><div class="pbtns"><button class="fire" id="fb">FUEGO</button><button class="fichb" id="fbtn" hidden>FICHAS</button></div></div></div>
+  <div>
+    <h1>Laboratorio inicial</h1>
+    <p class="lead">Prueba aquí cada mecánica por separado. Lo que funcione, lo pasamos al juego. <a style="color:var(--acc);font-size:13px" href="index.html">← Todos los laboratorios</a></p>
+    <section class="card" id="cFase"><h2>¿Qué quieres probar?</h2>
+      <p class="sub2">Fases del juego</p>
+      <div class="lv" id="scJ"></div>
+      <p class="sub2">Pruebas de disparo</p>
+      <div class="lv" id="scP"></div>
+      <p id="desc"></p>
+      <div class="rng" id="distBox"><span>Distancia de las dianas</span><output id="o_dist"></output><input type="range" id="dist" min="80" max="480" step="10" value="120"></div>
+      <p class="sub2">Debajo solo salen las barras de esta fase; lo que vale para todas está al final, en "Ajustes comunes".</p>
+      <div class="row"><button id="copy">Copiar ajustes para Claude</button></div>
+    </section>
+
+    <p class="lock">Las barras están bloqueadas para que el scroll no las mueva. Toca una fila para desbloquear su barra, o usa − y +.</p>
+
+    <section class="card" id="cJefe"><h2>Jefe final: el Núcleo</h2>
+      <p class="sub2">Los orbes que giran paran tus balas. Primero hay que romper las dos capas del escudo; después, cada acierto al núcleo lanza un rayo y suelta orbes cazadores que orbitan tu nave. Sin orbes, el siguiente acierto lo mata; luego hay que derribar los cazadores.</p>
+      <div class="lv" id="jf"><button data-f="contrarios">Contrarios<small>los anillos giran en sentidos opuestos</small></button><button data-f="mismo">Mismo sentido<small>el de fuera, más despacio</small></button><button data-f="trenzados">Trenzados<small>pasan de un anillo al otro y se cruzan</small></button><button data-f="flor">Flor<small>pétalos que entran y salen</small></button></div>
+      <div class="row"><button id="jReset">Empezar de cero</button><button id="jDar">Darle al núcleo</button></div>
+      <h2 style="margin-top:14px">Orbes que giran</h2>
+      <div class="rng"><span>Número de orbes</span><output id="o_jn"></output><input type="range" id="jn" min="12" max="24" step="1" value="24"><small>La mitad en cada anillo. Cambiarlo empieza de cero</small></div>
+      <div class="rng"><span>Radio del anillo interior</span><output id="o_jr1"></output><input type="range" id="jr1" min="30" max="160" step="5" value="50"><small>Cuando el anillo de fuera se cierra, llega hasta aquí</small></div>
+      <div class="rng"><span>Radio del anillo exterior</span><output id="o_jr2"></output><input type="range" id="jr2" min="30" max="160" step="5" value="90"><small>Hasta dónde se abre. Con el núcleo abajo del todo, debería llegar al borde de abajo</small></div>
+      <div class="rng"><span>Velocidad de giro</span><output id="o_jgiro"></output><input type="range" id="jgiro" min="0.05" max="1.5" step="0.05" value="0.35"><small>Vueltas por segundo</small></div>
+      <div class="rng"><span>Aceleración del giro por orbe perdido</span><output id="o_jacel"></output><input type="range" id="jacel" min="0" max="0.2" step="0.01" value="0.03"><small>0,03 = gira un 3 % más rápido por cada orbe que suelta</small></div>
+      <div class="rng"><span>Respiración del anillo</span><output id="o_jresp"></output><input type="range" id="jresp" min="0" max="10" step="0.5" value="4"><small>Segundos que tarda el anillo de fuera en cerrarse y volver a abrirse. 0 = no respira</small></div>
+      <div class="rng"><span>Tiempo para recolocarse</span><output id="o_jtrans"></output><input type="range" id="jtrans" min="0" max="2" step="0.1" value="0.6"><small>Segundos que tardan los orbes en deslizarse a su hueco nuevo cuando se sueltan otros</small></div>
+      <h2 style="margin-top:14px">Núcleo</h2>
+      <div class="rng"><span>Velocidad vertical</span><output id="o_jvy"></output><input type="range" id="jvy" min="0" max="2" step="0.05" value="0.5"></div>
+      <div class="rng"><span>Velocidad lateral</span><output id="o_jvx"></output><input type="range" id="jvx" min="0" max="2" step="0.05" value="0.25"><small>Rebota en los bordes de su zona: de lado no se acerca tanto que los orbes se salgan</small></div>
+      <div class="rng"><span>Altura mínima</span><output id="o_jymin"></output><input type="range" id="jymin" min="40" max="600" step="10" value="40"></div>
+      <div class="rng"><span>Altura máxima</span><output id="o_jymax"></output><input type="range" id="jymax" min="40" max="600" step="10" value="550"><small>Píxeles desde arriba. Tu nave está a 596 y el borde de abajo a 640</small></div>
+      <div class="rng"><span>Escudo: golpes por capa</span><output id="o_jcapa"></output><input type="range" id="jcapa" min="1" max="10" step="1" value="6"><small>Tiene dos capas. Al romperse cada una, el núcleo se encoge. Hasta que no caen las dos, no suelta orbes</small></div>
+      <div class="rng"><span>Orbes que se sueltan por golpe</span><output id="o_jsuelta"></output><input type="range" id="jsuelta" min="1" max="4" step="1" value="1"><small>Van a los más cercanos a tu nave</small></div>
+      <div class="rng"><span>Duración del rayo</span><output id="o_jrayo"></output><input type="range" id="jrayo" min="0.1" max="1.5" step="0.05" value="0.2"><small>Segundos. Mientras dura, el núcleo no recibe más golpes</small></div>
+      <h2 style="margin-top:14px">Orbes cazadores</h2>
+      <div class="rng"><span>Velocidad de lanzamiento</span><output id="o_jlv"></output><input type="range" id="jlv" min="0.5" max="8" step="0.25" value="7"></div>
+      <div class="rng"><span>Distancia al lado de la nave a la que se lanza</span><output id="o_jldist"></output><input type="range" id="jldist" min="0" max="200" step="5" value="70"><small>No van directos a ti: apuntan a un punto a un lado</small></div>
+      <div class="rng"><span>Fuerza de la atracción</span><output id="o_jgrav"></output><input type="range" id="jgrav" min="0.0002" max="0.01" step="0.0001" value="0.001"><small>Tu nave los atrae y te orbitan. Crece con la distancia: nunca se escapan</small></div>
+      <div class="rng"><span>Cuánto suben por encima de la nave</span><output id="o_jsube"></output><input type="range" id="jsube" min="0" max="400" step="10" value="120"></div>
+      <div class="rng"><span>Cuánto bajan por debajo de la nave</span><output id="o_jbaja"></output><input type="range" id="jbaja" min="0" max="300" step="10" value="120"><small>Mantienen siempre ese viaje de arriba abajo, aunque se salgan de la pantalla</small></div>
+      <div class="rng"><span>Velocidad máxima</span><output id="o_jvmax"></output><input type="range" id="jvmax" min="1" max="10" step="0.25" value="4"></div>
+    </section>
+
+    <section class="card" id="cCampo"><h2>Campo de asteroides</h2>
+      <p class="sub2">Sin enemigos: rocas que caen desde arriba durante un tiempo. Al pulsar un campo, empieza de cero. Si mueres (sin "Invencible"), también.</p>
+      <div class="lv w3" id="cv"><button data-v="1">Grava<small>predominan las pequeñas</small></button><button data-v="2">Pedregal<small>las medianas</small></button><button data-v="3">Rocas gigantes<small>las grandes</small></button></div>
+      <div class="rng"><span>Duración del campo</span><output id="o_cdur"></output><input type="range" id="cdur" min="20" max="240" step="5" value="60"><small>En segundos, siempre con la misma densidad. Después dejan de entrar rocas y el campo acaba cuando no queda ninguna. En el juego no se ve el tiempo; aquí sí, arriba</small></div>
+      <div class="rng"><span>Rocas por minuto: Grava</span><output id="o_crate1"></output><input type="range" id="crate1" min="10" max="400" step="5" value="200"></div>
+      <div class="rng"><span>Rocas por minuto: Pedregal</span><output id="o_crate2"></output><input type="range" id="crate2" min="10" max="400" step="5" value="200"></div>
+      <div class="rng"><span>Rocas por minuto: Rocas gigantes</span><output id="o_crate3"></output><input type="range" id="crate3" min="10" max="400" step="5" value="200"><small>Cada grande acaba en 7 rocas si la rompes del todo</small></div>
+      <h2 style="margin-top:14px">Tamaños de cada campo</h2>
+      <div class="rng"><span>Grava: peso grande</span><output id="o_cg1"></output><input type="range" id="cg1" min="0" max="10" step="1" value="1"></div>
+      <div class="rng"><span>Grava: peso mediano</span><output id="o_cm1"></output><input type="range" id="cm1" min="0" max="10" step="1" value="2"></div>
+      <div class="rng"><span>Grava: peso pequeño</span><output id="o_cp1"></output><input type="range" id="cp1" min="0" max="10" step="1" value="10"></div>
+      <div class="rng"><span>Pedregal: peso grande</span><output id="o_cg2"></output><input type="range" id="cg2" min="0" max="10" step="1" value="1"></div>
+      <div class="rng"><span>Pedregal: peso mediano</span><output id="o_cm2"></output><input type="range" id="cm2" min="0" max="10" step="1" value="7"></div>
+      <div class="rng"><span>Pedregal: peso pequeño</span><output id="o_cp2"></output><input type="range" id="cp2" min="0" max="10" step="1" value="3"></div>
+      <div class="rng"><span>Rocas gigantes: peso grande</span><output id="o_cg3"></output><input type="range" id="cg3" min="0" max="10" step="1" value="6"></div>
+      <div class="rng"><span>Rocas gigantes: peso mediano</span><output id="o_cm3"></output><input type="range" id="cm3" min="0" max="10" step="1" value="3"></div>
+      <div class="rng"><span>Rocas gigantes: peso pequeño</span><output id="o_cp3"></output><input type="range" id="cp3" min="0" max="10" step="1" value="1"></div>
+      <h2 style="margin-top:14px">Cómo entran</h2>
+      <div class="rng"><span>Proporción que entra por los laterales</span><output id="o_clat"></output><input type="range" id="clat" min="0" max="1" step="0.05" value="0.1"><small>El resto entra por arriba</small></div>
+      <div class="rng"><span>Velocidad mínima de entrada</span><output id="o_cvmin"></output><input type="range" id="cvmin" min="0.1" max="3" step="0.05" value="0.5"></div>
+      <div class="rng"><span>Velocidad máxima de entrada</span><output id="o_cvmax"></output><input type="range" id="cvmax" min="0.1" max="3" step="0.05" value="0.7"><small>Lenta: es la nave la que entra en el campo y se hace hueco. Con rocas más lentas, las mismas rocas por minuto llenan más la pantalla. Los trozos, al partirse, usan las velocidades de las rocas sueltas</small></div>
+      <div class="rng"><span>Ángulo mínimo de entrada</span><output id="o_cang"></output><input type="range" id="cang" min="5" max="90" step="5" value="65"><small>En grados con la horizontal: con 90, todas en vertical. Al romperse, los trozos usan el ángulo de las rocas sueltas (20°) y pueden irse casi en horizontal</small></div>
+      <div class="rng"><span>Probabilidad de soltar ficha</span><output id="o_cficha"></output><input type="range" id="cficha" min="0" max="0.5" step="0.01" value="0.02"><small>Para las rocas del campo y sus trozos. El giro es el de las rocas sueltas</small></div>
+    </section>
+
+    <section class="card" id="cAst"><h2>Asteroides</h2>
+      <p class="sub2">Cruzan en cualquier nivel y no cuentan para acabar la oleada. Un golpe: el grande se parte en 2 medianos, el mediano en 2 pequeños y el pequeño desaparece.</p>
+      <label class="chk"><input type="checkbox" id="acon"> Con murciélagos de fondo</label>
+      <div class="row"><button id="aG">Soltar grande</button><button id="aM">Soltar mediano</button><button id="aP">Soltar pequeño</button></div>
+      <div class="rng"><span>Rocas por minuto</span><output id="o_arate"></output><input type="range" id="arate" min="0" max="40" step="1" value="6"><small>De media y al azar. En las fases con otros enemigos serán raras</small></div>
+      <div class="rng"><span>Peso del tamaño grande</span><output id="o_apg"></output><input type="range" id="apg" min="0" max="10" step="1" value="3"></div>
+      <div class="rng"><span>Peso del tamaño mediano</span><output id="o_apm"></output><input type="range" id="apm" min="0" max="10" step="1" value="4"></div>
+      <div class="rng"><span>Peso del tamaño pequeño</span><output id="o_app"></output><input type="range" id="app" min="0" max="10" step="1" value="3"><small>Con 3 / 4 / 3 salen un 30 % grandes, un 40 % medianas y un 30 % pequeñas</small></div>
+      <div class="rng"><span>Velocidad mínima</span><output id="o_avmin"></output><input type="range" id="avmin" min="0.3" max="5" step="0.1" value="0.8"></div>
+      <div class="rng"><span>Velocidad máxima</span><output id="o_avmax"></output><input type="range" id="avmax" min="0.3" max="5" step="0.1" value="2"><small>Píxeles por fotograma. Cada roca va a una velocidad al azar entre las dos</small></div>
+      <div class="rng"><span>Ángulo mínimo con la horizontal</span><output id="o_aang"></output><input type="range" id="aang" min="5" max="90" step="5" value="20"><small>En grados. Nunca van en horizontal ni hacia arriba; con 90 solo bajan en vertical. Los trozos también lo cumplen: al partirse, cada uno sale con dirección y velocidad nuevas al azar</small></div>
+      <div class="rng"><span>Giro máximo</span><output id="o_agiro"></output><input type="range" id="agiro" min="0" max="2" step="0.1" value="0.5"><small>Vueltas por segundo. Cada roca gira a su velocidad, en un sentido u otro</small></div>
+      <div class="rng"><span>Probabilidad de soltar ficha</span><output id="o_aficha"></output><input type="range" id="aficha" min="0" max="0.5" step="0.01" value="0.05"><small>Al partirse o al desaparecer el pequeño. Al salir de la pantalla no sueltan nada</small></div>
+    </section>
+
+    <section class="card" id="cBat"><h2>Enemigo: murciélagos verdes</h2>
+      <div class="lv w3" id="bt"><button data-t="1">Tipo 1<small>bombas cercanas</small></button><button data-t="2">Tipo 2<small>bombas + dirigidas</small></button><button data-t="3">Tipo 3<small>bombas + dirigidas + ola</small></button></div>
+      <label class="chk"><input type="checkbox" id="btn" checked> Tras la oleada 3, pasar al siguiente tipo</label>
+      <div class="lv w3" id="bw"><button data-w="1">Oleada 1<small>desde la derecha</small></button><button data-w="2">Oleada 2<small>invertida</small></button><button data-w="3">Oleada 3<small>las dos a la vez</small></button></div>
+      <label class="chk"><input type="checkbox" id="brep" checked> Encadenar 1 → 2 → 3 al acabar cada oleada</label>
+      <div class="seg two" id="bm"><span>Patrón</span><button data-m="abajo">Salen por abajo<small>cruzan, se van y vuelven desde abajo</small></button><button data-m="arriba">Λ desde arriba<small>la versión anterior</small></button></div>
+      <div class="seg two" id="bex"><span>Se van por</span><button data-e="abajo">Abajo<small>pata de dentro</small></button><button data-e="fuera">Fuera<small>pata de fuera</small></button></div>
+      <label class="chk"><input type="checkbox" id="bonly"> Solo les dañan las balas lentas (obliga a usar la inercia)</label>
+      <div class="rng"><span>Murciélagos en la hilera</span><output id="o_bn"></output><input type="range" id="bn" min="4" max="14" step="1" value="12"></div>
+      <div class="rng"><span>Separación entre ellos</span><output id="o_bsp"></output><input type="range" id="bsp" min="20" max="90" step="2" value="70"></div>
+      <div class="rng"><span>Velocidad</span><output id="o_bv"></output><input type="range" id="bv" min="1" max="5" step=".25" value="3.5"></div>
+      <div class="rng"><span>Multiplicador de velocidad en la travesía</span><output id="o_bxs"></output><input type="range" id="bxs" min=".5" max="4" step=".25" value="2.25"><small>Más rápido arriba = se ven venir pero cuesta darles</small></div>
+      <div class="rng"><span>Altura de la travesía</span><output id="o_by"></output><input type="range" id="by" min="16" max="160" step="2" value="30"><small>Píxeles desde arriba. El pico de la Λ está a esta altura</small></div>
+      <div class="rng"><span>Profundidad de la Λ</span><output id="o_bd"></output><input type="range" id="bd" min=".15" max="1.2" step=".05" value=".95"><small>Fracción de la pantalla que bajan. Con más de 0,95 la pata de dentro llega hasta abajo y salen desde fuera de la pantalla</small></div>
+      <div class="rng"><span>Apertura de la pata de fuera</span><output id="o_bo"></output><input type="range" id="bo" min="20" max="260" step="10" value="110"><small>Hacia el borde: con más de 40 se salen de la pantalla</small></div>
+      <div class="rng"><span>Apertura de la pata de dentro</span><output id="o_ba"></output><input type="range" id="ba" min="40" max="420" step="10" value="110"><small>Hacia el centro, por encima del jugador</small></div>
+      <div class="rng"><span>Vueltas antes de irse</span><output id="o_bk"></output><input type="range" id="bk" min="0" max="6" step="1" value="0"><small>Con 0 no se van nunca. Se van por la pata de fuera</small></div>
+      <label class="chk"><input type="checkbox" id="bopen" checked> Salen en vertical bajo el vértice y la Λ se va abriendo</label>
+      <div class="rng"><span>Vueltas hasta abrirse del todo</span><output id="o_bopn"></output><input type="range" id="bopn" min=".5" max="6" step=".5" value="3"></div>
+      <h2 style="margin-top:14px">Bombas (los tres tipos)</h2>
+      <div class="rng"><span>Frecuencia máxima (justo a tu lado)</span><output id="o_tfm"></output><input type="range" id="tfm" min="0" max=".1" step=".002" value=".016"><small>Probabilidad por murciélago y fotograma. Disparan igual en cualquier fase; solo cuenta la distancia</small></div>
+      <div class="rng"><span>Distancia D (la probabilidad baja a la mitad)</span><output id="o_trng"></output><input type="range" id="trng" min="20" max="400" step="5" value="120"><small>Probabilidad = frecuencia máxima × 0,5^(distancia horizontal ÷ D). Solo cuenta la distancia horizontal: da igual a qué altura estén. A D disparan la mitad, a 2D un cuarto, a 3D un octavo… sin cortes</small></div>
+      <div class="rng"><span>Alcance lateral de la bomba</span><output id="o_treach"></output><input type="range" id="treach" min="0" max="200" step="5" value="80"><small>La lanzan en horizontal hacia ti, como mucho esta distancia, y cae sin impulso vertical</small></div>
+      <div class="rng"><span>Frenado lateral</span><output id="o_tdrag"></output><input type="range" id="tdrag" min=".8" max=".99" step=".01" value=".94"><small>Más alto = sale más despacio pero tarda más en frenar: trayectoria más tendida</small></div>
+      <label class="chk"><input type="checkbox" id="tcirc" checked> Mostrar en pantalla las distancias D y 2D (50 % y 25 %)</label>
+      <h2 style="margin-top:14px">Tipos 2 y 3: balas dirigidas, frecuencia por fase</h2>
+      <div class="rng"><span>Disparo en la travesía</span><output id="o_bf0"></output><input type="range" id="bf0" min="0" max=".01" step=".0005" value="0"></div>
+      <div class="rng"><span>Disparo bajando</span><output id="o_bf1"></output><input type="range" id="bf1" min="0" max=".03" step=".001" value=".004"></div>
+      <div class="rng"><span>Disparo subiendo</span><output id="o_bf2"></output><input type="range" id="bf2" min="0" max=".06" step=".002" value=".02"><small>Probabilidad por murciélago y fotograma. Su bala hereda su movimiento, así que al subir hacia dentro cae en arco hacia el centro</small></div>
+      <div class="rng"><span>Máximo de bombas en pantalla</span><output id="o_ecap"></output><input type="range" id="ecap" min="1" max="30" step="1" value="12"></div>
+      <div class="rng"><span>Máximo de balas dirigidas en pantalla</span><output id="o_acap"></output><input type="range" id="acap" min="1" max="20" step="1" value="5"></div>
+      <div class="rng"><span>Pausa mínima entre bombas de cada murciélago</span><output id="o_bcd"></output><input type="range" id="bcd" min="0" max="240" step="10" value="40"><small>En fotogramas (60 = 1 segundo)</small></div>
+      <div class="rng"><span>Pausa mínima entre balas dirigidas de cada murciélago (tipos 2 y 3)</span><output id="o_acd"></output><input type="range" id="acd" min="0" max="240" step="10" value="90"><small>Va aparte de la de las bombas: una no bloquea a la otra</small></div>
+      <h2 style="margin-top:14px">Tipos 2 y 3: disparo dirigido</h2>
+      <div class="rng"><span>Velocidad media del disparo dirigido</span><output id="o_bas"></output><input type="range" id="bas" min="1" max="7" step=".25" value="3"></div>
+      <div class="rng"><span>Puntería</span><output id="o_bacc"></output><input type="range" id="bacc" min="0" max="1" step=".05" value=".85"><small>1 = la bala cae justo donde estabas al disparar. Usan la misma gravedad que las demás balas</small></div>
+      <div class="rng"><span>Línea de puntería</span><output id="o_bline"></output><input type="range" id="bline" min="80" max="560" step="10" value="300"><small>Píxeles desde arriba. Por debajo de la línea (punteada en pantalla) no tiran balas dirigidas; solo bombas</small></div>
+      <h2 style="margin-top:14px">Quién dispara dirigido</h2>
+      <div class="rng"><span>Alcance</span><output id="o_brng"></output><input type="range" id="brng" min="60" max="480" step="10" value="200"><small>Distancia horizontal a ti. Cuanto más cerca, más probable que disparen; a esta distancia o más, la probabilidad es la mínima</small></div>
+      <div class="rng"><span>Probabilidad de los lejanos</span><output id="o_bfar"></output><input type="range" id="bfar" min="0" max="1" step=".05" value=".1"><small>0,1 = los del otro extremo disparan 10 veces menos que los que tienes encima</small></div>
+      <h2 style="margin-top:14px">Aspecto</h2>
+      <label class="chk"><input type="checkbox" id="beye" checked> Color de ojos según el tipo: rojo (tipo 1), azul (tipo 2), rosa (tipo 3)</label>
+      <label class="chk"><input type="checkbox" id="bbomb" checked> Las balas con inercia son bombas alargadas (las dirigidas siguen siendo balas redondas)</label>
+      <h2 style="margin-top:14px">Tipo 3: la ola</h2>
+      <div class="rng"><span>Cuánto se desplaza la Λ</span><output id="o_bwa"></output><input type="range" id="bwa" min="0" max="400" step="10" value="320"><small>Píxeles hacia el lado contrario (la pantalla mide 480)</small></div>
+      <div class="rng"><span>Duración de la ola</span><output id="o_bwp"></output><input type="range" id="bwp" min="1" max="8" step=".5" value="3"><small>En vueltas de la Λ: lo que tarda en ir y volver</small></div>
+    </section>
+
+    <section class="card" id="cFichas"><h2>Fichas</h2>
+      <p class="sub2">Con el menú abierto (botón FICHAS bajo FUEGO o tecla <kbd>F</kbd>) todo se para.</p>
+      <div class="rng"><span>Probabilidad de que caiga al limpiar una oleada</span><output id="o_fprob"></output><input type="range" id="fprob" min="0" max="1" step=".05" value=".35"><small>Tras la última oleada del nivel (la 3) cae siempre</small></div>
+      <div class="rng"><span>Velocidad de caída</span><output id="o_fvel"></output><input type="range" id="fvel" min=".4" max="4" step=".1" value="1.4"><small>Píxeles por fotograma. Más lenta = llega a tu altura cuando la siguiente oleada ya está disparando</small></div>
+      <div class="rng"><span>Precio de comprar una mejora</span><output id="o_fcom"></output><input type="range" id="fcom" min="1" max="4" step="1" value="1"></div>
+      <div class="rng"><span>Precio de anclar una mejora</span><output id="o_fanc"></output><input type="range" id="fanc" min="1" max="6" step="1" value="2"><small>Lo anclado no se pierde al morir</small></div>
+      <div class="row"><button id="fgive">Dar ficha</button><button id="fdrop">Soltar una ficha ahora</button></div>
+    </section>
+
+    <section class="card" id="cEnem"><h2>Disparo enemigo</h2>
+      <div class="rng"><span>Herencia del movimiento del enemigo</span><output id="o_eh"></output><input type="range" id="eh" min="0" max="1.5" step=".1" value="1"></div>
+      <div class="rng"><span>Gravedad de la bala</span><output id="o_eg"></output><input type="range" id="eg" min="0" max=".2" step=".01" value=".05"><small>Si el enemigo está parado, la bala cae despacio y va acelerando</small></div>
+      <div class="rng"><span>Velocidad inicial</span><output id="o_ev"></output><input type="range" id="ev" min="0" max="5" step=".25" value=".5"></div>
+    </section>
+
+    <section class="card"><h2>Medidas</h2>
+      <div class="stats"><div><b id="sRate">0</b><span>ráfagas/seg</span></div><div><b id="sSlow">0/0</b><span>ráfagas lentas</span></div><div><b id="sFast">0/0</b><span>ráfagas rápidas</span></div></div>
+    </section>
+
+    <details class="card" id="comunes"><summary><h2>Ajustes comunes</h2><span>Valen para todas las fases: tu disparo, balas y general</span></summary>
+    <section class="card"><h2>Tu disparo</h2>
+      <div class="lv" id="lv"></div>
+      <div class="row"><button id="up">Subir nivel (U)</button><button id="die">Morir: pierdes mejoras (K)</button></div>
+      <p class="sub2">O combínalo a mano:</p>
+      <div class="seg" id="pS"><span>Lentos</span></div>
+      <div class="seg" id="pF"><span>Rápidos</span></div>
+      <div class="rng"><span>Ráfagas en pantalla por tipo</span><output id="o_cap"></output><input type="range" id="cap" min="1" max="4" step="1" value="2"><small>Lentos y rápidos tienen cupos separados: en cuanto se libera uno, puedes volver a disparar ese tipo</small></div>
+      <div class="rng"><span>Separación mínima entre ráfagas</span><output id="o_gap"></output><input type="range" id="gap" min="0" max="20" step="1" value="6"><small>En fotogramas. Con 0, solo manda el cupo</small></div>
+      <label class="chk"><input type="checkbox" id="auto" checked> Con teclado, mantener Espacio dispara solo</label>
+    </section>
+    <section class="card"><h2>Bala lenta</h2>
+      <div class="rng"><span>Velocidad al salir</span><output id="o_s0"></output><input type="range" id="s0" min=".5" max="5" step=".25" value="1.25"></div>
+      <div class="rng"><span>Aceleración</span><output id="o_sac"></output><input type="range" id="sac" min=".02" max=".5" step=".01" value=".14"></div>
+      <div class="rng"><span>Velocidad máxima</span><output id="o_smax"></output><input type="range" id="smax" min="4" max="14" step=".5" value="10"></div>
+      <div class="rng"><span>Inercia lateral</span><output id="o_in"></output><input type="range" id="in" min="0" max="1.5" step=".1" value=".5"><small>Si disparas moviéndote, la bala sale de lado y, al acelerar hacia arriba, dibuja una curva</small></div>
+      <h2 style="margin-top:16px">Bala rápida</h2>
+      <div class="rng"><span>Velocidad</span><output id="o_fv"></output><input type="range" id="fv" min="6" max="16" step=".5" value="11"></div>
+    </section>
+    <section class="card"><h2>General</h2>
+      <label class="chk"><input type="checkbox" id="god" checked> Invencible (los golpes se cuentan, pero no mueres)</label>
+      <label class="chk"><input type="checkbox" id="hbox"> Mostrar zonas de colisión (rojo: lo que choca; amarillo: el centro de cada bala, que es lo que tiene que caer sobre la nave)</label>
+      <div class="rng"><span>Velocidad del juego</span><output id="o_gs"></output><input type="range" id="gs" min=".25" max="1" step=".25" value="1"></div>
+      <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>1</kbd>–<kbd>8</kbd> nivel · en móvil, la barra y el botón FUEGO (mantenlo para disparar seguido)</p>
+    </section>
+    </details>
+  </div>
+</div>
+<script>
+// Generado por tools/build.mjs a partir de src/. No editar a mano.
+(() => {
+'use strict';
+// ── src/core/base.js ──
+// Medidas de la pantalla y utilidades comunes.
+// La pantalla lógica mide siempre 480×640; el canvas se escala con CSS.
+const W = 480, H = 640;
+const PY = H - 44;                 // altura fija de la nave del jugador
+const TAU = Math.PI * 2;
+const FONT = '"Press Start 2P",monospace';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ── src/core/sprites.js ──
+// Dibujos en pixel art: cada letra es un color de PAL, el punto es transparente.
+
+const PAL = {
+  r: '#ff5a4e', y: '#ffd23f', w: '#ffffff', g: '#5df28a', c: '#36d6ff', p: '#c77dff', k: '#1a1030',
+  b: '#7fb2ff', o: '#ff9a3c', d: '#2a9a55', B: '#3d6bff', m: '#ff4fd8',
+  // rocas: gris (a), gris oscuro (A), brillo (l), marrón (n), marrón oscuro (N), marrón claro (q)
+  a: '#8a8496', A: '#56506a', l: '#c4bfd0', n: '#8f6b4c', N: '#5a4231', q: '#b8916a'
+};
+
+// Los dibujos se pintan una vez en un canvas aparte y luego se copian en cada fotograma. Al dejar la pestaña
+// en segundo plano, el navegador puede vaciar esos canvas para ahorrar memoria (la nave, los enemigos y las
+// fichas desaparecían, pero no las balas, que se pintan de cero cada fotograma). Por eso cada dibujo apunta
+// cómo pintarse y se repinta al volver a la pestaña o cuando el navegador avisa de que ha recuperado el canvas.
+const SPR_TODOS = [];   // { c: canvas, repinta: función que lo vuelve a pintar }
+function sprCanvas(w, h, pintar) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  // willReadFrequently: el canvas vive en memoria normal y no en la tarjeta gráfica, que es la que se vacía
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const repinta = () => { g.clearRect(0, 0, w, h); pintar(g); };
+  c.addEventListener('contextrestored', repinta);
+  SPR_TODOS.push({ c, repinta }); repinta();
+  return c;
+}
+function sprRepintar() { for (const d of SPR_TODOS) d.repinta(); }
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sprRepintar(); });
+  addEventListener('pageshow', sprRepintar);
+}
+
+// Convierte filas de letras en un canvas; s = tamaño de cada píxel. Guarda las filas en c.filas
+// para que la colisión no dependa de los píxeles del canvas.
+function spr(rows, s = 3) {
+  const c = sprCanvas(rows[0].length * s, rows.length * s, g =>
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(i * s, j * s, s, s); } })));
+  c.filas = rows; c.escala = s;
+  return c;
+}
+
+// Solo para tools/probar.mjs: vaciar todos los dibujos (como hace el navegador) y contar sus píxeles pintados
+const SPR_PRUEBA = {
+  vaciar: () => { for (const { c } of SPR_TODOS) c.getContext('2d').clearRect(0, 0, c.width, c.height); },
+  pixeles: () => SPR_TODOS.reduce((n, { c }) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }, 0)
+};
+
+const SHIP = spr([".....w.....", ".....w.....", "....bwb....", "....bwb....", "...bbwbb...", "r..bcccb..r", "b.bbbbbbb.b", "bbbbbbbbbbb", "bb.bo.ob.bb", "....o.o...."]);
+const MINI_SHIP = spr([".....w.....", "....bwb....", "...bbwbb...", "b.bbbbbbb.b", "bbbbbbbbbbb"], 2);
+
+// ── src/core/audio.js ──
+// Sonidos sintetizados con Web Audio (no hay archivos de audio).
+
+const audio = { muted: false, ctx: null };
+
+function audioCtx() {
+  try {
+    audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+  } catch (e) { }
+  return audio.ctx;
+}
+
+// Pitido: frecuencia, duración, forma de onda, volumen y deslizamiento de tono
+function snd(f, d, type = 'square', v = .03, slide = 0) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) { }
+}
+
+// Explosión: ruido filtrado
+function boom(v = .2, d = .45) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0);
+    for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = v;
+    s.buffer = b; s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  } catch (e) { }
+}
+
+// ── src/core/input.js ──
+// Mandos: teclado, barra táctil para mover y botón FUEGO.
+
+// keys: teclas pulsadas (en minúsculas) · trkX: destino marcado en la barra
+// fire: botón FUEGO mantenido · tap: se pulsó disparar en este fotograma
+// Medio ancho del mando de la barra (76 px en pages/*.html)
+const TRK_KNOB_HALF = 38;
+const input = { keys: {}, trkX: null, fire: false, tap: false };
+
+// buttonSpace: si es true, Espacio pulsa el botón que tenga el foco (menús del juego)
+function setupInput({ track, fireBtn, onKey, onBlur, buttonSpace = true }) {
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (e.target.tagName === 'INPUT' && k !== ' ') return;
+    // Espacio sobre un botón con foco lo pulsa; en el resto evitamos que la página se desplace
+    if (['arrowleft', 'arrowright', ' '].includes(k) && !(buttonSpace && e.target.tagName === 'BUTTON')) e.preventDefault();
+    const first = !input.keys[k];
+    input.keys[k] = true;
+    if (first && (k === ' ' || k === 'z')) input.tap = true;
+    if (onKey) onKey(k, first, e);
+  });
+  addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
+  addEventListener('blur', () => {
+    for (const k in input.keys) input.keys[k] = false;
+    input.fire = false; fireBtn.classList.remove('on');
+    if (onBlur) onBlur();
+  });
+
+  // Barra: la nave va hacia donde está el dedo, a la misma velocidad que con teclado.
+  // El dedo manda el CENTRO del mando: los últimos TRK_KNOB_HALF px de cada lado cuentan como "a tope".
+  const tset = e => { const r = track.getBoundingClientRect(); input.trkX = 18 + clamp((e.clientX - r.left - TRK_KNOB_HALF) / (r.width - 2 * TRK_KNOB_HALF), 0, 1) * (W - 36); };
+  track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); tset(e); });
+  track.addEventListener('pointermove', e => { if (track.hasPointerCapture(e.pointerId)) tset(e); });
+  track.addEventListener('pointerup', () => input.trkX = null);
+  track.addEventListener('pointercancel', () => input.trkX = null);
+
+  // FUEGO: mantenido dispara en cuanto hay cupo
+  fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); fireBtn.setPointerCapture(e.pointerId); input.fire = true; input.tap = true; fireBtn.classList.add('on'); audioCtx(); });
+  const up = () => { input.fire = false; fireBtn.classList.remove('on'); };
+  fireBtn.addEventListener('pointerup', up);
+  fireBtn.addEventListener('pointercancel', up);
+  fireBtn.addEventListener('lostpointercapture', up);
+  fireBtn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// Coloca el mando de la barra según la posición de la nave
+function placeKnob(knob, px) {
+  const f = (px - 18) / (W - 36);
+  knob.style.left = `calc(${f * 100}% + ${TRK_KNOB_HALF - f * 2 * TRK_KNOB_HALF}px)`;
+}
+
+const firePressed = () => input.keys[' '] || input.keys.z || input.fire;
+
+// ── src/core/world.js ──
+// Estado de una partida o prueba (nave, balas, enemigos, partículas) y lo que es común a todos.
+
+// P: nave · pb: balas del jugador · eb: balas enemigas · en: enemigos · ast: asteroides (aparte: no cuentan
+// para acabar la oleada) · fl: fotograma
+function makeWorld() {
+  return { P: { x: W / 2, vx: 0, inv: 0, cs: 0, cf: 0 }, pb: [], eb: [], en: [], ast: [], parts: [], fl: 0, vid: 0 };
+}
+
+// La nave solo se mueve en horizontal. vx se guarda para la inercia de la bala lenta.
+function movePlayer(G) {
+  const P = G.P, k = input.keys, ox = P.x;
+  const dx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0);
+  if (dx) P.x += dx * 5;
+  else if (input.trkX !== null) P.x += clamp(input.trkX - P.x, -5, 5);
+  P.x = clamp(P.x, 18, W - 18);
+  P.vx = P.x - ox;
+  if (P.cs > 0) P.cs--;
+  if (P.cf > 0) P.cf--;
+  if (P.inv > 0) P.inv--;
+}
+
+function explode(G, x0, y0, c, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = rnd(1, 3.5);
+    G.parts.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(20, 40), c: Math.random() < .3 ? '#fff' : c });
+  }
+}
+
+function stepParticles(G) {
+  for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.vy *= .96; p.l--; }
+  G.parts = G.parts.filter(p => p.l > 0);
+}
+
+function drawParticles(x, G) {
+  for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 20); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  x.globalAlpha = 1;
+}
+
+// Fondo de estrellas en tres capas
+const STARS = [...Array(80)].map((_, i) => ({ x: Math.random() * W, y: Math.random() * H, l: i % 3 }));
+function stepStars() {
+  for (const s of STARS) { s.y += [.3, .7, 1.4][s.l]; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } }
+}
+function drawBackground(x) {
+  x.fillStyle = '#04061a'; x.fillRect(0, 0, W, H);
+  for (const s of STARS) { x.fillStyle = ['#4a5296', '#a7b0ff', '#fff'][s.l]; x.fillRect(s.x, s.y, 1 + s.l, 1 + s.l); }
+}
+
+// Nave con llama del motor; parpadea mientras es invulnerable
+function drawShip(x, G) {
+  const P = G.P;
+  if (P.inv > 0 && (P.inv >> 2) % 2) return;
+  x.fillStyle = G.fl % 4 < 2 ? '#ff9a3c' : '#ffd23f';
+  x.fillRect(P.x - 5, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.fillRect(P.x + 2, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.drawImage(SHIP, P.x - SHIP.width / 2, PY - SHIP.height / 2);
+}
+
+// ── src/core/playerShots.js ──
+// Disparo del jugador: ráfagas de balas lentas (aceleran y heredan la inercia lateral) y rápidas.
+// Cada tipo tiene su propio cupo de ráfagas en pantalla: en cuanto se libera una, se puede volver a disparar.
+
+const SHOT_DEFAULTS = {
+  cap: 2,      // ráfagas en pantalla por tipo
+  gap: 6,      // fotogramas mínimos entre ráfagas
+  s0: 1.25,    // bala lenta: velocidad al salir
+  sac: .14,    // bala lenta: aceleración por fotograma
+  smax: 10,    // bala lenta: velocidad máxima
+  in: .5,      // bala lenta: inercia lateral heredada de la nave
+  fv: 11       // bala rápida: velocidad
+};
+
+// Patrones de ráfaga: 0 nada, 1 central, 2 laterales, 3 los tres
+const PATTERNS = ['Nada', 'Central', 'Laterales', 'Los tres'];
+const OFFSETS = [[], [0], [-11, 11], [-11, 0, 11]];
+// Niveles del original: [nombre, patrón lento, patrón rápido]
+const SHOT_LEVELS = [['1 lento', 1, 0], ['1 rápido', 0, 1], ['2 rápidos laterales', 0, 2], ['3 rápidos', 0, 3], ['3 lentos', 3, 0], ['3 lentos + 1 rápido', 3, 1], ['3 lentos + 2 rápidos', 3, 2], ['3 lentos + 3 rápidos', 3, 3]];
+
+// Ráfagas vivas de un tipo (una ráfaga cuenta mientras le quede alguna bala)
+const liveVolleys = (G, slow) => new Set(G.pb.filter(b => b.slow === slow).map(b => b.v)).size;
+
+// Intenta disparar; devuelve 0 si no salió nada, 1 si salió lenta, 2 si salió rápida
+function firePlayer(G, cfg, slowPat, fastPat) {
+  const P = G.P; let did = 0;
+  if (slowPat && P.cs <= 0 && liveVolleys(G, true) < cfg.cap) {
+    G.vid++;
+    for (const o of OFFSETS[slowPat]) G.pb.push({ x: P.x + o, y: PY - 14, vx: P.vx * cfg.in, vy: -cfg.s0, slow: true, v: G.vid });
+    P.cs = cfg.gap; did = 1;
+  }
+  if (fastPat && P.cf <= 0 && liveVolleys(G, false) < cfg.cap) {
+    G.vid++;
+    for (const o of OFFSETS[fastPat]) G.pb.push({ x: P.x + o, y: PY - 16, vx: 0, vy: -cfg.fv, slow: false, v: G.vid });
+    P.cf = cfg.gap; did = 2;
+  }
+  if (did) snd(did === 1 ? 600 : 900, .07, 'square', .025, -450);
+  return did;
+}
+
+function stepPlayerShots(G, cfg) {
+  for (const b of G.pb) { if (b.slow) b.vy = Math.max(-cfg.smax, b.vy - cfg.sac); b.x += b.vx; b.y += b.vy; }
+}
+
+function prunePlayerShots(G, W) {
+  G.pb = G.pb.filter(b => !b.dead && b.y > -20 && b.x > -20 && b.x < W + 20);
+}
+
+function drawPlayerShots(x, G) {
+  for (const b of G.pb) {
+    if (b.slow) { x.fillStyle = '#ff9a3c'; x.beginPath(); x.arc(b.x, b.y, 4, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.fillRect(b.x - 1, b.y - 1, 2, 2); }
+    else { x.fillStyle = '#ffd23f'; x.fillRect(b.x - 1.5, b.y - 7, 3, 14); }
+  }
+}
+
+// ── src/core/collision.js ──
+// Colisiones con la nave del jugador, según la forma del dibujo (la misma en el juego y en el laboratorio).
+//  · balas y bombas: matan si su CENTRO cae sobre un píxel de la nave (alas incluidas, huecos no)
+//  · enemigos: matan si algún píxel de su dibujo toca un píxel de la nave
+
+// Máscara de un dibujo: qué píxeles no son transparentes. Se calcula una vez por dibujo, a partir de sus filas de
+// letras (c.filas) y no de los píxeles del canvas, que el navegador puede vaciar con la pestaña en segundo plano.
+const COL_MASKS = new WeakMap();
+function spriteMask(c) {
+  let m = COL_MASKS.get(c);
+  if (!m) {
+    m = { w: c.width, h: c.height, on: new Uint8Array(c.width * c.height) };
+    if (c.filas) {
+      const s = c.escala;
+      c.filas.forEach((r, j) => [...r].forEach((ch, i) => {
+        if (PAL[ch]) for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) m.on[(j * s + y) * m.w + i * s + x] = 1;
+      }));
+    } else {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 0; i < m.on.length; i++) m.on[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    }
+    COL_MASKS.set(c, m);
+  }
+  return m;
+}
+
+// Esquina superior izquierda de la nave dibujada (drawShip la centra en P.x, PY)
+const shipLeft = P => P.x - SHIP.width / 2;
+const SHIP_TOP = PY - SHIP.height / 2;
+
+// ¿El punto (x, y) está sobre un píxel de la nave?
+function pointHitsShip(P, x, y) {
+  const m = spriteMask(SHIP), i = Math.floor(x - shipLeft(P)), j = Math.floor(y - SHIP_TOP);
+  return i >= 0 && j >= 0 && i < m.w && j < m.h && m.on[j * m.w + i] === 1;
+}
+
+// ¿Algún píxel del dibujo spr, centrado en (ex, ey), toca un píxel de la nave?
+function spriteHitsShip(P, spr, ex, ey) {
+  const a = spriteMask(SHIP), b = spriteMask(spr);
+  const ax = Math.round(shipLeft(P)), ay = Math.round(SHIP_TOP);
+  const bx = Math.round(ex - b.w / 2), by = Math.round(ey - b.h / 2);
+  const x0 = Math.max(ax, bx), x1 = Math.min(ax + a.w, bx + b.w), y0 = Math.max(ay, by), y1 = Math.min(ay + a.h, by + b.h);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++)
+    if (a.on[(y - ay) * a.w + x - ax] && b.on[(y - by) * b.w + x - bx]) return true;
+  return false;
+}
+
+// Laboratorio: pinta las zonas que cuentan. La nave y los enemigos en rojo translúcido;
+// de cada bala enemiga, su centro (el punto que tiene que caer sobre la nave).
+const COL_TINTS = new WeakMap();
+function tinted(spr) {
+  let t = COL_TINTS.get(spr);
+  if (!t) {
+    const m = spriteMask(spr);
+    t = sprCanvas(m.w, m.h, g => { g.fillStyle = '#ff2a2a'; for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.on[j * m.w + i]) g.fillRect(i, j, 1, 1); });
+    COL_TINTS.set(spr, t);
+  }
+  return t;
+}
+function drawCollisionZones(x, G, enemySprite) {
+  x.save(); x.globalAlpha = .55;
+  x.drawImage(tinted(SHIP), Math.round(shipLeft(G.P)), Math.round(SHIP_TOP));
+  for (const e of G.en) { const s = enemySprite(e); if (s && e.y > -30) x.drawImage(tinted(s), Math.round(e.x - s.width / 2), Math.round(e.y - s.height / 2)); }
+  x.globalAlpha = 1; x.fillStyle = '#ffff00';
+  for (const b of G.eb) { x.fillRect(Math.floor(b.x) - 1, Math.floor(b.y) - 1, 3, 3); }
+  x.restore();
+}
+
+// ── src/core/enemyShots.js ──
+// Balas enemigas. Todas caen con la misma gravedad (eg).
+//  · bomba: se lanza en horizontal hacia el jugador con alcance corto, sin impulso vertical
+//  · dirigida: tiro parabólico calculado para caer donde está el jugador
+//  · con inercia: hereda el movimiento del enemigo (solo en el laboratorio)
+
+const ENEMY_SHOT_DEFAULTS = { eg: .05, eh: 1, ev: .5 };
+
+function shotCounts(G) {
+  let bombs = 0; for (const b of G.eb) if (b.bomb) bombs++;
+  return { bombs, other: G.eb.length - bombs };
+}
+
+// cfg.treach: alcance lateral máximo · cfg.tdrag: frenado lateral por fotograma
+function bomb(G, e, cfg) {
+  const r = clamp(G.P.x - e.x, -cfg.treach, cfg.treach);
+  G.eb.push({ x: e.x, y: e.y + 8, vx: r * (1 - cfg.tdrag), vy: 0, dr: cfg.tdrag, bomb: 1 });
+  snd(240, .06, 'triangle', .015);
+}
+
+// cfg.bas: velocidad media · cfg.bacc: puntería (1 = exacta)
+function aimShot(G, e, cfg) {
+  const tx = G.P.x + (Math.random() - .5) * (1 - cfg.bacc) * 160, dx = tx - e.x, dy = Math.max(20, PY - e.y - 10);
+  const g = Math.max(.005, cfg.eg);
+  // nunca sale hacia arriba: el vuelo no dura más que una caída libre desde parado
+  const t = Math.max(10, Math.min(Math.hypot(dx, dy) / cfg.bas, Math.sqrt(2 * dy / g)));
+  G.eb.push({ x: e.x, y: e.y + 10, vx: dx / t, vy: (dy - .5 * g * t * t) / t, a: 1 });
+  snd(320, .05, 'square', .015);
+}
+
+function inertiaShot(G, e, cfg) {
+  G.eb.push({ x: e.x, y: e.y + 10, vx: e.vx * cfg.eh, vy: cfg.ev + e.vy * cfg.eh });
+  snd(300, .05, 'triangle', .02);
+}
+
+function stepEnemyShots(G, cfg) {
+  for (const b of G.eb) { if (b.dr) b.vx *= b.dr; b.x += b.vx; b.y += b.vy; b.vy += cfg.eg; }
+}
+
+function pruneEnemyShots(G) {
+  G.eb = G.eb.filter(b => !b.dead && b.y < H + 10 && b.x > -20 && b.x < W + 20);
+}
+
+// bombLook: dibuja como bomba también las balas con inercia
+function drawEnemyShot(x, b, fl, bombLook) {
+  if (b.bomb || (bombLook && !b.a)) {
+    x.save(); x.translate(b.x, b.y); x.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2);
+    x.fillStyle = '#6b5a8a'; x.fillRect(-4, -9, 2, 4); x.fillRect(2, -9, 2, 4);
+    x.fillStyle = '#c9b7ff'; x.beginPath(); x.ellipse(0, 0, 3.5, 7, 0, 0, TAU); x.fill();
+    x.fillStyle = fl % 10 < 5 ? '#ff5a4e' : '#ffd23f'; x.beginPath(); x.arc(0, 5, 2.5, 0, TAU); x.fill();
+    x.restore();
+  } else {
+    x.fillStyle = fl % 8 < 4 ? '#ff5a4e' : '#ffb3ad'; x.beginPath(); x.arc(b.x, b.y, 3, 0, TAU); x.fill();
+  }
+}
+
+// Choque con la nave: mata si el centro de la bala cae sobre un píxel de la nave (ver collision.js)
+const shotHitsShip = (b, P) => pointHitsShip(P, b.x, b.y);
+
+// ── src/enemies/murcielago.js ──
+// ENEMIGO: murciélagos verdes (niveles 1, 2 y 3 del juego).
+// Recorrido: cruzan rápido por arriba, desaparecen y salen desde abajo bajo el vértice de una Λ
+// pegada al borde; la Λ se va abriendo hasta su medida. Oleada 1 desde la derecha, 2 en espejo, 3 las dos.
+// Variantes: 1 solo bombas · 2 bombas + balas dirigidas · 3 como la 2 y además la Λ se desplaza en ola.
+
+// Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
+const BAT_DEFAULTS = {
+  // hilera y recorrido
+  bn: 12,      // murciélagos en la hilera
+  bsp: 70,     // separación entre ellos (píxeles de recorrido)
+  bv: 3.5,     // velocidad
+  bxs: 2.25,   // multiplicador de velocidad en la travesía de arriba
+  by: 30,      // altura de la travesía y del vértice
+  bd: .95,     // profundidad de la Λ (fracción de la pantalla)
+  bo: 110,     // apertura de la pata de fuera
+  ba: 110,     // apertura de la pata de dentro
+  bk: 0,       // vueltas antes de irse (0 = no se van)
+  bopn: 3,     // vueltas hasta que la Λ se abre del todo
+  // bombas (todas las variantes)
+  tfm: .016,   // probabilidad máxima por fotograma, justo encima del jugador
+  trng: 120,   // distancia horizontal D: a D la probabilidad es la mitad, a 2D un cuarto…
+  treach: 80,  // alcance lateral de la bomba
+  tdrag: .94,  // frenado lateral
+  bcd: 40,     // pausa mínima entre bombas de cada murciélago
+  ecap: 12,    // máximo de bombas en pantalla
+  // balas dirigidas (variantes 2 y 3)
+  bline: 300,  // por debajo de esta altura no apuntan
+  brng: 200, bfar: .1,          // más probables cuanto más cerca en horizontal
+  acap: 5, acd: 90,             // máximo en pantalla y pausa por murciélago
+  bas: 3, bacc: .85,            // velocidad media y puntería
+  bf0: 0, bf1: .004, bf2: .02,  // frecuencia cruzando, bajando y subiendo
+  // ola (variante 3)
+  bwa: 320, bwp: 3              // desplazamiento de la Λ y duración en vueltas
+};
+
+// Opciones de comportamiento (el laboratorio las cambia; el juego usa estas)
+const BAT_OPTIONS = { variant: 1, mode: 'abajo', exit: 'abajo', open: true, eyes: true };
+const BAT_VARIANT_NAMES = ['', 'Murciélagos', 'Murciélagos que apuntan', 'Murciélagos que apuntan y se desplazan'];
+
+// Dos fotogramas de aleteo; los ojos cambian de color según la variante (rojo, azul, rosa)
+const BAT_ROWS = [
+  ["d...........d", "gd.........dg", ".ggg.g.g.ggg.", "..ggggggggg..", "...grgggrg...", "....ggggg....", ".....g.g....."],
+  ["....g...g....", "...ggggggg...", ".gggrgggrggg.", "dgggggggggggd", "dg..ggggg..gd", "d....ggg....d", "......g......"]
+];
+const BAT_EYES = ['r', 'r', 'B', 'm'];
+const BAT_SPRITES = {};
+for (const c of ['r', 'B', 'm']) BAT_SPRITES[c] = BAT_ROWS.map(rows => spr(rows.map(l => l.replace(/r/g, c))));
+
+// Posición en el recorrido de la oleada que entra por la derecha (la de la izquierda es su espejo).
+// Tramos de la Λ: 0 baja fuera, 1 sube fuera, 2 baja dentro, 3 sube dentro.
+// Devuelve [x, y, fase (0 cruzando, 1 bajando, 2 subiendo), se ha ido]
+function batPos(s, cfg, o) {
+  const y0 = cfg.by, pk = 40, dy = cfg.bd * H, lo = Math.hypot(cfg.bo, dy), li = Math.hypot(cfg.ba, dy), cyc = 2 * lo + 2 * li, B = o.mode === 'abajo';
+  const L0 = (B ? W + 80 : W + 40 - pk) / cfg.bxs;
+  if (s < L0) return [W + 40 - s * cfg.bxs, y0, 0, 0];
+  const off = B ? 2 * lo + li : 0, u = off + s - L0, E = o.exit === 'fuera' ? 0 : 2 * lo, X = E + cyc * (cfg.bk - (E > off ? 1 : 0));
+  const pw = o.variant === 3 ? pk + cfg.bwa * (.5 - .5 * Math.cos(TAU * (s - L0) / (cfg.bwp * cyc))) : pk;
+  const k = o.open ? Math.min(1, Math.max(0, s - L0) / (cfg.bopn * cyc)) : 1;
+  if (cfg.bk > 0 && u >= X) {
+    const d = u - X, ox = (E ? cfg.ba / li : -cfg.bo / lo) * k, x0 = pw + ox * d, y = y0 + dy / (E ? li : lo) * d;
+    return [x0, y, 1, (y > H + 40 || x0 < -40) ? 1 : 0];
+  }
+  const c = u % cyc; let t, side, ph;
+  if (c < lo) { t = c / lo; side = -1; ph = 1; }
+  else if (c < 2 * lo) { t = 1 - (c - lo) / lo; side = -1; ph = 2; }
+  else if (c < 2 * lo + li) { t = (c - 2 * lo) / li; side = 1; ph = 1; }
+  else { t = 1 - (c - 2 * lo - li) / li; side = 1; ph = 2; }
+  return [pw + side * (side < 0 ? cfg.bo : cfg.ba) * k * t, y0 + dy * t, ph, 0];
+}
+
+// Oleada 1: desde la derecha · 2: en espejo · 3: las dos. delay retrasa la entrada (en píxeles de recorrido)
+function spawnBatWave(G, wave, cfg, delay = 0) {
+  for (const m of wave === 3 ? [0, 1] : [wave === 2 ? 1 : 0])
+    for (let i = 0; i < cfg.bn; i++)
+      G.en.push({ k: 'bat', m, i, s: -i * cfg.bsp - delay, x: -99, y: -99, vx: 0, vy: 0, hp: 1, ph: 0, cd: 0, cdb: 0 });
+  snd(220, .3, 'triangle', .04, 200);
+}
+
+// Mueve un murciélago y decide si dispara
+function updateBat(G, e, cfg, o) {
+  const P = G.P, px0 = e.x, py0 = e.y;
+  e.s += cfg.bv;
+  const r = batPos(e.s, cfg, o);
+  e.x = e.m ? W - r[0] : r[0]; e.y = r[1]; e.ph = r[2];
+  if (r[3]) e.dead = true;
+  e.vx = e.x - px0; e.vy = e.y - py0;
+  e.spr = BAT_SPRITES[o.eyes ? BAT_EYES[o.variant] : 'r'][((G.fl >> 3) + e.i) % 2];
+
+  const vis = e.x > 10 && e.x < W - 10 && e.y > 0, n = shotCounts(G);
+  // bombas: probabilidad = máxima × 0,5^(distancia horizontal ÷ D)
+  if (e.cdb > 0) e.cdb--;
+  else if (vis && e.y < PY - 30 && n.bombs < cfg.ecap && Math.random() < cfg.tfm * Math.pow(.5, Math.abs(P.x - e.x) / cfg.trng)) { bomb(G, e, cfg); e.cdb = cfg.bcd; }
+  // balas dirigidas: solo por encima de la línea de puntería
+  if (o.variant > 1) {
+    if (e.cd > 0) e.cd--;
+    else if (vis && e.y <= cfg.bline && n.other < cfg.acap && Math.random() < [cfg.bf0, cfg.bf1, cfg.bf2][e.ph] * Math.max(cfg.bfar, 1 - Math.abs(P.x - e.x) / cfg.brng)) { aimShot(G, e, cfg); e.cd = cfg.acd; }
+  }
+}
+
+// ── src/enemies/asteroide.js ──
+// ELEMENTO: asteroides. No es una fase: cruzan la pantalla en cualquier nivel, mezclados con la oleada,
+// y no hace falta romperlos para acabarla (van en G.ast, aparte de G.en). Ficha: notas/tasks/enemigo-asteroides.md
+//  · Tres tamaños (0 grande, 1 mediano, 2 pequeño). Un golpe: el grande se parte en 2 medianos, el mediano
+//    en 2 pequeños y el pequeño desaparece. Al partirse o desaparecer, a veces sueltan una ficha.
+//  · Entran por la mitad superior (borde de arriba o laterales) y siempre bajan: su dirección forma al menos
+//    el ángulo mínimo con la horizontal. Al salir de la pantalla se borran, sin soltar nada.
+//  · Giran sobre sí mismos: se gira la rejilla de letras del dibujo (AST_PASOS posiciones por vuelta),
+//    así los píxeles siguen cuadrados y la colisión sigue la forma de cada posición.
+//  · Matan si tocan la nave. Paran las balas del jugador; las balas enemigas y los enemigos las atraviesan.
+
+// Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
+const AST_DEFAULTS = {
+  arate: 6,     // rocas por minuto (de media, al azar). Cada nivel puede cambiarlo con `ast` en src/levels.js
+  apg: 3,       // peso del tamaño grande al aparecer
+  apm: 4,       // peso del mediano
+  app: 3,       // peso del pequeño
+  avmin: .8,    // velocidad mínima (píxeles por fotograma)
+  avmax: 2,     // velocidad máxima
+  aang: 20,     // ángulo mínimo con la horizontal, en grados (90 = solo en vertical)
+  agiro: .5,    // giro máximo, en vueltas por segundo (cada roca gira a su velocidad, en un sentido u otro)
+  aficha: .05   // probabilidad de soltar una ficha al partirse o desaparecer
+};
+
+const AST_NOMBRES = ['grande', 'mediano', 'pequeño'];
+const AST_PUNTOS = [50, 100, 150];
+// Caja de impacto de las balas del jugador por tamaño (distancia al centro), algo menor que el dibujo
+const AST_CAJAS = [{ hitW: 16, hitH: 16 }, { hitW: 10, hitH: 10 }, { hitW: 6, hitH: 6 }];
+const AST_PASOS = 16;   // posiciones por vuelta
+
+// Dibujos propios: dos formas por tamaño. a/A/l gris (claro, oscuro, brillo), n/N/q marrón, k cráter.
+const AST_FORMAS = [
+  [[
+    "....aaaaa....",
+    "..aalaaaaAa..",
+    ".alaaaAAaaaa.",
+    ".aaaaAkAaala.",
+    "alaaaaAAaaaaa",
+    "aaaAaaaaaaAaa",
+    "aaAkAaaalaAAa",
+    "aaaAaaaaaaaaa",
+    "alaaaaaAAaaaa",
+    ".aaaaaAkkAaa.",
+    ".aAaaaaAAaaA.",
+    "..aAaaaaaAA..",
+    "....AAAAA...."
+  ], [
+    ".....nnnn....",
+    "...nnqnnnN...",
+    "..nqnnnNNnn..",
+    ".nnnnnNkNnqn.",
+    ".nqnnnnNNnnn.",
+    "nnnnnnnnnnNnN",
+    "nnNNnnqnnNkNn",
+    "nNkNnnnnnnNnn",
+    ".nNnnnnnnnnnN",
+    ".nnnnqnnNNnn.",
+    "..nnnnnNkkNN.",
+    "...NnnnnNNN..",
+    ".....NNNN...."
+  ]],
+  [[
+    "..aaaa..",
+    ".alaaAa.",
+    "alaAAaaa",
+    "aaAkAala",
+    "aaaAAaaa",
+    "alaaaaAa",
+    ".aAaaaA.",
+    "..AAAA.."
+  ], [
+    "..nnn...",
+    ".nqnnNn.",
+    "nqnnNNnn",
+    "nnnNkNnn",
+    "nNnnNnqn",
+    "nnqnnnnN",
+    ".nnnnNN.",
+    "...NNN.."
+  ]],
+  [[
+    ".aaa.",
+    "alaAa",
+    "aaAka",
+    "aaaAa",
+    ".AAA."
+  ], [
+    ".nn..",
+    "nqnN.",
+    "nnNkn",
+    "nnnNn",
+    ".NNn."
+  ]]
+];
+
+// Gira una rejilla de letras el ángulo a (radianes) alrededor de su centro, sin cambiar su tamaño
+// (vecino más cercano: los píxeles siguen siendo cuadrados). Las rocas caben en el círculo inscrito.
+function astGirarFilas(filas, a) {
+  const h = filas.length, w = filas[0].length, cx = (w - 1) / 2, cy = (h - 1) / 2, c = Math.cos(a), s = Math.sin(a);
+  return filas.map((_, j) => [...filas[0]].map((_, i) => {
+    const dx = i - cx, dy = j - cy, sx = Math.round(c * dx + s * dy + cx), sy = Math.round(-s * dx + c * dy + cy);
+    return sx >= 0 && sy >= 0 && sx < w && sy < h ? filas[sy][sx] : '.';
+  }).join(''));
+}
+// AST_SPR[tamaño][forma][posición]: todos los dibujos girados, hechos una vez al cargar
+const AST_SPR = AST_FORMAS.map(formas => formas.map(filas =>
+  Array.from({ length: AST_PASOS }, (_, k) => spr(astGirarFilas(filas, k / AST_PASOS * Math.PI * 2)))));
+
+const astRad = t => AST_SPR[t][0][0].width / 2;
+const AST_GRADO = Math.PI / 180;
+
+// Dirección (radianes, 0 = derecha, 90° = abajo) metida entre el ángulo mínimo y su simétrico: siempre baja
+function astBaja(ang, cfg) {
+  const m = cfg.aang * AST_GRADO;
+  return Math.min(Math.PI - m, Math.max(m, ang));
+}
+function astPonVel(a, ang, v) { a.vx = Math.cos(ang) * v; a.vy = Math.sin(ang) * v; }
+
+// Roca nueva de tamaño t en (x, y) con dirección ang y velocidad v.
+// origen: 'suelta' o 'campo' (los trozos lo heredan) · pf: su probabilidad de soltar ficha (null = la de las sueltas)
+function astRoca(G, cfg, t, x, y, ang, v, origen = 'suelta', pf = null) {
+  const a = { k: 'ast', t, f: Math.random() < .5 ? 0 : 1, x, y, vx: 0, vy: 0, giro: 0, vgiro: rnd(-cfg.agiro, cfg.agiro) / 60, spr: null, origen, pf };
+  astPonVel(a, astBaja(ang, cfg), v); astDibujo(a);
+  G.ast.push(a);
+  return a;
+}
+function astDibujo(a) {
+  const k = Math.floor(((a.giro % 1) + 1) % 1 * AST_PASOS) % AST_PASOS;
+  a.spr = AST_SPR[a.t][a.f][k];
+}
+
+// Tamaño al azar según los pesos [grande, mediano, pequeño] (por defecto, los de las rocas sueltas; si todos son 0, mediano)
+function astTamano(cfg, p = [cfg.apg, cfg.apm, cfg.app]) {
+  const tot = p[0] + p[1] + p[2];
+  if (tot <= 0) return 1;
+  let r = Math.random() * tot;
+  for (let t = 0; t < 3; t++) { if ((r -= p[t]) < 0) return t; }
+  return 2;
+}
+
+// Aparece una roca (tamaño t, o al azar) por un punto al azar de la mitad superior: borde de arriba o laterales.
+// Desde un lateral siempre va hacia dentro.
+//  · Rocas sueltas (sin entrada): el punto se reparte por todo el borde y el ángulo mínimo es cfg.aang.
+//  · Con entrada = { ang: grados, lat: proporción por los laterales, vmin, vmax, origen, pf } (los campos): entra por
+//    un lateral con probabilidad lat y si no por arriba, con al menos ang grados y velocidad entre vmin y vmax.
+//    Sus trozos ya no siguen esta entrada.
+function astAparecer(G, cfg, t = astTamano(cfg), entrada = null) {
+  const vmin = entrada ? entrada.vmin : cfg.avmin, vmax = entrada ? entrada.vmax : cfg.avmax;
+  const r = astRad(t), m = (entrada ? entrada.ang : cfg.aang) * AST_GRADO, v = rnd(vmin, Math.max(vmin, vmax));
+  const origen = entrada ? entrada.origen : 'suelta', pf = entrada ? entrada.pf : null;
+  const lado = entrada ? Math.random() < entrada.lat : Math.random() * (W + H) >= W;   // arriba mide W, los laterales H/2 cada uno
+  if (!lado) return astRoca(G, cfg, t, rnd(0, W), -r, rnd(m, Math.PI - m), v, origen, pf);
+  const izq = Math.random() < .5, y = rnd(0, H / 2);
+  return astRoca(G, cfg, t, izq ? -r : W + r, y, izq ? rnd(m, Math.PI / 2) : rnd(Math.PI / 2, Math.PI - m), v, origen, pf);
+}
+
+// Un paso: quizá aparece una roca suelta (ritmo = rocas por minuto) y se mueven y giran todas.
+// Las que salen de la pantalla se borran, sin soltar nada.
+function astPaso(G, cfg, ritmo) {
+  if (ritmo > 0 && Math.random() < ritmo / 3600) astAparecer(G, cfg);
+  for (const a of G.ast) {
+    a.x += a.vx; a.y += a.vy; a.giro += a.vgiro; astDibujo(a);
+    const r = astRad(a.t) + 2;
+    if (a.y > H + r || a.x < -r - 2 || a.x > W + r + 2) a.fuera = true;
+  }
+  G.ast = G.ast.filter(a => !a.fuera && !a.dead);
+}
+
+// Rompe la roca a: si no es pequeña, se parte en dos del tamaño siguiente. Cada trozo sale con dirección y
+// velocidad nuevas al azar, con las reglas de las rocas sueltas aunque la roca viniera de un campo (no hereda la de
+// la roca: así no ganan velocidad, no se apartan siempre de la nave y no vuelven a caer en vertical).
+// Devuelve { puntos, ficha } (ficha = true si debe soltar una ficha en a.x, a.y).
+function astRomper(G, a, cfg) {
+  a.dead = true;
+  if (a.t < 2) {
+    const m = cfg.aang * AST_GRADO, off = astRad(a.t + 1) * .6;
+    for (const lado of [-1, 1])   // nacen uno a cada lado del centro para no salir montados
+      astRoca(G, cfg, a.t + 1, a.x + lado * off, a.y, rnd(m, Math.PI - m), rnd(cfg.avmin, Math.max(cfg.avmin, cfg.avmax)), a.origen, a.pf);
+  }
+  return { puntos: AST_PUNTOS[a.t], ficha: Math.random() < (a.pf ?? cfg.aficha) };
+}
+
+function astDibujar(x, G) {
+  for (const a of G.ast) x.drawImage(a.spr, Math.round(a.x - a.spr.width / 2), Math.round(a.y - a.spr.height / 2));
+}
+
+// ── src/enemies/campo.js ──
+// ENEMIGO: campo de asteroides. Fase sin enemigos: una lluvia de rocas que caen desde arriba durante un tiempo.
+// Ficha: notas/tasks/enemigo-campo-asteroides.md
+//  · Tres variantes: 1 Grava (predominan las pequeñas), 2 Pedregal (medianas), 3 Rocas gigantes (grandes).
+//  · Una sola oleada: dura CAMPO_DEFAULTS.cdur segundos a densidad constante. Después dejan de entrar rocas y el
+//    campo acaba cuando no queda ninguna en pantalla. En el juego no se ve cuánto falta.
+//  · Las rocas son las de src/enemies/asteroide.js. Entran despacio (cvmin–cvmax), casi en vertical (ángulo cang) y
+//    unas pocas por los laterales (clat); al romperse, sus trozos siguen las reglas de las rocas sueltas (ángulo y
+//    velocidades). Ficha aparte (cficha).
+//  · Al morir se empieza de cero (la regla de siempre: se repite la oleada, y aquí la oleada es el campo entero).
+
+// Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
+const CAMPO_DEFAULTS = {
+  cdur: 60,                     // duración del campo, en segundos
+  crate1: 200, crate2: 200, crate3: 200,   // rocas por minuto de Grava, Pedregal y Rocas gigantes
+  cg1: 1, cm1: 2, cp1: 10,      // Grava: pesos grande / mediano / pequeño
+  cg2: 1, cm2: 7, cp2: 3,       // Pedregal
+  cg3: 6, cm3: 3, cp3: 1,       // Rocas gigantes
+  clat: .1,                     // proporción de rocas que entran por los laterales
+  cang: 65,                     // ángulo mínimo de entrada con la horizontal, en grados
+  cvmin: .5, cvmax: .7,         // velocidad de las rocas que entran: lenta, es la nave la que entra en el campo
+                                // (los trozos, al partirse, usan las velocidades de las rocas sueltas)
+  cficha: .02                   // probabilidad de soltar ficha (la roca y sus trozos)
+};
+
+const CAMPO_NOMBRES = ['', 'Grava', 'Pedregal', 'Rocas gigantes'];
+
+// Estado de un campo: v variante · t fotogramas desde que empezó
+function campoNuevo(v) { return { v, t: 0 }; }
+
+// Hace entrar una roca del campo v (tamaño según sus pesos)
+function campoAparecer(G, cfg, v) {
+  const t = astTamano(cfg, [cfg['cg' + v], cfg['cm' + v], cfg['cp' + v]]);
+  return astAparecer(G, cfg, t, { ang: cfg.cang, lat: cfg.clat, vmin: cfg.cvmin, vmax: cfg.cvmax, origen: 'campo', pf: cfg.cficha });
+}
+
+// Un paso del campo C: mientras dura, entran rocas a su ritmo. (Mover las rocas lo hace astPaso.)
+function campoPaso(G, cfg, C) {
+  C.t++;
+  if (C.t <= cfg.cdur * 60 && Math.random() < cfg['crate' + C.v] / 3600) campoAparecer(G, cfg, C.v);
+}
+
+// ¿Ha acabado? Cuando ha pasado su tiempo y ya no queda ninguna roca en pantalla
+const campoAcabado = (G, cfg, C) => C.t > cfg.cdur * 60 && !G.ast.length;
+
+// ── src/enemies/jefe.js ──
+// ENEMIGO FINAL: el Núcleo. Ficha: notas/tasks/enemigo-jefe.md
+//  · Un núcleo pequeño que sube y baja (y, más despacio, va de lado) rebotando en su zona, rodeado por orbes en dos
+//    anillos que giran según la formación elegida. Los orbes que giran paran las balas y no se rompen.
+//  · El anillo de fuera respira: su radio va y viene entre el de dentro y el de fuera (se abre y se cierra).
+//  · Cuando se sueltan orbes, los demás se deslizan a su hueco nuevo en jtrans segundos (sin saltos).
+//  · Escudo: dos capas (las violetas del dibujo) que aguantan jcapa aciertos cada una. Al romperse, el núcleo se
+//    encoge (dibujo y caja de impacto). Hasta que no caen las dos, los aciertos no sueltan orbes.
+//  · Con el escudo roto, al acertar al núcleo sale un rayo a los orbes más cercanos a la nave (jsuelta por golpe); al acabar el rayo se
+//    sueltan y pasan a ser cazadores. Mientras dura el rayo, el núcleo no recibe más golpes.
+//  · Cazador: sale lanzado hacia un punto al lado de la nave y luego la nave lo atrae (como un muelle: la fuerza
+//    crece con la distancia, así que nunca se escapa). De arriba abajo mantiene su viaje: sube jsube px sobre la nave
+//    y baja jbaja por debajo (aunque se salga de la pantalla). Muere de una bala.
+//  · Sin orbes, el siguiente acierto mata al núcleo. El nivel acaba cuando el núcleo ha muerto y no queda ningún cazador.
+//  · Tocar el núcleo, un orbe o un cazador mata. Al morir se empieza de cero (la regla de siempre).
+
+// Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
+const JEFE_DEFAULTS = {
+  jn: 24,               // número de orbes
+  jr1: 50, jr2: 90,     // radio del anillo interior y del exterior (el de fuera respira entre los dos)
+  jgiro: .35,           // velocidad de giro, en vueltas por segundo
+  jacel: .03,           // aceleración del giro por cada orbe perdido (fracción: .03 = un 3 % más por orbe)
+  jresp: 4,             // respiración: segundos que tarda el anillo de fuera en cerrarse y volver a abrirse (0 = no respira)
+  jtrans: .6,           // segundos que tardan los orbes en deslizarse a su hueco nuevo al soltarse otros
+  jvy: .5, jvx: .25,    // velocidad vertical y lateral del núcleo
+  jymin: 40, jymax: 550,    // alturas mínima y máxima del núcleo (550 + 90: el anillo de fuera llega al borde de abajo)
+  jcapa: 6,             // escudo: aciertos que aguanta cada una de sus dos capas
+  jsuelta: 1,           // orbes que se sueltan por golpe
+  jrayo: .2,            // duración del rayo, en segundos
+  jlv: 7,               // cazador: velocidad de lanzamiento
+  jldist: 70,           // cazador: distancia al lado de la nave a la que se lanza
+  jgrav: .001,          // cazador: fuerza de la atracción (por píxel de distancia)
+  jsube: 120,           // cazador: cuánto sube por encima de la nave
+  jbaja: 120,           // cazador: cuánto baja por debajo de la nave (puede salirse de la pantalla)
+  jvmax: 4              // cazador: velocidad máxima
+};
+// Opciones (el laboratorio las cambia): formación de los orbes
+const JEFE_OPTIONS = { forma: 'trenzados' };
+const JEFE_FORMAS = { contrarios: 'Contrarios', mismo: 'Mismo sentido', trenzados: 'Trenzados', flor: 'Flor' };
+const JEFE_NOMBRES = ['', 'El Núcleo'];
+// Cajas de impacto de las balas (distancia al centro). Núcleo: una por capas de escudo que le quedan (0, 1, 2).
+const JEFE_CAJAS = { nucleo: [{ hitW: 10, hitH: 10 }, { hitW: 14, hitH: 14 }, { hitW: 18, hitH: 18 }], orbe: { hitW: 7, hitH: 7 } };
+const JEFE_PUNTOS = { orbe: 200, capa: 1000, nucleo: 5000 };
+
+// Dibujos propios. Núcleo: dos fotogramas (el centro late) por cada número de capas que le quedan (0, 1, 2):
+// la capa de fuera es la 'p' y la de dentro la 'm'. Orbes: cian (giran), amarillo (el rayo los carga),
+// magenta (cazadores).
+const JEFE_NUCLEO_FILAS = [
+  ".....pppp.....", "...pppppppp...", "..ppmmmmmmpp..", ".ppmmmmmmmmpp.", ".pmmmwwwwmmmp.", "ppmmwwccwwmmpp", "ppmmwccccwmmpp",
+  "ppmmwccccwmmpp", "ppmmwwccwwmmpp", ".pmmmwwwwmmmp.", ".ppmmmmmmmmpp.", "..ppmmmmmmpp..", "...pppppppp...", ".....pppp....."
+];
+const jefeNucleoSpr = filas => [spr(filas), spr(filas.map(f => f.replace(/c/g, 'x').replace(/w/g, 'c').replace(/x/g, 'w')))];
+const JEFE_NUCLEO = [jefeNucleoSpr(JEFE_NUCLEO_FILAS.map(f => f.replace(/[pm]/g, '.'))),
+  jefeNucleoSpr(JEFE_NUCLEO_FILAS.map(f => f.replace(/p/g, '.'))), jefeNucleoSpr(JEFE_NUCLEO_FILAS)];
+const jefeOrbeSpr = c => spr([".ccc.", "cwwcc", "cwccc", "ccccc", ".ccc."].map(f => f.replace(/c/g, c)));
+const JEFE_ORBE = { gira: jefeOrbeSpr('c'), carga: jefeOrbeSpr('y'), caza: jefeOrbeSpr('m') };
+
+// Combate nuevo: núcleo arriba en el centro, orbes repartidos en dos anillos (la mitad en cada uno)
+function jefeNuevo(cfg, forma = JEFE_OPTIONS.forma) {
+  const n = Math.max(1, Math.round(cfg.jn)), orbes = [];
+  for (let i = 0; i < n; i++) orbes.push({ anillo: i < Math.ceil(n / 2) ? 0 : 1, x: 0, y: 0, carga: false });
+  const J = { x: W / 2, y: cfg.jymin, sx: Math.random() < .5 ? -1 : 1, sy: 1, a: 0, n0: n, forma, orbes, cazadores: [], rayo: null, vivo: true, golpes: 0, capas: 2, capaG: 0, fl: 0, t: 0 };
+  jefeColocar(J, cfg, true);
+  return J;
+}
+
+// Radio más grande al que puede llegar un orbe (para no salirse por los lados)
+const jefeRadioMax = cfg => Math.max(cfg.jr1, cfg.jr2);
+
+// Radio del anillo de fuera ahora mismo: respira entre el de dentro (cerrado) y el de fuera (abierto)
+const jefeRadioFuera = (J, cfg) => cfg.jresp > 0 ? cfg.jr1 + (cfg.jr2 - cfg.jr1) * (.5 - .5 * Math.cos(TAU * J.t / (cfg.jresp * 60))) : cfg.jr2;
+
+// Hueco de cada orbe: f = fracción de vuelta en su anillo y p = fase de la trenza (vecinos en fase opuesta).
+// Cuando cambia (se han soltado orbes), el orbe se desliza del sitio viejo al nuevo en jtrans segundos.
+function jefeHuecos(J, cfg, deGolpe) {
+  const f = J.forma, dos = f === 'contrarios' || f === 'mismo';
+  for (const k of dos ? [0, 1] : [null]) {
+    const os = J.orbes.filter(o => k === null || o.anillo === k), n = os.length;
+    os.forEach((o, i) => {
+      const gf = dos ? (i + k * .5) / n : i / n, gp = Math.PI * i;
+      if (deGolpe || o.f === undefined) { o.f = o.f0 = o.gf = gf; o.p = o.p0 = o.gp = gp; o.k = 1; return; }
+      if (gf !== o.gf || gp !== o.gp) { o.f0 = o.f; o.p0 = o.p; o.gf = gf; o.gp = gp; o.k = 0; }
+      if (o.k < 1) {
+        o.k = cfg.jtrans > 0 ? Math.min(1, o.k + 1 / (cfg.jtrans * 60)) : 1;
+        const e = o.k * o.k * (3 - 2 * o.k);   // empieza y acaba suave
+        o.f = o.f0 + (o.gf - o.f0) * e; o.p = o.p0 + (o.gp - o.p0) * e;
+      }
+    });
+  }
+}
+
+// Coloca los orbes que giran según la formación. Cada anillo se reparte por igual entre los orbes que le quedan.
+function jefeColocar(J, cfg, deGolpe = false) {
+  jefeHuecos(J, cfg, deGolpe);
+  const a = J.a, r1 = cfg.jr1, r2 = jefeRadioFuera(J, cfg), mid = (r1 + r2) / 2, amp = (r2 - r1) / 2, f = J.forma;
+  for (const o of J.orbes) {
+    let th, r;
+    if (f === 'contrarios' || f === 'mismo') {
+      const giro = o.anillo === 0 ? a : f === 'contrarios' ? -a : a * .6;
+      th = TAU * (giro + o.f); r = o.anillo === 0 ? r1 : r2;
+    } else {
+      th = TAU * (a + o.f);
+      r = f === 'trenzados' ? mid + amp * Math.sin(TAU * a * 2 + o.p)    // vecinos en fase opuesta: se cruzan
+        : mid + amp * Math.cos(4 * (th - TAU * a * .5));                // flor de 4 pétalos que gira más despacio
+    }
+    o.x = J.x + Math.cos(th) * r; o.y = J.y + Math.sin(th) * r;
+  }
+}
+
+// Caja de impacto del núcleo: encoge con cada capa rota
+const jefeCajaNucleo = J => JEFE_CAJAS.nucleo[J.capas];
+
+// Acierto al núcleo (bala o botón del laboratorio). Devuelve 'escudo' (la capa aguanta), 'capa' (se rompe una capa),
+// 'rayo', 'muere' o null (si no cuenta: durante el rayo).
+function jefeDarle(J, cfg, P) {
+  if (!J.vivo || J.rayo) return null;
+  J.golpes++; J.fl = 8;
+  if (J.capas > 0) {
+    if (++J.capaG < Math.max(1, Math.round(cfg.jcapa))) return 'escudo';
+    J.capas--; J.capaG = 0; return 'capa';
+  }
+  if (!J.orbes.length) { J.vivo = false; return 'muere'; }
+  const cerca = [...J.orbes].sort((p, q) => Math.hypot(p.x - P.x, p.y - PY) - Math.hypot(q.x - P.x, q.y - PY));
+  const objetivos = cerca.slice(0, Math.max(1, Math.round(cfg.jsuelta)));
+  for (const o of objetivos) o.carga = true;
+  J.rayo = { t: Math.round(cfg.jrayo * 60), orbes: objetivos };
+  return 'rayo';
+}
+
+// Suelta un orbe: sale lanzado hacia un punto al lado de la nave
+function jefeSoltar(J, cfg, o, P) {
+  const lado = o.x < P.x ? -1 : 1, tx = P.x + lado * cfg.jldist, ty = PY;
+  const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy) || 1;
+  J.cazadores.push({ x: o.x, y: o.y, vx: dx / d * cfg.jlv, vy: dy / d * cfg.jlv, spr: JEFE_ORBE.caza });
+}
+
+// Un paso: mueve el núcleo, gira los orbes, avanza el rayo y mueve los cazadores
+function jefePaso(J, cfg, P) {
+  J.t++; if (J.fl > 0) J.fl--;
+  if (J.vivo) {
+    const m = jefeRadioMax(cfg) + 10, x0 = Math.min(m, W / 2), x1 = Math.max(W - m, W / 2);
+    J.x += J.sx * cfg.jvx; J.y += J.sy * cfg.jvy;
+    if (J.x < x0) { J.x = x0; J.sx = 1; } if (J.x > x1) { J.x = x1; J.sx = -1; }
+    if (J.y < cfg.jymin) { J.y = cfg.jymin; J.sy = 1; } if (J.y > cfg.jymax) { J.y = cfg.jymax; J.sy = -1; }
+    J.a += cfg.jgiro * (1 + cfg.jacel * (J.n0 - J.orbes.length)) / 60;
+    jefeColocar(J, cfg);
+    if (J.rayo && --J.rayo.t <= 0) {
+      for (const o of J.rayo.orbes) jefeSoltar(J, cfg, o, P);
+      J.orbes = J.orbes.filter(o => !o.carga); J.rayo = null;
+      jefeColocar(J, cfg);   // los que quedan empiezan a deslizarse a su hueco nuevo
+    }
+  }
+  // cazadores: la nave los atrae como un muelle. De arriba abajo, además, se mantiene su viaje: si se le queda
+  // corto se le empuja y si se pasa se le frena (poco a poco, para no estropear el lanzamiento).
+  const g = cfg.jgrav, cy = jefeCentroCaza(cfg), A = (cfg.jsube + cfg.jbaja) / 2;
+  for (const c of J.cazadores) {
+    c.vx += (P.x - c.x) * g; c.vy += (cy - c.y) * g;
+    const e = c.vy * c.vy + g * (c.y - cy) ** 2, et = g * A * A;
+    if (Math.abs(c.vy) > .2) c.vy *= 1 + (Math.sqrt(et / Math.max(e, 1e-6)) - 1) * .03;
+    else if (e < et * .5) c.vy += (c.vy < 0 ? -1 : 1) * .05;   // casi parado de arriba abajo: se le empuja hacia donde ya iba
+    // tope de velocidad: primero se recorta lo lateral, para no comerse el viaje de arriba abajo
+    if (Math.abs(c.vy) > cfg.jvmax) c.vy = Math.sign(c.vy) * cfg.jvmax;
+    const vxMax = Math.sqrt(Math.max(0, cfg.jvmax ** 2 - c.vy ** 2));
+    if (Math.abs(c.vx) > vxMax) c.vx = Math.sign(c.vx) * vxMax;
+    c.x += c.vx; c.y += c.vy;
+  }
+}
+
+// Altura alrededor de la que suben y bajan los cazadores
+const jefeCentroCaza = cfg => PY + (cfg.jbaja - cfg.jsube) / 2;
+
+// Balas del jugador contra el jefe. Los orbes que giran las paran; el núcleo recibe el golpe; los cazadores mueren.
+// golpe(b, e, caja) es la función de acierto común (shotHitsEnemy). Devuelve lo que ha pasado, para puntos y sonidos.
+function jefeBalas(J, cfg, G, golpe) {
+  const r = { paradas: 0, nucleo: null, cazadores: [] };
+  for (const b of G.pb) {
+    if (b.dead) continue;
+    if (J.vivo && J.orbes.some(o => golpe(b, o, JEFE_CAJAS.orbe))) { b.dead = true; r.paradas++; continue; }
+    if (J.vivo && golpe(b, J, jefeCajaNucleo(J))) { b.dead = true; r.nucleo = jefeDarle(J, cfg, G.P) || r.nucleo; continue; }
+    const c = J.cazadores.find(c => !c.dead && golpe(b, c, JEFE_CAJAS.orbe));
+    if (c) { b.dead = c.dead = true; r.cazadores.push(c); }
+  }
+  J.cazadores = J.cazadores.filter(c => !c.dead);
+  return r;
+}
+
+// ¿Algo del jefe toca la nave? Devuelve el objeto (con x, y, spr) o null. choca(spr, x, y) = spriteHitsShip
+function jefeChoca(J, choca) {
+  const todo = [...(J.vivo ? [{ x: J.x, y: J.y, spr: JEFE_NUCLEO[J.capas][0], que: 'EL NÚCLEO' }] : []),
+    ...(J.vivo ? J.orbes.map(o => ({ x: o.x, y: o.y, spr: JEFE_ORBE.gira, que: 'UN ORBE' })) : []),
+    ...J.cazadores.map(c => ({ x: c.x, y: c.y, spr: JEFE_ORBE.caza, que: 'UN ORBE CAZADOR' }))];
+  return todo.find(o => choca(o.spr, o.x, o.y)) || null;
+}
+
+const jefeAcabado = J => !J.vivo && !J.cazadores.length;
+
+function jefeDibujar(x, J, fl) {
+  const pinta = (s, px, py, luz) => {
+    const X = Math.round(px - s.width / 2), Y = Math.round(py - s.height / 2);
+    x.drawImage(s, X, Y);
+    if (luz) { x.save(); x.globalCompositeOperation = 'lighter'; x.drawImage(s, X, Y); x.restore(); }
+  };
+  if (J.vivo) {
+    // rayo: línea quebrada que parpadea del núcleo a cada orbe que se va a soltar
+    if (J.rayo && (fl >> 1) % 2) {
+      x.save(); x.strokeStyle = fl % 4 < 2 ? '#fff6a8' : '#ffd23f'; x.lineWidth = 2; x.beginPath();
+      for (const o of J.rayo.orbes) {
+        x.moveTo(J.x, J.y);
+        for (let k = 1; k < 6; k++) { const f = k / 6; x.lineTo(J.x + (o.x - J.x) * f + rnd(-6, 6), J.y + (o.y - J.y) * f + rnd(-6, 6)); }
+        x.lineTo(o.x, o.y);
+      }
+      x.stroke(); x.restore();
+    }
+    pinta(JEFE_NUCLEO[J.capas][(fl >> 4) % 2], J.x, J.y, J.fl > 0 && J.fl % 2);
+    for (const o of J.orbes) pinta(o.carga ? JEFE_ORBE.carga : JEFE_ORBE.gira, o.x, o.y, false);
+  }
+  for (const c of J.cazadores) pinta(JEFE_ORBE.caza, c.x, c.y, (fl >> 2) % 2);
+}
+
+// ── src/enemies/index.js ──
+// Registro de enemigos. Para añadir uno nuevo: crea src/enemies/<nombre>.js con sus valores
+// por defecto, su oleada y su movimiento, y añádelo aquí (el build sigue los imports solo).
+// Una oleada acaba cuando no quedan enemigos, salvo que el enemigo traiga su propia regla (el campo).
+
+const ENEMIES = {
+  murcielago: {
+    defaults: BAT_DEFAULTS,
+    options: BAT_OPTIONS,
+    names: BAT_VARIANT_NAMES,
+    waves: 3,
+    spawnWave: spawnBatWave,
+    update: updateBat,
+    hitW: 18, hitH: 12      // caja de impacto de las balas del jugador (distancia al centro: 36×24 px)
+    // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
+  },
+  // Campo de asteroides: sin enemigos; una oleada que dura un tiempo y acaba cuando no quedan rocas.
+  // No tiene spawnWave ni update: lo mueven campo.nuevo / campo.paso / campo.acabado.
+  campo: {
+    defaults: CAMPO_DEFAULTS,
+    options: {},
+    names: CAMPO_NOMBRES,
+    waves: 1,
+    campo: { nuevo: campoNuevo, paso: campoPaso, acabado: campoAcabado }
+  },
+  // Jefe final (el Núcleo): una oleada que acaba cuando el núcleo ha muerto y no queda ningún orbe cazador.
+  // Sus balas, choques y dibujo los lleva el propio módulo (jefe.*); cajas: las de sus partes.
+  jefe: {
+    defaults: JEFE_DEFAULTS,
+    options: JEFE_OPTIONS,
+    names: JEFE_NOMBRES,
+    waves: 1,
+    cajas: JEFE_CAJAS,
+    puntos: JEFE_PUNTOS,
+    jefe: { nuevo: jefeNuevo, paso: jefePaso, balas: jefeBalas, choca: jefeChoca, acabado: jefeAcabado, dibujar: jefeDibujar }
+  }
+};
+
+// Elementos: cosas que cruzan la pantalla en cualquier nivel, sin formar oleadas ni contar para acabarlas.
+// Cada nivel de src/levels.js dice cuántos salen. cajas: caja de impacto de las balas por tamaño.
+const ELEMENTS = {
+  asteroide: { defaults: AST_DEFAULTS, cajas: AST_CAJAS, puntos: AST_PUNTOS }
+};
+
+// ¿La bala b del jugador acierta al enemigo e? Caja centrada en el enemigo, medida de su ficha.
+// La usan el juego y el laboratorio, para que un acierto sea igual en los dos.
+function shotHitsEnemy(b, e, box) {
+  return Math.abs(b.x - e.x) < box.hitW && Math.abs(b.y - e.y) < box.hitH;
+}
+
+// ── src/core/fichas.js ──
+// Fichas: caen entre oleadas y sirven para comprar disparos y anclarlos (lo anclado no se pierde al morir).
+// Reglas en notas/tasks/fichas-disparo.md. Lo usan el juego y el laboratorio.
+//  · 9 mejoras: Lento 1-3, Rápido 1-3 y Combinado 1-3. Cada una: 0 bloqueada, 1 comprada, 2 anclada.
+//  · Comprar pide la anterior comprada (el Combinado N, además, Lento N y Rápido N). Anclar pide la anterior anclada.
+//  · El disparo es { s: balas lentas 0-3, f: balas rápidas 0-3 }; usar las dos pide el Combinado del número mayor.
+
+const FICHA_DEFAULTS = {
+  fprob: .35,  // probabilidad de que caiga una ficha al limpiar una oleada (tras la última de un nivel cae siempre)
+  fvel: 1.4,   // velocidad de caída, en píxeles por fotograma
+  fcom: 1,     // fichas que cuesta comprar una mejora
+  fanc: 2      // fichas que cuesta anclarla
+};
+
+const FICHA_TIPOS = [['L', 'Lento'], ['R', 'Rápido'], ['C', 'Combinado']];
+
+// Dibujo propio: moneda dorada con una cruz brillante
+const FICHA_SPR = spr(["...yyy...", ".yyoooyy.", ".yoyyyoy.", "yoyywyyoy", "yoywwwyoy", "yoyywyyoy", ".yoyyyoy.", ".yyoooyy.", "...yyy..."]);
+
+// n: fichas guardadas · own: estado de cada mejora · sel: disparo elegido · drops: fichas cayendo (pueden ser varias)
+function fichaNueva() {
+  return { n: 0, own: { L: [2, 0, 0], R: [0, 0, 0], C: [0, 0, 0] }, sel: { s: 1, f: 0 }, drops: [] };
+}
+
+const fichaTiene = (F, t, n) => n === 0 || F.own[t][n - 1] > 0;
+
+function fichaPuedeComprar(F, cfg, t, n) {
+  if (F.own[t][n - 1] !== 0 || F.n < cfg.fcom || !fichaTiene(F, t, n - 1)) return false;
+  return t !== 'C' || (F.own.L[n - 1] > 0 && F.own.R[n - 1] > 0);
+}
+function fichaPuedeAnclar(F, cfg, t, n) {
+  return F.own[t][n - 1] === 1 && F.n >= cfg.fanc && (n === 1 || F.own[t][n - 2] === 2);
+}
+function fichaComprar(F, cfg, t, n) {
+  if (!fichaPuedeComprar(F, cfg, t, n)) return false;
+  F.n -= cfg.fcom; F.own[t][n - 1] = 1; return true;
+}
+function fichaAnclar(F, cfg, t, n) {
+  if (!fichaPuedeAnclar(F, cfg, t, n)) return false;
+  F.n -= cfg.fanc; F.own[t][n - 1] = 2; return true;
+}
+
+// ¿Se puede disparar s lentas y f rápidas con lo que tienes?
+function fichaPuedeUsar(F, s, f) {
+  if (s + f === 0 || !fichaTiene(F, 'L', s) || !fichaTiene(F, 'R', f)) return false;
+  return !(s && f) || F.own.C[Math.max(s, f) - 1] > 0;
+}
+function fichaElegir(F, s, f) {
+  if (!fichaPuedeUsar(F, s, f)) return false;
+  F.sel = { s, f }; return true;
+}
+// El mejor disparo posible: el que más balas suma; si empatan, el que lleva más rápidas
+function fichaMejor(F) {
+  let b = null;
+  for (let s = 0; s <= 3; s++) for (let f = 0; f <= 3; f++)
+    if (fichaPuedeUsar(F, s, f) && (!b || s + f > b.s + b.f || (s + f === b.s + b.f && f > b.f))) b = { s, f };
+  return b;
+}
+
+// Al morir: se pierde lo no anclado, las fichas guardadas y la que caía; pasas al mejor disparo anclado
+function fichaMorir(F) {
+  for (const [t] of FICHA_TIPOS) F.own[t] = F.own[t].map(v => v === 2 ? 2 : 0);
+  F.n = 0; F.drops = []; F.sel = fichaMejor(F);
+}
+
+// Suelta una ficha en (x, y) que cae hacia abajo (la usan los asteroides al romperse)
+function fichaSoltar(F, x, y) { F.drops.push({ x, y }); }
+// Al limpiar una oleada puede caer una ficha desde arriba (siempre si seguro = true)
+function fichaOleadaLimpia(F, cfg, seguro) {
+  if (seguro || Math.random() < cfg.fprob) fichaSoltar(F, rnd(60, W - 60), -FICHA_SPR.height);
+}
+// Mueve las fichas que caen. Devuelve true si la nave acaba de coger alguna.
+function fichaPaso(F, G, cfg) {
+  let coge = false;
+  for (const d of F.drops) {
+    d.y += cfg.fvel;
+    if (spriteHitsShip(G.P, FICHA_SPR, d.x, d.y)) { F.n++; d.fin = true; coge = true; }
+    else if (d.y > H + FICHA_SPR.height) d.fin = true;
+  }
+  F.drops = F.drops.filter(d => !d.fin);
+  return coge;
+}
+function fichaDibujar(x, F, fl) {
+  for (const d of F.drops) {
+    x.save(); x.translate(d.x, d.y); x.scale(Math.max(.2, Math.abs(Math.cos(fl * .08))), 1);
+    x.drawImage(FICHA_SPR, -FICHA_SPR.width / 2, -FICHA_SPR.height / 2); x.restore();
+  }
+}
+
+/* menú de fichas (HTML). Los botones llevan data-fa: sel, buy, anc o close. */
+function fichaMenuHTML(F, cfg) {
+  const { s, f } = F.sel;
+  const selector = (nom, k) => `<div class="fsel"><span>${nom}</span>` + [0, 1, 2, 3].map(n => {
+    const ns = k === 's' ? n : s, nf = k === 'f' ? n : f;
+    const ok = fichaPuedeUsar(F, ns, nf) || fichaPuedeUsar(F, k === 's' ? n : 0, k === 'f' ? n : 0);
+    return `<button data-fa="sel" data-k="${k}" data-n="${n}" class="${(k === 's' ? s : f) === n ? 'on' : ''}"${ok ? '' : ' disabled'}>${n}</button>`;
+  }).join('') + '</div>';
+  // Tabla 3×3 de mejoras: cada casilla es un botón con el paso siguiente (comprar, anclar o ya anclada)
+  const casilla = (t, n) => {
+    const v = F.own[t][n - 1];
+    if (v === 2) return `<button class="e2" disabled title="anclada">⚓<small>anclada</small></button>`;
+    if (v === 1) return `<button class="e1" data-fa="anc" data-t="${t}" data-n="${n}"${fichaPuedeAnclar(F, cfg, t, n) ? '' : ' disabled'}>Anclar<small>${cfg.fanc} fichas</small></button>`;
+    return `<button class="e0" data-fa="buy" data-t="${t}" data-n="${n}"${fichaPuedeComprar(F, cfg, t, n) ? '' : ' disabled'}>Comprar<small>${cfg.fcom} ficha${cfg.fcom > 1 ? 's' : ''}</small></button>`;
+  };
+  const tabla = '<div class="fmejs"><span></span><b>1</b><b>2</b><b>3</b>' +
+    FICHA_TIPOS.map(([t, nom]) => `<span>${nom}</span>` + [1, 2, 3].map(n => casilla(t, n)).join('')).join('') + '</div>';
+  return `<h2>Fichas: ${F.n}</h2><p class="fsub">Tu disparo</p>${selector('Lentas', 's')}${selector('Rápidas', 'f')}` +
+    `<p class="fnota">Para usar las dos a la vez hace falta el Combinado del número mayor.</p>` +
+    `<p class="fsub">Mejoras</p>${tabla}<p class="fnota"><i class="c1">■</i> comprada (se pierde al morir) · <i class="c2">■</i> anclada</p><div class="btns"><button data-fa="close" class="main">Continuar</button></div>`;
+}
+// Aplica un botón del menú. Si la combinación pedida no se puede, cambia de tipo (la otra a 0).
+function fichaMenuAccion(F, cfg, d) {
+  const n = +d.n;
+  if (d.fa === 'buy') fichaComprar(F, cfg, d.t, n);
+  if (d.fa === 'anc') fichaAnclar(F, cfg, d.t, n);
+  if (d.fa === 'sel') {
+    const s = d.k === 's' ? n : F.sel.s, f = d.k === 'f' ? n : F.sel.f;
+    if (!fichaElegir(F, s, f)) fichaElegir(F, d.k === 's' ? n : 0, d.k === 'f' ? n : 0);
+  }
+}
+
+// ── src/lab/main.js ──
+// LABORATORIO: probar cada mecánica por separado con barras de ajuste.
+// Usa los mismos módulos que el juego; sus valores iniciales salen de los *_DEFAULTS de cada módulo.
+
+const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
+
+// Enemigos de prueba de los escenarios
+const LAB_SPR = {
+  dart: spr(["...r...r...", "....rrr....", "..rryyyrr..", ".rrywwwyrr.", "rr.yyyyy.rr", "r...yyy...r", "r....y....r"]),
+  crab: spr(["..gg...gg..", ".g..ggg..g.", "...ggggg...", ".ggcgggcgg.", "ggggggggggg", "g.ggg.ggg.g", "g..g...g..g"]),
+  eye: spr(["...ppppp...", "..ppppppp..", ".ppwwwwwpp.", "ppwwkkkwwpp", "ppwwkkkwwpp", ".ppwwwwwpp.", "..ppppppp..", ".p.p.p.p.p."]),
+  bird: spr(["o.........o", "oo.......oo", ".oo..y..oo.", "..oooyooo..", "...oywyo...", "....oyo....", ".....o....."])
+};
+// Caja de impacto de las balas: la de la ficha de cada enemigo (la misma que en el juego).
+// Los dibujos de prueba no tienen ficha y usan la del murciélago.
+const LAB_FICHA = { bat: 'murcielago' };
+const labHitBox = e => ENEMIES[LAB_FICHA[e.k]] || ENEMIES.murcielago;
+// Fases del laboratorio. g: grupo ('juego' = fases del juego, 'disparo' = pruebas de disparo).
+// t: tarjetas propias (ids del HTML); solo se ven esas, y "Copiar ajustes" copia solo sus valores.
+// Un enemigo nuevo añade aquí su fase con su tarjeta.
+const SC = {
+  murcielagos: { g: 'juego', n: 'Murciélagos verdes', t: ['cBat', 'cEnem'], d: 'Cruzan arriba y luego hacen la Λ junto al borde. Se configuran en la tarjeta de abajo.' },
+  fichas: { g: 'juego', n: 'Fichas', t: ['cFichas', 'cBat', 'cEnem'], d: 'Murciélagos encadenados. Al limpiar una oleada puede caer una ficha desde arriba (tras la 3, siempre). Cógela con la nave y gástala con el botón FICHAS: con ellas compras y anclas disparos. Aquí el disparo lo marcan las fichas.' },
+  asteroides: { g: 'juego', n: 'Asteroides', t: ['cAst'], d: 'Rocas que entran por la mitad superior y siempre bajan, girando. Un golpe las parte; a veces sueltan una ficha. Marca "Con murciélagos de fondo" para verlas mezcladas con una oleada.' },
+  campo: { g: 'juego', n: 'Campo de asteroides', t: ['cCampo'], d: 'Sin enemigos: una lluvia de rocas que cae desde arriba durante un tiempo; luego deja de entrar y acaba cuando no queda ninguna. Elige Grava, Pedregal o Rocas gigantes: cada botón empieza el campo de cero.' },
+  jefe: { g: 'juego', n: 'Jefe final', t: ['cJefe'], d: 'El Núcleo: sube, baja y va de lado rodeado de orbes que paran tus balas. Cada acierto suelta orbes cazadores que orbitan tu nave. "Darle al núcleo" simula un acierto para ver el rayo.' },
+  dianas: { g: 'disparo', n: 'Dianas fijas', t: ['distBox'], d: 'Una fila quieta que aguanta todos los impactos. Acércala o aléjala: cuanto más cerca, antes impactan las balas y más rápido puedes disparar.' },
+  embestida: { g: 'disparo', n: 'Embestida', t: [], d: 'Grupos que bajan muy rápido hacia ti. Se pasan quieto y disparando: la cadencia sube sola porque las balas impactan enseguida.' },
+  rodeo: { g: 'disparo', n: 'Rodeo por abajo', t: [], d: 'Una cadena baja por un lado, pasa rozando el borde inferior por debajo de tu nave y sube por el otro.' },
+  tiradores: { g: 'disparo', n: 'Tiradores con inercia', t: ['cEnem'], d: 'Se mueven a tirones y paran. Si disparan en marcha, la bala sale rápida; si están parados, cae despacio y se acumulan muchas.' }
+};
+const SC_TARJETAS = [...new Set(Object.values(SC).flatMap(f => f.t))];
+const SC_GUARDA = 'dg-lab-fase';   // la última fase elegida se recuerda en el navegador
+
+/* barras de ajuste: valores iniciales desde los módulos */
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS, ...BAT_DEFAULTS, ...FICHA_DEFAULTS, ...AST_DEFAULTS, ...CAMPO_DEFAULTS, ...JEFE_DEFAULTS };
+const cfg = {}, CFG_INI = {};   // CFG_INI: valor de partida de cada barra, para copiar solo los comunes cambiados
+const RANGES = [...document.querySelectorAll('.rng input[type=range]')].map(i => i.id);
+for (const id of RANGES) {
+  const i = $(id), o = $('o_' + id);
+  if (id in DEFAULTS) i.value = DEFAULTS[id];
+  const u = () => { cfg[id] = +i.value; o.textContent = i.value; };
+  i.addEventListener('input', u); u(); CFG_INI[id] = cfg[id];
+  // botones − y + junto al valor
+  const mk = (t, d) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'st'; b.textContent = t;
+    b.setAttribute('aria-label', (d < 0 ? 'Bajar ' : 'Subir ') + (i.parentElement.querySelector('span')?.textContent || ''));
+    b.addEventListener('click', ev => { ev.stopPropagation(); const s = +i.step || 1, v = clamp(+i.value + d * s, +i.min, +i.max); i.value = +v.toFixed(4); i.dispatchEvent(new Event('input')); });
+    return b;
+  };
+  o.before(mk('−', -1)); o.after(mk('+', 1));
+}
+// las barras están bloqueadas para que el scroll no las mueva: se desbloquea la fila que tocas
+document.addEventListener('click', e => {
+  const r = e.target.closest('.rng'); if (r && e.target.classList.contains('st')) return;
+  document.querySelectorAll('.rng.edit').forEach(el => { if (el !== r) el.classList.remove('edit'); });
+  if (r && e.target.tagName !== 'INPUT') r.classList.toggle('edit');
+});
+
+let G = makeWorld();
+let batType = 1, batMode = 'abajo', batExit = 'abajo', wave = 1, batT = 0, batGo = false;
+let pS = 1, pF = 0, lvl = 0, scen = 'dianas', shots = [], T = 0, hits = 0, spawnT = 0, deadFlash = 0;
+// Fichas (escenario "Fichas"): F estado · fMenu menú abierto (el laboratorio se para) · fOla hay oleada en marcha
+let F = fichaNueva(), fMenu = false, fOla = false;
+const batScen = () => scen === 'murcielagos' || scen === 'fichas' || (scen === 'asteroides' && $('acon').checked);
+const fichaScen = () => scen === 'fichas' || scen === 'asteroides' || scen === 'campo';
+// Jefe final: J estado del combate · jefeForma formación elegida · jefeFin fotograma en que se ganó (o null)
+let J = null, jefeForma = JEFE_OPTIONS.forma, jefeFin = null;
+function jefeEmpezar() { J = jefeNuevo(cfg, jefeForma); jefeFin = null; G.pb = []; G.eb = []; onIn('#jf button', 'f', jefeForma); }   // fases donde caen y se cogen fichas
+let rocasRotas = 0;
+// Campo de asteroides: campo estado (variante y tiempo) · campoFin fotograma en que acabó (o null)
+let campo = campoNuevo(1), campoFin = null;
+function campoEmpezar(v) {   // empieza de cero: pantalla vacía y tiempo a 0
+  campo = campoNuevo(v); campoFin = null; G.ast = []; G.eb = []; G.pb = []; onIn('#cv button', 'v', v);
+}
+const batOpts = () => ({ variant: batType, mode: batMode, exit: batExit, open: $('bopen').checked, eyes: $('beye').checked });
+
+/* panel */
+const onIn = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(v)));
+const clickOn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
+$('lv').innerHTML = SHOT_LEVELS.map((l, i) => `<button data-l="${i}">${i + 1} · ${l[0]}</button>`).join('');
+for (const [id, g] of [['scJ', 'juego'], ['scP', 'disparo']]) $(id).innerHTML = Object.entries(SC).filter(([, f]) => f.g === g).map(([k, f]) => `<button data-s="${k}">${f.n}</button>`).join('');
+for (const id of ['pS', 'pF']) $(id).insertAdjacentHTML('beforeend', PATTERNS.map((n, i) => `<button data-n="${i}">${n}</button>`).join(''));
+function paint() {
+  lvl = SHOT_LEVELS.findIndex(l => l[1] === pS && l[2] === pF);
+  onIn('#lv button', 'l', lvl); onIn('#pS button', 'n', pS); onIn('#pF button', 'n', pF);
+}
+function syncShot() { pS = F.sel.s; pF = F.sel.f; paint(); }
+function setLv(i) { if (scen === 'fichas') return syncShot(); i = clamp(i, 0, 7); pS = SHOT_LEVELS[i][1]; pF = SHOT_LEVELS[i][2]; paint(); }
+clickOn('pS', d => { if (scen === 'fichas') { fichaMenuAccion(F, cfg, { fa: 'sel', k: 's', n: d.n }); return syncShot(); } pS = +d.n; paint(); });
+clickOn('pF', d => { if (scen === 'fichas') { fichaMenuAccion(F, cfg, { fa: 'sel', k: 'f', n: d.n }); return syncShot(); } pF = +d.n; paint(); });
+clickOn('lv', d => setLv(+d.l));
+function setSc(k) {
+  scen = k; batGo = false; G.en = []; G.eb = []; G.ast = []; spawnT = 0; onIn('button[data-s]', 's', k); $('desc').textContent = SC[k].d;
+  for (const id of SC_TARJETAS) $(id).hidden = !SC[k].t.includes(id);
+  try { localStorage.setItem(SC_GUARDA, k); } catch (e) { /* sin almacenamiento: no se recuerda */ }
+  if (k === 'campo') campoEmpezar(campo.v);
+  if (k === 'jefe') jefeEmpezar();
+  $('fbtn').hidden = k !== 'fichas'; cerrarMenu(); F = fichaNueva(); fOla = false; if (k === 'fichas') syncShot();
+}
+clickOn('scJ', d => setSc(d.s)); clickOn('scP', d => setSc(d.s));
+function setType(t) { batType = t; onIn('#bt button', 't', t); }
+clickOn('bt', d => { setType(+d.t); if (!batScen()) setSc('murcielagos'); batWave(1); });
+function setWave(w) { wave = w; onIn('#bw button', 'w', w); }
+function batWave(w) { batGo = true; setWave(w); G.en = G.en.filter(e => e.k !== 'bat'); spawnBatWave(G, w, cfg); fOla = true; }
+clickOn('bw', d => { if (!batScen()) setSc('murcielagos'); batWave(+d.w); });
+
+/* menú de fichas: se abre con el botón FICHAS (bajo FUEGO) o con F; mientras está abierto, todo se para */
+function pintarMenu() { $('fpn').innerHTML = fichaMenuHTML(F, cfg); }
+function abrirMenu() { fMenu = true; pintarMenu(); $('fov').hidden = false; $('fov').scrollTop = 0; $('fpn').querySelector('button.main').focus({ preventScroll: true }); }
+function cerrarMenu() { fMenu = false; $('fov').hidden = true; }
+$('fpn').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.fa === 'close') return cerrarMenu();
+  fichaMenuAccion(F, cfg, b.dataset); syncShot(); pintarMenu(); snd(700, .08, 'triangle');
+});
+$('fbtn').onclick = () => { if (scen === 'fichas') abrirMenu(); };
+$('fgive').onclick = () => { if (scen !== 'fichas') setSc('fichas'); F.n++; if (fMenu) pintarMenu(); };
+$('fdrop').onclick = () => { if (scen !== 'fichas') setSc('fichas'); fichaOleadaLimpia(F, cfg, true); };
+/* jefe final */
+clickOn('jf', d => { jefeForma = d.f; if (scen !== 'jefe') setSc('jefe'); else { J.forma = jefeForma; onIn('#jf button', 'f', jefeForma); } });
+$('jReset').onclick = () => { if (scen !== 'jefe') setSc('jefe'); else jefeEmpezar(); };
+$('jDar').onclick = () => { if (scen !== 'jefe') setSc('jefe'); jefeGolpe(jefeDarle(J, cfg, G.P)); };
+$('jn').addEventListener('change', () => { if (scen === 'jefe') jefeEmpezar(); });   // otro número de orbes: de cero
+function jefeGolpe(r) {   // sonido y explosión de un acierto al núcleo
+  if (r === 'escudo') snd(260, .08, 'square', .04, -80);
+  if (r === 'capa') { for (let i = 0; i < 3; i++) explode(G, J.x + rnd(-10, 10), J.y + rnd(-10, 10), i % 2 ? '#c77dff' : '#ff4fd8', 18); snd(180, .4, 'sawtooth', .05, -120); }
+  if (r === 'rayo') snd(1200, .35, 'sawtooth', .03, -900);
+  if (r === 'muere') { for (let i = 0; i < 4; i++) explode(G, J.x + rnd(-15, 15), J.y + rnd(-15, 15), i % 2 ? '#ff4fd8' : '#c77dff', 30); snd(90, 1, 'sawtooth', .06, -60); }
+}
+
+/* campo de asteroides */
+clickOn('cv', d => { if (scen !== 'campo') setSc('campo'); campoEmpezar(+d.v); });
+
+/* asteroides */
+$('acon').addEventListener('change', () => { if (!$('acon').checked && scen === 'asteroides') { G.en = []; G.eb = []; batGo = false; } });
+for (const [id, t] of [['aG', 0], ['aM', 1], ['aP', 2]]) $(id).onclick = () => { if (scen !== 'asteroides') setSc('asteroides'); astAparecer(G, cfg, t); };
+// Una bala (o el bot) rompe la roca a: trozos, puntos y quizá una ficha que cae desde ahí
+function romperRoca(a) {
+  const r = astRomper(G, a, cfg); rocasRotas++;
+  explode(G, a.x, a.y, '#a39d8f', 8 + (2 - a.t) * 6); snd(220 - a.t * 40, .12, 'square', .03, -60);
+  if (r.ficha) fichaSoltar(F, a.x, a.y);
+  return r;
+}
+function segUI() { onIn('#bm button', 'm', batMode); onIn('#bex button', 'e', batExit); }
+clickOn('bm', d => { batMode = d.m; segUI(); });
+clickOn('bex', d => { batExit = d.e; segUI(); });
+$('up').onclick = () => { setLv(lvl < 0 ? 0 : lvl + 1); snd(780, .15, 'triangle'); };
+$('die').onclick = () => die();
+// Ajustes de la fase: sus tarjetas y, de los comunes, solo lo que se ha cambiado (sin la velocidad del laboratorio)
+function ajustesFase() {
+  const o = { fase: scen };
+  for (const id of SC[scen].t) for (const i of $(id).querySelectorAll('input')) o[i.id] = i.type === 'checkbox' ? i.checked : cfg[i.id];
+  if (batScen()) Object.assign(o, { tipo: batType, oleada: wave, patron: batMode, salida: batExit });
+  if (scen === 'jefe') o.forma = jefeForma;
+  const com = {};
+  for (const i of $('comunes').querySelectorAll('input[type=range]')) if (i.id !== 'gs' && cfg[i.id] !== CFG_INI[i.id]) com[i.id] = cfg[i.id];
+  if (scen !== 'fichas' && (pS !== 1 || pF !== 0)) Object.assign(com, { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] });
+  if (Object.keys(com).length) o.comunesCambiados = com;
+  return o;
+}
+$('copy').onclick = async () => {
+  const t = `Ajustes del laboratorio (${SC[scen].n}): ` + JSON.stringify(ajustesFase());
+  try { await navigator.clipboard.writeText(t); $('copy').textContent = '¡Copiado! Pégamelo en el chat'; } catch (e) { $('copy').textContent = t; }
+  setTimeout(() => $('copy').textContent = 'Copiar ajustes para Claude', 4000);
+};
+
+setupInput({
+  track: $('trk'), fireBtn: $('fb'), buttonSpace: false,
+  onKey: (k, first) => {
+    if (!first) return;
+    if (scen === 'fichas' && (k === 'f' || (k === 'escape' && fMenu))) return fMenu ? cerrarMenu() : abrirMenu();
+    if (fMenu) return;
+    if (k >= '1' && k <= '8') setLv(+k - 1); if (k === 'u') $('up').click(); if (k === 'k') die();
+  }
+});
+
+function die() {
+  explode(G, G.P.x, PY, '#7fb2ff', 30); snd(120, .5, 'sawtooth', .05, -60); G.P.inv = 120; deadFlash = 40;
+  if (scen === 'fichas') { fichaMorir(F); syncShot(); } else if (scen === 'campo') campoEmpezar(campo.v); else if (scen === 'jefe') jefeEmpezar(); else setLv(0);
+}
+function hitMe(e) {
+  if (G.P.inv > 0) return; hits++; if (e) e.dead = true;
+  if ($('god').checked) { G.P.inv = 40; explode(G, G.P.x, PY, '#36d6ff', 10); snd(250, .2, 'triangle', .04); } else die();
+}
+
+/* enemigos de cada escenario */
+function rodeoPos(s) {
+  const L = 40, Rr = W - 40, top = -40, bot = H - 14, seg = [bot - top, Rr - L, bot - top]; let d = s % (seg[0] + seg[1] + seg[2] + 200);
+  if (d < seg[0]) return [L, top + d]; d -= seg[0]; if (d < seg[1]) return [L + d, bot]; d -= seg[1]; if (d < seg[2]) return [Rr, bot - d]; return [Rr, top - (d - seg[2])];
+}
+function spawn() {
+  const P = G.P, en = G.en;
+  if (batScen() && !en.length && --batT <= 0) { batT = 70; if ($('brep').checked || !batGo) { if (batGo && wave === 3 && $('btn').checked) setType(batType % 3 + 1); batWave(batGo ? wave % 3 + 1 : 1); } }
+  if (scen === 'dianas') { const ty = H - 44 - cfg.dist; if (en.length < 8 && --spawnT <= 0) { spawnT = 40; const used = en.map(e => e.slot); for (let i = 0; i < 8; i++) if (!used.includes(i)) { en.push({ k: 'diana', t: 'crab', slot: i, x: 135 + i * 30, y: ty, vx: 0, vy: 0, hp: 1 }); break; } } for (const e of en) e.y = ty; }
+  if (scen === 'embestida' && --spawnT <= 0) { spawnT = 150; const cx = clamp(P.x + rnd(-60, 60), 70, W - 70); for (let i = 0; i < 5; i++) en.push({ k: 'emb', t: i % 2 ? 'bird' : 'dart', x: cx + (i - 2) * 30, y: -20 - Math.abs(i - 2) * 18, vx: 0, vy: 1, hp: 1 }); }
+  if (scen === 'rodeo' && --spawnT <= 0) { spawnT = 900; for (const m of [0, 1]) for (let i = 0; i < 9; i++) en.push({ k: 'rodeo', t: m ? 'eye' : 'crab', i, m, s: -i * 34, x: -99, y: -99, vx: 0, vy: 0, hp: 1 }); }
+  if (scen === 'tiradores' && en.length < 4 && --spawnT <= 0) { spawnT = 60; en.push({ k: 'tir', t: 'bird', x: rnd(60, W - 60), y: -20, vx: 0, vy: 0, tx: rnd(50, W - 50), ty: rnd(60, 300), pause: 0, cool: rnd(20, 60), hp: 2 }); }
+}
+
+function update() {
+  if (fMenu) return;   // con el menú de fichas abierto, el laboratorio se para
+  T++; G.fl++; spawn();
+  const P = G.P;
+  movePlayer(G);
+  if (((input.keys[' '] || input.keys.z) && $('auto').checked) || input.fire || input.tap) { if (firePlayer(G, cfg, ...(scen === 'fichas' ? [F.sel.s, F.sel.f] : [pS, pF]))) shots.push(T); }
+  input.tap = false;
+  stepPlayerShots(G, cfg);
+  stepEnemyShots(G, cfg);
+  const o = batOpts();
+  for (const e of G.en) {
+    const px0 = e.x, py0 = e.y;
+    if (e.k === 'bat') updateBat(G, e, cfg, o);
+    if (e.k === 'emb') { e.vy = Math.min(7, e.vy + .12); e.y += e.vy; e.x += clamp(P.x - e.x, -1, 1) * .6; if (e.y > H + 20) e.dead = true; }
+    if (e.k === 'rodeo') { e.s += 3.2; [e.x, e.y] = rodeoPos(Math.max(0, e.s)); if (e.m) e.x = W - e.x; if (e.s < 0) e.y = -60; if (e.s > 2600) e.dead = true; }
+    if (e.k === 'tir') {
+      if (e.pause > 0) { e.pause--; e.vx *= .8; e.vy *= .8; }
+      else { const ddx = e.tx - e.x, ddy = e.ty - e.y, d = Math.hypot(ddx, ddy); if (d < 6) { e.pause = rnd(50, 110); e.tx = rnd(50, W - 50); e.ty = rnd(50, 360); } else { e.vx += (ddx / d * 5 - e.vx) * .12; e.vy += (ddy / d * 5 - e.vy) * .12; } }
+      e.x += e.vx; e.y += e.vy; if (--e.cool <= 0) { e.cool = e.pause > 0 ? rnd(14, 26) : rnd(30, 60); inertiaShot(G, e, cfg); }
+    }
+    if (e.k !== 'tir' && e.k !== 'bat') { e.vx = e.x - px0; e.vy = e.y - py0; }
+    const es = e.spr || LAB_SPR[e.t];
+    if (e.k !== 'diana' && es && spriteHitsShip(P, es, e.x, e.y)) hitMe(e);
+  }
+  for (const b of G.pb) for (const e of G.en) {
+    if (b.dead || e.dead || e.y < 0 || (e.k === 'bat' && !b.slow && $('bonly').checked)) continue;
+    if (shotHitsEnemy(b, e, labHitBox(e))) { b.dead = true; e.fl = 5; if (e.k !== 'diana' && --e.hp <= 0) { e.dead = true; explode(G, e.x, e.y, '#ff9a3c'); snd(160, .15, 'sawtooth', .03, -80); } }
+  }
+  for (const b of G.pb) for (const a of G.ast) {   // las balas del jugador se gastan contra las rocas
+    if (b.dead || a.dead) continue;
+    if (shotHitsEnemy(b, a, AST_CAJAS[a.t])) { b.dead = true; romperRoca(a); }
+  }
+  if (scen === 'asteroides') astPaso(G, cfg, cfg.arate);
+  if (scen === 'jefe' && J) {
+    const rb = jefeBalas(J, cfg, G, shotHitsEnemy);
+    if (rb.paradas) snd(900, .05, 'square', .02);
+    jefeGolpe(rb.nucleo);
+    for (const c of rb.cazadores) { explode(G, c.x, c.y, '#ff4fd8', 14); snd(500, .12, 'square', .03, -200); }
+    jefePaso(J, cfg, P);
+    const toca = jefeChoca(J, (s, ex, ey) => spriteHitsShip(P, s, ex, ey));
+    if (toca) hitMe();
+    if (jefeFin === null && jefeAcabado(J)) { jefeFin = T; snd(660, .3, 'triangle', .05); }
+  }
+  if (scen === 'campo') {   // solo rocas del campo (sin rocas sueltas); al acabar se queda parado hasta pulsar un campo
+    if (campoFin === null) campoPaso(G, cfg, campo);
+    astPaso(G, cfg, 0);
+    if (campoFin === null && campoAcabado(G, cfg, campo)) { campoFin = campo.t; snd(660, .15, 'triangle', .05); }
+  }
+  for (const a of G.ast) if (spriteHitsShip(P, a.spr, a.x, a.y)) hitMe(a);   // las balas enemigas y los enemigos las atraviesan
+  for (const b of G.eb) if (shotHitsShip(b, P)) { b.dead = true; hitMe(); }
+  for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.l--; }
+  prunePlayerShots(G, W); pruneEnemyShots(G);
+  G.en = G.en.filter(e => !e.dead); G.parts = G.parts.filter(p => p.l > 0);
+  shots = shots.filter(t => T - t < 120);
+  if (fichaScen()) {
+    if (scen === 'fichas' && fOla && !G.en.length) { fOla = false; fichaOleadaLimpia(F, cfg, wave === 3); }
+    if (fichaPaso(F, G, cfg)) { snd(880, .12, 'triangle', .05); setTimeout(() => snd(1320, .18, 'triangle', .05), 90); }   // no abre el menú
+  }
+}
+
+function draw() {
+  const P = G.P, fl = G.fl;
+  x.fillStyle = '#04061a'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) { const sx = (i * 97) % W, sy = (i * 53 + fl * (1 + i % 3) * .4) % H; x.fillStyle = ['#4a5296', '#a7b0ff', '#fff'][i % 3]; x.fillRect(sx, sy, 1 + i % 3, 1 + i % 3); }
+  if (scen === 'dianas') { x.strokeStyle = '#ffffff22'; x.setLineDash([4, 6]); x.beginPath(); x.moveTo(0, PY - cfg.dist); x.lineTo(W, PY - cfg.dist); x.stroke(); x.setLineDash([]); }
+  if (scen === 'murcielagos' && $('tcirc').checked) {
+    x.setLineDash([4, 6]); x.font = '8px ' + FONT; x.textAlign = 'center';
+    for (const [m, a, l] of [[1, '55', '50%'], [2, '30', '25%']]) for (const sg of [-1, 1]) {
+      const lx = P.x + sg * m * cfg.trng; if (lx < 0 || lx > W) continue;
+      x.strokeStyle = '#ff5a4e' + a; x.beginPath(); x.moveTo(lx, 28); x.lineTo(lx, H); x.stroke();
+      x.fillStyle = '#ff5a4e' + (a === '55' ? 'cc' : '88'); x.fillText(l, lx, PY + 28);
+    }
+    x.setLineDash([]);
+  }
+  if (scen === 'murcielagos' && batType > 1) { x.strokeStyle = '#ffd23f33'; x.setLineDash([3, 7]); x.beginPath(); x.moveTo(0, cfg.bline); x.lineTo(W, cfg.bline); x.stroke(); x.setLineDash([]); }
+  if (scen === 'rodeo') { x.fillStyle = '#ff5a4e14'; x.fillRect(0, H - 28, W, 28); }
+  for (const e of G.en) {
+    const s = e.spr || LAB_SPR[e.t]; if (!s || e.y < -30) continue;
+    x.save(); x.translate(e.x, e.y); if (e.t === 'bird') x.scale((fl >> 3) % 2 ? 1 : .8, 1);
+    x.drawImage(s, -s.width / 2, -s.height / 2);
+    if (e.fl > 0) { e.fl--; x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); }
+    x.restore();
+  }
+  astDibujar(x, G);
+  if (scen === 'jefe' && J) jefeDibujar(x, J, fl);
+  fichaDibujar(x, F, fl);
+  drawPlayerShots(x, G);
+  for (const b of G.eb) drawEnemyShot(x, b, fl, $('bbomb').checked);
+  drawShip(x, G);
+  if ($('hbox').checked) drawCollisionZones(x, G, e => e.spr || LAB_SPR[e.t]);
+  for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 18); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } x.globalAlpha = 1;
+  if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
+  x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
+  if (scen === 'fichas') x.fillText(`FICHAS ${F.n} · LENTAS ${F.sel.s} · RÁPIDAS ${F.sel.f}`, 8, 16);
+  else if (scen === 'asteroides') x.fillText(`FICHAS ${F.n} · ROCAS ${G.ast.length} · ROTAS ${rocasRotas}`, 8, 16);
+  else if (scen === 'jefe' && J) {
+    x.fillText(`${J.vivo ? 'ESCUDO ' + J.capas : 'DERRIBADO'} · ORBES ${J.orbes.length} · CAZA ${J.cazadores.length} · ACIERTOS ${J.golpes}`, 8, 16);
+    if (jefeFin !== null) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡VICTORIA!', W / 2, H / 2); x.font = '9px ' + FONT; x.textAlign = 'left'; }
+  }
+  else if (scen === 'campo') {
+    const seg = Math.floor(campo.t / 60), entra = campo.t <= cfg.cdur * 60;
+    x.fillText(`${CAMPO_NOMBRES[campo.v].toUpperCase()} · ${seg} S${entra ? '' : ' · YA NO ENTRAN'} · ROCAS ${G.ast.length}`, 8, 16);
+    x.fillStyle = '#5df28a'; x.fillText(`FICHAS ${F.n}`, 8, H - 10); x.fillStyle = '#ffd23f';
+    if (campoFin !== null) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText(`¡CAMPO SUPERADO! (${Math.round(campoFin / 60)} S)`, W / 2, H / 2); x.font = '9px ' + FONT; x.textAlign = 'left'; }
+  }
+  else x.fillText(lvl < 0 ? `LENTOS: ${PATTERNS[pS].toUpperCase()} · RÁPIDOS: ${PATTERNS[pF].toUpperCase()}` : `NIVEL ${lvl + 1}: ${SHOT_LEVELS[lvl][0].toUpperCase()}`, 8, 16);
+  x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
+  if (batScen()) { x.textAlign = 'left'; x.fillStyle = '#5df28a'; x.fillText(`OLEADA ${wave}`, 8, H - 10); }
+}
+
+let last = performance.now(), acc = 0, uiT = 0, manual = false;
+function loop(now) {
+  const dt = Math.min(100, now - last); last = now; acc += dt * cfg.gs;
+  if (manual) acc = 0;   // en modo manual solo avanza con __lab.step()
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  draw();
+  if ((uiT += dt) > 200) {
+    uiT = 0; $('sRate').textContent = (shots.length / 2).toFixed(1);
+    $('sSlow').textContent = `${liveVolleys(G, true)}/${pS ? cfg.cap : 0}`;
+    $('sFast').textContent = `${liveVolleys(G, false)}/${pF ? cfg.cap : 0}`;
+  }
+  placeKnob($('knob'), G.P.x);
+  requestAnimationFrame(loop);
+}
+// Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
+window.__lab = {
+  state: () => ({ T, scen, wave, batType, hits, ast: G.ast.length, en: G.en.length, eb: G.eb.length, bombs: G.eb.filter(b => b.bomb).length, aimed: G.eb.filter(b => b.a).length, cfg: { ...cfg } }),
+  defaults: DEFAULTS, scenarios: Object.keys(SC),
+  ajustes: ajustesFase, tarjetas: () => SC_TARJETAS.filter(id => !$(id).hidden), comunesAbiertos: () => $('comunes').open,
+  manual: on => { manual = on; },
+  step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
+  world: () => G, sprites: SPR_PRUEBA,
+  jefe: { J: () => J, empezar: f => { if (f) jefeForma = f; jefeEmpezar(); }, darle: () => jefeDarle(J, cfg, G.P), caja: () => jefeCajaNucleo(J), centroCaza: () => jefeCentroCaza(cfg), fin: () => jefeFin, formas: Object.keys(JEFE_FORMAS) },
+  campo: { estado: () => ({ v: campo.v, t: campo.t, fin: campoFin }), empezar: v => campoEmpezar(v), aparecer: v => campoAparecer(G, cfg, v) },
+  asteroides: { aparecer: t => astAparecer(G, cfg, t), romper: a => romperRoca(a), cajas: AST_CAJAS, dibujos: AST_SPR },
+  formaDeDibujoVaciado: () => {
+    const c = spr(['.w.', 'www']); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let pintados = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) pintados++;
+    const r = { pintados, forma: spriteMask(c).on.reduce((a, b) => a + b, 0), esperada: 4 * 9 }; sprRepintar(); return r;
+  },
+  hitBox: e => { const { hitW, hitH } = labHitBox(e); return { hitW, hitH }; },
+  fichas: { F: () => F, menu: () => fMenu, abrir: abrirMenu, cerrar: cerrarMenu, morir: die, sync: syncShot }
+};
+let faseGuardada = null; try { faseGuardada = localStorage.getItem(SC_GUARDA); } catch (e) { /* sin almacenamiento */ }
+segUI(); setType(1); setLv(0); setSc(faseGuardada in SC ? faseGuardada : 'murcielagos'); requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

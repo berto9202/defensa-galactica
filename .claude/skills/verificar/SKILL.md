@@ -6,15 +6,16 @@ description: Usar antes de dar por terminado un paso o una tarea. Dice cómo com
 # Verificar
 
 ## Comandos
-- Build: `node tools/build.mjs` (genera `docs/index.html` y `docs/laboratorio.html`).
+- Build: `node tools/build.mjs` (genera `docs/index.html` y las páginas de `docs/lab/`).
 - Pruebas: `node tools/probar.mjs` (incluye el build). Con `--capturas` guarda PNG en `.capturas/` (no se suben).
 
 `tools/probar.mjs` comprueba:
-- que el build pasa y que las dos páginas cargan sin errores en la consola;
+- que el build pasa y que las páginas cargan sin errores en la consola;
 - que un bot invulnerable limpia cada oleada de cada nivel y que se cumplen las reglas medibles
   (máximo 2 balas del jugador, gravedad común, bombas sin impulso vertical, dirigidas nunca hacia arriba);
 - que morir repite la oleada y devuelve los puntos;
-- que las barras del laboratorio arrancan con los `*_DEFAULTS` y que cada escenario funciona.
+- que las barras del laboratorio arrancan con los `*_DEFAULTS` y que cada escenario funciona;
+- que la portada enlaza con todos los laboratorios y que cada laboratorio propio trae solo su enemigo.
 
 ## Qué cuenta como prueba
 | Tipo de cambio | Prueba válida |

@@ -13,6 +13,7 @@
 //  · las reglas de los asteroides (cómo entran, se parten, sueltan fichas, se borran y matan)
 //  · las reglas del campo de asteroides (tamaños, entrada, trozos, ficha propia, duración, empezar de cero)
 //  · las reglas del jefe final (orbes que paran balas, rayo, cazadores, golpes, zona, formaciones)
+//  · que la portada enlaza con todos los laboratorios y que cada laboratorio propio trae solo su enemigo
 //  · que los dibujos se repintan si el navegador los vacía con la pestaña en segundo plano
 //
 // Playwright no es una dependencia del juego: vive fuera del repo, en ~/.local/share/dg-pruebas
@@ -24,6 +25,7 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LABS, LABS_ESTADOS } from '../src/labs.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TOOLS = process.env.DG_PRUEBAS || resolve(homedir(), '.local/share/dg-pruebas');
@@ -72,6 +74,32 @@ async function vaciarYVolver(page, gancho, ev) {
 }
 const dibujosVuelven = (r, ev) => check(r.antes > 0 && r.vacios === 0 && r.despues === r.antes, `los dibujos vaciados por el navegador se repintan con ${ev} (${r.antes} → ${r.vacios} → ${r.despues} píxeles)`);
 const capturar = async (page, nombre) => { if (CAPTURAS) await page.locator('canvas#g').screenshot({ path: resolve(ROOT, '.capturas', nombre + '.png') }); };
+
+// Bot invencible que juega todas las oleadas de un enemigo de ideas
+async function jugarIdea(page, id) {
+  return page.evaluate(([id, max]) => {
+    const I = window.__ideas; I.manual(true); I.elegir(id);
+    const lista = I.lista.find(e => e.id === id), res = [];
+    for (let w = 1; w <= lista.oleadas; w++) {
+      I.empezar(w); let f = 0, maxEn = 0, maxIb = 0, raro = false, foto = false;
+      while (f < max) {
+        const G = I.world(), P = G.P; P.inv = Math.max(P.inv, 2);
+        // bot: se coloca bajo el enemigo visible más bajo al que se le puede dar, y dispara siempre
+        const vis = G.en.filter(e => !e.oculto && !e.intocable && e.y > 0 && e.y < 570 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
+        const k = I.teclas; k[' '] = true; k.arrowleft = !!vis && vis.x < P.x - 6; k.arrowright = !!vis && vis.x > P.x + 6;
+        I.step(1); f++;
+        const H = I.world();
+        maxEn = Math.max(maxEn, H.en.length); maxIb = Math.max(maxIb, H.ib.length);
+        if (H.en.some(e => !Number.isFinite(e.x + e.y)) || H.ib.some(b => !Number.isFinite(b.x + b.y))) raro = true;
+        if (w === 1 && !foto && f >= 240) { I.mosaico.anadir(lista.n); foto = true; }
+        if (I.state().pausa) break;
+      }
+      const s = I.state(); res.push({ w, f, acaba: f < max, maxEn, maxIb, raro, bajas: s.bajas, escapan: s.escapan });
+    }
+    const k = I.teclas; for (const t in k) k[t] = false;
+    return res;
+  }, [id, 60 * 150]);
+}
 
 // 2. Juego
 console.log('\nJuego (docs/index.html)');
@@ -331,9 +359,9 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
 }
 
 // 3. Laboratorio
-console.log('\nLaboratorio (docs/laboratorio.html)');
+console.log('\nLaboratorio (docs/lab/inicial.html)');
 {
-  const { page, errores } = await abrir('docs/laboratorio.html');
+  const { page, errores } = await abrir('docs/lab/inicial.html');
   // los valores iniciales de las barras deben ser los *_DEFAULTS (única fuente de verdad)
   const distintos = await page.evaluate(() => {
     const { defaults, state } = window.__lab, cfg = state().cfg;
@@ -689,9 +717,9 @@ console.log('\nLaboratorio (docs/laboratorio.html)');
 }
 
 // 4. Laboratorio de ideas (notas/tasks/laboratorio-ideas.md)
-console.log('\nLaboratorio de ideas (docs/ideas.html)');
+console.log('\nLaboratorio de ideas (docs/lab/ideas.html)');
 {
-  const { page, errores } = await abrir('docs/ideas.html');
+  const { page, errores } = await abrir('docs/lab/ideas.html');
   const info0 = await page.evaluate(() => {
     const I = window.__ideas, cfg = I.cfg(), lista = I.lista;
     const claves = lista.flatMap(e => e.claves), repetidas = claves.filter((k, i) => claves.indexOf(k) !== i);
@@ -734,28 +762,7 @@ console.log('\nLaboratorio de ideas (docs/ideas.html)');
 
   // Bot invencible que juega todas las oleadas de todos los enemigos
   for (const id of info0.ids) {
-    const r = await page.evaluate(([id, max]) => {
-      const I = window.__ideas; I.manual(true); I.elegir(id);
-      const lista = I.lista.find(e => e.id === id), res = [];
-      for (let w = 1; w <= lista.oleadas; w++) {
-        I.empezar(w); let f = 0, maxEn = 0, maxIb = 0, raro = false, foto = false;
-        while (f < max) {
-          const G = I.world(), P = G.P; P.inv = Math.max(P.inv, 2);
-          // bot: se coloca bajo el enemigo visible más bajo al que se le puede dar, y dispara siempre
-          const vis = G.en.filter(e => !e.oculto && !e.intocable && e.y > 0 && e.y < 570 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
-          const k = I.teclas; k[' '] = true; k.arrowleft = !!vis && vis.x < P.x - 6; k.arrowright = !!vis && vis.x > P.x + 6;
-          I.step(1); f++;
-          const H = I.world();
-          maxEn = Math.max(maxEn, H.en.length); maxIb = Math.max(maxIb, H.ib.length);
-          if (H.en.some(e => !Number.isFinite(e.x + e.y)) || H.ib.some(b => !Number.isFinite(b.x + b.y))) raro = true;
-          if (w === 1 && !foto && f >= 240) { I.mosaico.anadir(lista.n); foto = true; }
-          if (I.state().pausa) break;
-        }
-        const s = I.state(); res.push({ w, f, acaba: f < max, maxEn, maxIb, raro, bajas: s.bajas, escapan: s.escapan });
-      }
-      const k = I.teclas; for (const t in k) k[t] = false;
-      return res;
-    }, [id, 60 * 150]);
+    const r = await jugarIdea(page, id);
     const nombre = info0.ids.indexOf(id) + 1 + '. ' + id;
     const mal_ = r.filter(o => !o.acaba || o.raro || !o.maxEn);
     check(!mal_.length, `${nombre}: ` + r.map(o => `O${o.w} ${(o.f / 60).toFixed(0)} s, ${o.bajas} bajas, ${o.escapan} se van, máx ${o.maxEn} enemigos y ${o.maxIb} balas`).join(' · ') +
@@ -788,6 +795,59 @@ console.log('\nLaboratorio de ideas (docs/ideas.html)');
   check(tras === 'lanza', `al volver a abrir el laboratorio de ideas sale el último enemigo elegido (${tras})`);
   if (CAPTURAS) await page.screenshot({ path: resolve(ROOT, '.capturas', 'ideas-panel.png'), fullPage: true });
   check(!errores.length, 'sin errores en la consola' + (errores.length ? ':\n      ' + errores.join('\n      ') : ''));
+  await page.close();
+}
+
+// 5. Portada y laboratorios propios (src/labs.js, notas/tasks/laboratorio-portada.md)
+console.log('\nPortada y laboratorios propios (docs/lab/)');
+{
+  const { page, errores } = await abrir('docs/lab/index.html');
+  const c = await page.evaluate(() => [...document.querySelectorAll('#labs a')].map(a => ({
+    slug: a.dataset.slug, href: a.href, n: a.querySelector('b').textContent, d: a.querySelector('.d').textContent, est: a.querySelector('.est').textContent,
+    dibujo: (() => { const k = a.querySelector('canvas'); return !!k && k.getContext('2d').getImageData(0, 0, k.width, k.height).data.some(v => v); })() })));
+  check(c.length === LABS.length && LABS.every(l => c.some(o => o.slug === l.slug)) && !(await page.locator('canvas#g').count()), `un cuadrado por laboratorio y sin pantalla de juego (${c.map(o => o.n).join(', ')})`);
+  const cMal = c.filter(o => !o.n || !o.d || !o.dibujo || o.n === 'undefined' || !Object.values(LABS_ESTADOS).includes(o.est));
+  check(!cMal.length, 'cada cuadrado tiene dibujo, nombre, frase y estado' + (cMal.length ? ': falla ' + cMal.map(o => o.slug).join(', ') : ''));
+  const ests = c.map(o => o.est === LABS_ESTADOS.juego);
+  check(ests.every((e, i) => !i || e >= ests[i - 1]), 'los que están por probar salen primero');
+  const enlaces = await page.evaluate(() => [...document.querySelectorAll('a')].map(a => a.href));
+  const rotos = enlaces.filter(h => !existsSync(fileURLToPath(h)));
+  check(!rotos.length, `ningún enlace roto en la portada (${enlaces.length})` + (rotos.length ? ': ' + rotos.join(', ') : ''));
+  if (CAPTURAS) {
+    await page.screenshot({ path: resolve(ROOT, '.capturas', 'portada.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 800 }); await page.screenshot({ path: resolve(ROOT, '.capturas', 'portada-movil.png'), fullPage: true });
+  }
+  check(!errores.length, 'portada sin errores en la consola' + (errores.length ? ':\n      ' + errores.join('\n      ') : ''));
+
+  const sinVuelta = [];
+  for (const l of LABS) {
+    await page.goto(pathToFileURL(resolve(ROOT, `docs/lab/${l.slug}.html`)).href);
+    await page.locator('a', { hasText: 'Todos los laboratorios' }).click(); await page.waitForTimeout(100);
+    if (!page.url().endsWith('/docs/lab/index.html')) sinVuelta.push(l.slug);
+  }
+  check(!sinVuelta.length, 'todos los laboratorios vuelven a la portada' + (sinVuelta.length ? ': fallan ' + sinVuelta.join(', ') : ''));
+  for (const [de, a] of [['laboratorio', 'inicial'], ['ideas', 'ideas']]) {
+    await page.goto(pathToFileURL(resolve(ROOT, `docs/${de}.html`)).href);
+    await page.waitForURL(`**/docs/lab/${a}.html`, { timeout: 5000 }).catch(() => {});
+    check(page.url().endsWith(`/docs/lab/${a}.html`), `la dirección antigua ${de}.html lleva a lab/${a}.html`);
+  }
+  await page.close();
+}
+for (const l of LABS.filter(l => l.modulo)) {
+  const { page, errores } = await abrir(`docs/lab/${l.slug}.html`);
+  const r = await page.evaluate(() => {
+    const I = window.__ideas, e = I.lista[0], cfg = I.cfg(), barras = [...document.querySelectorAll('.rng input')].map(i => i.id);
+    return { n: I.lista.length, id: e.id, nombre: e.n, titulo: document.getElementById('tit').textContent,
+      selector: document.getElementById('en').offsetParent !== null, tarjetas: I.tarjetas().length,
+      barras: barras.length === e.barras.length && barras.every(b => e.barras.includes(b)),
+      valores: e.claves.every(k => cfg[k] === I.defaults[k]), copia: I.ajustes().enemigo === e.id };
+  });
+  check(r.n === 1 && !r.selector && r.tarjetas === 1 && r.barras && r.titulo === r.nombre, `${l.slug}: solo sale ${r.nombre}, con sus barras y sin selector`);
+  check(r.valores && r.copia, `${l.slug}: las barras arrancan con sus *_DEFAULTS y copia sus ajustes`);
+  if (CAPTURAS) await page.screenshot({ path: resolve(ROOT, '.capturas', l.slug + '.png'), fullPage: true });
+  const o = await jugarIdea(page, r.id);
+  check(o.length && o.every(w => w.acaba && !w.raro && w.maxEn), `${l.slug}: el bot acaba sus oleadas (${o.map(w => `O${w.w} ${(w.f / 60).toFixed(0)} s`).join(', ')})`);
+  check(!errores.length, `${l.slug}: sin errores en la consola` + (errores.length ? ':\n      ' + errores.join('\n      ') : ''));
   await page.close();
 }
 

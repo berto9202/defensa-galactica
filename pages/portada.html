@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorios · Defensa Galáctica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Portada de los laboratorios: misma cara que ellos (noche espacial, acento amarillo), sin pantalla de juego */
+:root{color-scheme:dark;--bg:#070a24;--card:#11163d;--line:#2a3180;--ink:#e9ecff;--dim:#9aa3d6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px}
+h1{font:18px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:0 0 8px}
+p{margin:0 0 20px;color:var(--dim)}
+p a{color:var(--acc)}
+#labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.lab{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:220px;padding:16px;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px}
+.lab:hover,.lab:focus-visible{border-color:var(--acc);outline:none}
+.lab b{font:12px/1.5 "Press Start 2P",monospace;color:#fff}
+.dib{display:grid;place-items:center;width:100%;height:84px;border-radius:8px;background:#04061a}
+.dib canvas{image-rendering:pixelated;width:90%;height:60px;object-fit:contain}
+.d{flex:1;color:var(--dim);font-size:14px}
+.d::first-letter{text-transform:uppercase}
+.est{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.probar .est{color:var(--acc)}
+.juego .est{color:#5df28a}
+</style>
+</head>
+<body>
+<main>
+  <h1>Laboratorios</h1>
+  <p>Elige qué quieres probar. <a href="../index.html">Ir al juego →</a></p>
+  <div id="labs"></div>
+</main>
+<!--SCRIPT-->
+</body>
+</html>

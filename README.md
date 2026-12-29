@@ -3,10 +3,12 @@
 Matamarcianos inspirado en **Galacta: The Battle for Saturn** (1992). Se juega en el navegador, con teclado o con los mandos táctiles de debajo de la pantalla.
 
 - **Juego:** `docs/index.html`
-- **Laboratorio:** `docs/laboratorio.html`, para probar y ajustar cada mecánica con barras antes de pasarla al juego.
-- **Laboratorio de ideas:** `docs/ideas.html`, 22 enemigos nuevos para probar y elegir cuáles pasan al juego.
+- **Laboratorios:** `docs/lab/index.html`, la portada para elegir cuál abrir. Sirven para probar y ajustar con barras antes de pasar algo al juego:
+  - `docs/lab/inicial.html`: las fases del juego y las pruebas de disparo.
+  - `docs/lab/ideas.html`: 22 enemigos nuevos para probar y elegir.
+  - `docs/lab/enemigo-<nombre>.html`: el laboratorio propio de un enemigo.
 
-Los dos son archivos únicos: se pueden abrir con doble clic en Windows sin instalar nada y funcionan sin internet.
+Cada página es un archivo único: se pueden abrir con doble clic en Windows sin instalar nada y funcionan sin internet.
 
 ## Cómo se juega
 
@@ -38,10 +40,12 @@ src/
   ideas/           laboratorio de ideas: un fichero por enemigo de prueba
     comun.js         cómo es un enemigo de ideas y piezas comunes
     index.js         registro, en el orden del selector
-    main.js          la página
+    main.js          la página (también la de cada laboratorio propio)
+  labs.js          lista de laboratorios: portada y páginas de docs/lab/
   levels.js        orden de los niveles del juego
   game/main.js     el juego
-  lab/main.js      el laboratorio
+  lab/main.js      el laboratorio inicial
+  lab/portada.js   la portada de los laboratorios
 pages/             HTML y CSS de cada página (sin el código)
 tools/build.mjs    junta todo en docs/
 tools/probar.mjs   pruebas automáticas en un navegador sin ventana
@@ -58,7 +62,7 @@ Necesitas [Node.js](https://nodejs.org) 18 o superior. No hay dependencias que i
 node tools/build.mjs
 ```
 
-El comando genera `docs/index.html`, `docs/laboratorio.html` y `docs/ideas.html`. Hay que ejecutarlo después de cada cambio en `src/` o `pages/`.
+El comando genera `docs/index.html` y las páginas de `docs/lab/`. `docs/laboratorio.html` y `docs/ideas.html` solo llevan a su dirección nueva. Hay que ejecutarlo después de cada cambio en `src/` o `pages/`.
 
 Para probarlo todo (build incluido) hace falta además [Playwright](https://playwright.dev), instalado fuera del repo en `~/.local/share/dg-pruebas`:
 
@@ -71,8 +75,8 @@ node tools/probar.mjs            # añade --capturas para guardar imágenes en .
 En el repositorio, ve a **Settings → Pages**. En "Build and deployment", elige **Deploy from a branch**, rama `main` y carpeta `/docs`. Al cabo de un minuto:
 
 - el juego estará en `https://berto9202.github.io/defensa-galactica/`
-- el laboratorio en `https://berto9202.github.io/defensa-galactica/laboratorio.html`
-- el laboratorio de ideas en `https://berto9202.github.io/defensa-galactica/ideas.html`
+- los laboratorios en `https://berto9202.github.io/defensa-galactica/lab/`
+- el de un enemigo en `https://berto9202.github.io/defensa-galactica/lab/enemigo-zigzag` (con o sin `.html`)
 
 ## Añadir un enemigo nuevo
 
@@ -85,4 +89,5 @@ En el repositorio, ve a **Settings → Pages**. En "Build and deployment", elige
    Toma `murcielago.js` como modelo.
 2. Regístralo en `src/enemies/index.js`.
 3. Añade sus niveles en `src/levels.js`.
-4. Para ajustarlo antes, añade sus barras al laboratorio (`pages/laboratorio.html` y `src/lab/main.js`).
+
+Para ajustarlo antes en su propio laboratorio, créalo primero en `src/ideas/<nombre>.js` (cómo es uno: `src/ideas/comun.js`) y añade su línea en `src/labs.js`.
