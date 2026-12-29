@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorios · Defensa Galáctica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Portada de los laboratorios: misma cara que ellos (noche espacial, acento amarillo), sin pantalla de juego */
+:root{color-scheme:dark;--bg:#070a24;--card:#11163d;--line:#2a3180;--ink:#e9ecff;--dim:#9aa3d6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px}
+h1{font:18px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:0 0 8px}
+p{margin:0 0 20px;color:var(--dim)}
+p a{color:var(--acc)}
+#labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.lab{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:220px;padding:16px;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px}
+.lab:hover,.lab:focus-visible{border-color:var(--acc);outline:none}
+.lab b{font:12px/1.5 "Press Start 2P",monospace;color:#fff}
+.dib{display:grid;place-items:center;width:100%;height:84px;border-radius:8px;background:#04061a}
+.dib canvas{image-rendering:pixelated;width:90%;height:60px;object-fit:contain}
+.d{flex:1;color:var(--dim);font-size:14px}
+.d::first-letter{text-transform:uppercase}
+.est{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.probar .est{color:var(--acc)}
+.juego .est{color:#5df28a}
+</style>
+</head>
+<body>
+<main>
+  <h1>Laboratorios</h1>
+  <p>Elige qué quieres probar. <a href="../index.html">Ir al juego →</a></p>
+  <div id="labs"></div>
+</main>
+<script>
+// Generado por tools/build.mjs a partir de src/. No editar a mano.
+(() => {
+'use strict';
+// ── src/labs.js ──
+// Lista de laboratorios: de aquí salen los cuadrados de la portada (docs/lab/index.html) y las páginas de docs/lab/.
+// La leen tools/build.mjs y tools/probar.mjs además de la portada, así que aquí solo van datos (nada de imports).
+//
+// Para dar a un enemigo su propio laboratorio, añade una línea:
+//   { slug: 'enemigo-<nombre>', modulo: 'src/ideas/<nombre>.js', ficha: 'IDEA_<NOMBRE>', estado: 'probar' }
+//   slug: su dirección (/lab/enemigo-<nombre>) · modulo y ficha: dónde está el enemigo (cómo es uno: src/ideas/comun.js)
+//   estado: 'probar' (Berto aún lo está probando) o 'juego' (ya está en el juego)
+// El nombre, la frase y el dibujo del cuadrado salen de su ficha. Los fijos no tienen ficha y los llevan aquí.
+const LABS = [
+  { slug: 'enemigo-zigzag', modulo: 'src/ideas/zigzag.js', ficha: 'IDEA_ZIGZAG', estado: 'probar' },
+  { slug: 'ideas', n: 'Lluvia de ideas', d: '22 enemigos nuevos para probar y elegir', estado: 'probar' },
+  { slug: 'inicial', n: 'Inicial', d: 'las fases del juego y las pruebas de disparo, con todas sus barras', estado: 'juego' }
+];
+const LABS_ESTADOS = { probar: 'Para probar', juego: 'En el juego' };
+
+// ── src/core/base.js ──
+// Medidas de la pantalla y utilidades comunes.
+// La pantalla lógica mide siempre 480×640; el canvas se escala con CSS.
+const W = 480, H = 640;
+const PY = H - 44;                 // altura fija de la nave del jugador
+const TAU = Math.PI * 2;
+const FONT = '"Press Start 2P",monospace';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ── src/core/sprites.js ──
+// Dibujos en pixel art: cada letra es un color de PAL, el punto es transparente.
+
+const PAL = {
+  r: '#ff5a4e', y: '#ffd23f', w: '#ffffff', g: '#5df28a', c: '#36d6ff', p: '#c77dff', k: '#1a1030',
+  b: '#7fb2ff', o: '#ff9a3c', d: '#2a9a55', B: '#3d6bff', m: '#ff4fd8',
+  // rocas: gris (a), gris oscuro (A), brillo (l), marrón (n), marrón oscuro (N), marrón claro (q)
+  a: '#8a8496', A: '#56506a', l: '#c4bfd0', n: '#8f6b4c', N: '#5a4231', q: '#b8916a'
+};
+
+// Los dibujos se pintan una vez en un canvas aparte y luego se copian en cada fotograma. Al dejar la pestaña
+// en segundo plano, el navegador puede vaciar esos canvas para ahorrar memoria (la nave, los enemigos y las
+// fichas desaparecían, pero no las balas, que se pintan de cero cada fotograma). Por eso cada dibujo apunta
+// cómo pintarse y se repinta al volver a la pestaña o cuando el navegador avisa de que ha recuperado el canvas.
+const SPR_TODOS = [];   // { c: canvas, repinta: función que lo vuelve a pintar }
+function sprCanvas(w, h, pintar) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  // willReadFrequently: el canvas vive en memoria normal y no en la tarjeta gráfica, que es la que se vacía
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const repinta = () => { g.clearRect(0, 0, w, h); pintar(g); };
+  c.addEventListener('contextrestored', repinta);
+  SPR_TODOS.push({ c, repinta }); repinta();
+  return c;
+}
+function sprRepintar() { for (const d of SPR_TODOS) d.repinta(); }
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sprRepintar(); });
+  addEventListener('pageshow', sprRepintar);
+}
+
+// Convierte filas de letras en un canvas; s = tamaño de cada píxel. Guarda las filas en c.filas
+// para que la colisión no dependa de los píxeles del canvas.
+function spr(rows, s = 3) {
+  const c = sprCanvas(rows[0].length * s, rows.length * s, g =>
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(i * s, j * s, s, s); } })));
+  c.filas = rows; c.escala = s;
+  return c;
+}
+
+// Solo para tools/probar.mjs: vaciar todos los dibujos (como hace el navegador) y contar sus píxeles pintados
+const SPR_PRUEBA = {
+  vaciar: () => { for (const { c } of SPR_TODOS) c.getContext('2d').clearRect(0, 0, c.width, c.height); },
+  pixeles: () => SPR_TODOS.reduce((n, { c }) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }, 0)
+};
+
+const SHIP = spr([".....w.....", ".....w.....", "....bwb....", "....bwb....", "...bbwbb...", "r..bcccb..r", "b.bbbbbbb.b", "bbbbbbbbbbb", "bb.bo.ob.bb", "....o.o...."]);
+const MINI_SHIP = spr([".....w.....", "....bwb....", "...bbwbb...", "b.bbbbbbb.b", "bbbbbbbbbbb"], 2);
+
+// ── src/core/audio.js ──
+// Sonidos sintetizados con Web Audio (no hay archivos de audio).
+
+const audio = { muted: false, ctx: null };
+
+function audioCtx() {
+  try {
+    audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+  } catch (e) { }
+  return audio.ctx;
+}
+
+// Pitido: frecuencia, duración, forma de onda, volumen y deslizamiento de tono
+function snd(f, d, type = 'square', v = .03, slide = 0) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) { }
+}
+
+// Explosión: ruido filtrado
+function boom(v = .2, d = .45) {
+  if (audio.muted || !audioCtx()) return;
+  try {
+    const ac = audio.ctx, n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0);
+    for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = v;
+    s.buffer = b; s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  } catch (e) { }
+}
+
+// ── src/core/input.js ──
+// Mandos: teclado, barra táctil para mover y botón FUEGO.
+
+// keys: teclas pulsadas (en minúsculas) · trkX: destino marcado en la barra
+// fire: botón FUEGO mantenido · tap: se pulsó disparar en este fotograma
+// Medio ancho del mando de la barra (76 px en pages/*.html)
+const TRK_KNOB_HALF = 38;
+const input = { keys: {}, trkX: null, fire: false, tap: false };
+
+// buttonSpace: si es true, Espacio pulsa el botón que tenga el foco (menús del juego)
+function setupInput({ track, fireBtn, onKey, onBlur, buttonSpace = true }) {
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (e.target.tagName === 'INPUT' && k !== ' ') return;
+    // Espacio sobre un botón con foco lo pulsa; en el resto evitamos que la página se desplace
+    if (['arrowleft', 'arrowright', ' '].includes(k) && !(buttonSpace && e.target.tagName === 'BUTTON')) e.preventDefault();
+    const first = !input.keys[k];
+    input.keys[k] = true;
+    if (first && (k === ' ' || k === 'z')) input.tap = true;
+    if (onKey) onKey(k, first, e);
+  });
+  addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
+  addEventListener('blur', () => {
+    for (const k in input.keys) input.keys[k] = false;
+    input.fire = false; fireBtn.classList.remove('on');
+    if (onBlur) onBlur();
+  });
+
+  // Barra: la nave va hacia donde está el dedo, a la misma velocidad que con teclado.
+  // El dedo manda el CENTRO del mando: los últimos TRK_KNOB_HALF px de cada lado cuentan como "a tope".
+  const tset = e => { const r = track.getBoundingClientRect(); input.trkX = 18 + clamp((e.clientX - r.left - TRK_KNOB_HALF) / (r.width - 2 * TRK_KNOB_HALF), 0, 1) * (W - 36); };
+  track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); tset(e); });
+  track.addEventListener('pointermove', e => { if (track.hasPointerCapture(e.pointerId)) tset(e); });
+  track.addEventListener('pointerup', () => input.trkX = null);
+  track.addEventListener('pointercancel', () => input.trkX = null);
+
+  // FUEGO: mantenido dispara en cuanto hay cupo
+  fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); fireBtn.setPointerCapture(e.pointerId); input.fire = true; input.tap = true; fireBtn.classList.add('on'); audioCtx(); });
+  const up = () => { input.fire = false; fireBtn.classList.remove('on'); };
+  fireBtn.addEventListener('pointerup', up);
+  fireBtn.addEventListener('pointercancel', up);
+  fireBtn.addEventListener('lostpointercapture', up);
+  fireBtn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// Coloca el mando de la barra según la posición de la nave
+function placeKnob(knob, px) {
+  const f = (px - 18) / (W - 36);
+  knob.style.left = `calc(${f * 100}% + ${TRK_KNOB_HALF - f * 2 * TRK_KNOB_HALF}px)`;
+}
+
+const firePressed = () => input.keys[' '] || input.keys.z || input.fire;
+
+// ── src/core/world.js ──
+// Estado de una partida o prueba (nave, balas, enemigos, partículas) y lo que es común a todos.
+
+// P: nave · pb: balas del jugador · eb: balas enemigas · en: enemigos · ast: asteroides (aparte: no cuentan
+// para acabar la oleada) · fl: fotograma
+function makeWorld() {
+  return { P: { x: W / 2, vx: 0, inv: 0, cs: 0, cf: 0 }, pb: [], eb: [], en: [], ast: [], parts: [], fl: 0, vid: 0 };
+}
+
+// La nave solo se mueve en horizontal. vx se guarda para la inercia de la bala lenta.
+function movePlayer(G) {
+  const P = G.P, k = input.keys, ox = P.x;
+  const dx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0);
+  if (dx) P.x += dx * 5;
+  else if (input.trkX !== null) P.x += clamp(input.trkX - P.x, -5, 5);
+  P.x = clamp(P.x, 18, W - 18);
+  P.vx = P.x - ox;
+  if (P.cs > 0) P.cs--;
+  if (P.cf > 0) P.cf--;
+  if (P.inv > 0) P.inv--;
+}
+
+function explode(G, x0, y0, c, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = rnd(1, 3.5);
+    G.parts.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(20, 40), c: Math.random() < .3 ? '#fff' : c });
+  }
+}
+
+function stepParticles(G) {
+  for (const p of G.parts) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.vy *= .96; p.l--; }
+  G.parts = G.parts.filter(p => p.l > 0);
+}
+
+function drawParticles(x, G) {
+  for (const p of G.parts) { x.globalAlpha = Math.min(1, p.l / 20); x.fillStyle = p.c; x.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  x.globalAlpha = 1;
+}
+
+// Fondo de estrellas en tres capas
+const STARS = [...Array(80)].map((_, i) => ({ x: Math.random() * W, y: Math.random() * H, l: i % 3 }));
+function stepStars() {
+  for (const s of STARS) { s.y += [.3, .7, 1.4][s.l]; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } }
+}
+function drawBackground(x) {
+  x.fillStyle = '#04061a'; x.fillRect(0, 0, W, H);
+  for (const s of STARS) { x.fillStyle = ['#4a5296', '#a7b0ff', '#fff'][s.l]; x.fillRect(s.x, s.y, 1 + s.l, 1 + s.l); }
+}
+
+// Nave con llama del motor; parpadea mientras es invulnerable
+function drawShip(x, G) {
+  const P = G.P;
+  if (P.inv > 0 && (P.inv >> 2) % 2) return;
+  x.fillStyle = G.fl % 4 < 2 ? '#ff9a3c' : '#ffd23f';
+  x.fillRect(P.x - 5, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.fillRect(P.x + 2, PY + 15, 3, 4 + G.fl % 3 * 2);
+  x.drawImage(SHIP, P.x - SHIP.width / 2, PY - SHIP.height / 2);
+}
+
+// ── src/ideas/comun.js ──
+// LABORATORIO DE IDEAS: piezas comunes de los enemigos de prueba (src/ideas/*.js).
+// Cada enemigo de ideas es un objeto IDEA_<NOMBRE> con:
+//   id, n (nombre), corto (para su botón), d (descripción), oleadas (1–3), olas (qué trae cada oleada),
+//   D (sus *_DEFAULTS), barras ([clave, texto, mín, máx, paso, nota]), dibujos (sus dibujos: no se comparten),
+//   crear(G, w, c) pone la oleada w · paso(G, c) lo de toda la oleada (opcional) · mover(G, e, c) cada enemigo
+//   golpe(G, e, b, c) cuando una bala tuya le da (opcional: por defecto pierde un golpe de vida)
+//   choca(G, e, c) peligros que no son su dibujo, como un rayo (opcional) · dibujar(x, e, fl, G, c) (opcional)
+// G.ola: estado de la oleada (w, t y lo que guarde cada enemigo). G.ola.pend > 0: aún faltan enemigos por salir.
+// Cada enemigo: e.dead (muere o desaparece) · e.muerto (lo has matado tú) · e.fuera (se ha ido: se escapa)
+// e.oculto (ni se ve ni se toca) · e.intocable (se ve pero tus balas lo atraviesan y no choca)
+
+// Enemigo nuevo en la oleada. hp: golpes que aguanta. caja: mitad del ancho y del alto donde le dan tus balas.
+function ideaNuevo(G, k, x, y, o = {}) {
+  const e = { k, x, y, vx: 0, vy: 0, hp: 1, t: 0, fl: 0, caja: { hitW: 12, hitH: 10 }, ...o };
+  e.hp0 = e.hp; G.en.push(e); return e;
+}
+
+// Bala enemiga del laboratorio de ideas (sin la gravedad común): ax, ay aceleración · r radio · c color · vida
+function ideaBala(G, x, y, vx, vy, o = {}) {
+  const b = { x, y, vx, vy, ax: 0, ay: 0, r: 3, c: '#ff5a4e', vida: 1200, ...o };
+  G.ib.push(b); return b;
+}
+function ideaHacia(x, y, tx, ty, v) { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1; return [dx / d * v, dy / d * v]; }
+function ideaApunta(G, e, v, o) { const [vx, vy] = ideaHacia(e.x, e.y, G.P.x, PY, v); return ideaBala(G, e.x, e.y + 6, vx, vy, o); }
+function ideaAnillo(G, x, y, n, v, giro = 0, o) {
+  for (let i = 0; i < n; i++) { const a = giro + TAU * i / n; ideaBala(G, x, y, Math.cos(a) * v, Math.sin(a) * v, o); }
+}
+
+function ideaMuere(G, e, c = '#ff9a3c', n = 16) {
+  if (e.dead) return;
+  e.dead = e.muerto = true; explode(G, e.x, e.y, c, n); snd(160, .15, 'sawtooth', .03, -80);
+}
+function ideaDanar(G, e, c) { e.fl = 6; if (--e.hp <= 0) ideaMuere(G, e, c); else snd(520, .05, 'square', .02); }
+const ideaAcierta = (b, e) => Math.abs(b.x - e.x) < e.caja.hitW && Math.abs(b.y - e.y) < e.caja.hitH;
+const ideaFuera = (e, m = 60) => e.y > H + m || e.x < -m || e.x > W + m;
+const ideaSeg = s => Math.max(1, Math.round(s * 60));   // segundos → fotogramas
+// Diferencia entre dos ángulos, de −π a π
+const ideaAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+// Dibujo por defecto: su dibujo (girado si tiene rot, transparente si tiene alpha) y un destello al recibir un golpe
+function ideaPintar(x, e, s = e.spr) {
+  if (!s) return;
+  x.save(); x.translate(e.x, e.y); if (e.rot) x.rotate(e.rot); if (e.alpha != null) x.globalAlpha = e.alpha;
+  x.drawImage(s, -s.width / 2, -s.height / 2);
+  if (e.fl > 0 && e.fl % 2) { x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); }
+  x.restore();
+}
+
+// ── src/ideas/zigzag.js ──
+// IDEA: Zigzagueantes. Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo
+// sin volver. Oleada 2: dos columnas que se cruzan. Oleada 3: zigzag más ancho y disparan en algunos giros.
+
+const ZZ_DEFAULTS = { zz_n: 8, zz_vy: 1.6, zz_amp: 90, zz_per: 1.6, zz_sep: 34, zz_tiro: .5, zz_vb: 3 };
+const ZZ_SPR = spr(["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."]);
+// Onda en triángulo, de −1 a 1: los giros son secos
+const zzTri = s => { const f = s - Math.floor(s); return f < .5 ? 4 * f - 1 : 3 - 4 * f; };
+
+const IDEA_ZIGZAG = {
+  id: 'zigzag', n: 'Zigzagueantes', corto: 'bajan en zigzag y salen por abajo',
+  d: 'Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo sin volver. Un golpe basta.',
+  oleadas: 3, olas: ['una columna', 'dos columnas cruzadas', 'zigzag ancho: disparan al girar'],
+  D: ZZ_DEFAULTS,
+  barras: [
+    ['zz_n', 'Naves por columna', 3, 16, 1], ['zz_vy', 'Velocidad de bajada', .5, 4, .1],
+    ['zz_amp', 'Anchura del zigzag', 20, 200, 5, 'Píxeles a cada lado del centro'], ['zz_per', 'Segundos por vaivén', .4, 4, .1],
+    ['zz_sep', 'Separación entre naves', 18, 80, 2], ['zz_tiro', 'Oleada 3: probabilidad de disparar en un giro', 0, 1, .05],
+    ['zz_vb', 'Oleada 3: velocidad de la bala', 1, 6, .25]
+  ],
+  dibujos: [ZZ_SPR],
+  crear(G, w, c) {
+    const amp = c.zz_amp * (w === 3 ? 1.4 : 1);
+    const cols = w === 2 ? [[W * .3, 0], [W * .7, .5]] : [[clamp(rnd(amp + 20, W - amp - 20), 40, W - 40), 0]];
+    for (const [cx, fase] of cols) for (let i = 0; i < c.zz_n; i++) {
+      ideaNuevo(G, 'zz', cx, -20 - i * c.zz_sep, { cx, fase, amp, tira: w === 3, spr: ZZ_SPR, caja: { hitW: 12, hitH: 10 } });
+    }
+  },
+  mover(G, e, c) {
+    e.y += c.zz_vy;
+    // la posición depende de la altura: todas pasan por el mismo camino
+    const s = Math.max(0, e.y) / (c.zz_vy * c.zz_per * 60) + e.fase, x0 = e.x;
+    e.x = clamp(e.cx + e.amp * zzTri(s), 12, W - 12);
+    e.rot = clamp((x0 - e.x) * .25, -.7, .7);   // se inclina hacia donde va
+    const tramo = Math.floor(2 * s);
+    if (e.tramo !== undefined && tramo !== e.tramo && e.tira && e.y > 0 && e.y < 420 && Math.random() < c.zz_tiro) ideaApunta(G, e, c.zz_vb, { c: '#36d6ff' });
+    e.tramo = tramo;
+  }
+};
+
+// ── src/ideas/index.js ──
+const IDEAS = [IDEA_ZIGZAG];
+// ── src/ideas/cristal.js ──
+// IDEA: Cristales espejo. Rocas de cristal que bajan despacio. Tus balas les hacen daño pero rebotan hacia abajo,
+// hacia ti (cuidado al dispararles de cerca). Llevan encima un contador con los golpes que les quedan.
+
+const CR_DEFAULTS = { cr_vida: 12, cr_vy: .35, cr_vb: 4, cr_abre: 25, cr_n2: 3 };
+const CR_FILAS = ["....wcc....", "...wcccc...", "..wccbccc..", ".wccbbbccc.", "wccbbwbbccc", "cccbwwwbccc", "ccbbbwbbbcc", ".ccbbbbbcc.", "..cccbccc..", "...ccccc...", "....ccc...."];
+const CR_SPR = spr(CR_FILAS);
+const CR_ROTO = spr(CR_FILAS.map((f, j) => j % 3 === 1 ? f.replace(/b/g, 'k') : f));   // con grietas: le queda menos de la mitad
+
+const IDEA_CRISTAL = {
+  id: 'cristal', n: 'Cristales espejo', corto: 'les dañas, pero tu bala rebota',
+  d: 'Rocas de cristal que bajan despacio con un contador de golpes. Cada bala les quita uno, pero rebota hacia abajo, hacia ti: cuanto más cerca disparas, menos tiempo tienes para esquivarla.',
+  oleadas: 2, olas: ['un cristal grande', 'varios a distintas alturas'],
+  D: CR_DEFAULTS,
+  barras: [
+    ['cr_vida', 'Golpes que aguanta', 2, 40, 1, 'En la oleada 2, la mitad cada uno'], ['cr_vy', 'Velocidad de bajada', .1, 1.5, .05],
+    ['cr_vb', 'Velocidad de la bala rebotada', 1, 8, .25], ['cr_abre', 'Dispersión del rebote', 0, 60, 5, 'Grados a cada lado de la vertical'],
+    ['cr_n2', 'Oleada 2: cristales', 2, 6, 1]
+  ],
+  dibujos: [CR_SPR, CR_ROTO],
+  crear(G, w, c) {
+    const n = w === 1 ? 1 : c.cr_n2, vida = w === 1 ? c.cr_vida : Math.ceil(c.cr_vida / 2);
+    for (let i = 0; i < n; i++) {
+      const x0 = n === 1 ? W / 2 : 60 + (W - 120) * i / (n - 1);
+      ideaNuevo(G, 'cr', x0, -30 - (i % 2) * 120, { x0, hp: vida, fase: rnd(0, 6), spr: CR_SPR, caja: { hitW: 16, hitH: 16 }, sinBarra: true });
+    }
+  },
+  mover(G, e, c) {
+    e.y += c.cr_vy; e.x = e.x0 + Math.sin(e.t / 70 + e.fase) * 20;
+    e.spr = e.hp * 2 <= e.hp0 ? CR_ROTO : CR_SPR;
+  },
+  golpe(G, e, b, c) {
+    b.dead = true; e.fl = 6;
+    const a = (Math.random() * 2 - 1) * c.cr_abre * Math.PI / 180;
+    ideaBala(G, b.x, e.y + 18, Math.sin(a) * c.cr_vb, Math.cos(a) * c.cr_vb, { c: '#ffd23f', rebote: true });   // tu bala vuelve
+    snd(1400, .05, 'triangle', .03);
+    if (--e.hp <= 0) ideaMuere(G, e, '#36d6ff', 30);
+  },
+  dibujar(x, e) {
+    ideaPintar(x, e);
+    x.font = '9px ' + FONT; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(String(e.hp), e.x, e.y - 22); x.textAlign = 'left';
+  }
+};
+
+// ── src/lab/portada.js ──
+// PORTADA DE LOS LABORATORIOS (docs/lab/index.html): un cuadrado por laboratorio de src/labs.js. Primero los de probar.
+// Al construir esta página, tools/build.mjs cambia el registro de ideas por las fichas de los laboratorios propios,
+// en el orden de LABS: así IDEAS[i] es la ficha del i-ésimo laboratorio con módulo.
+
+const PORT_DIBUJOS = { inicial: SHIP, ideas: IDEA_CRISTAL.dibujos[0] };
+const portPropios = LABS.filter(l => l.modulo);
+const portLista = LABS.map(l => {
+  const f = l.modulo ? IDEAS[portPropios.indexOf(l)] : null;
+  return { ...l, n: f ? f.n : l.n, d: f ? f.corto : l.d, dibujo: f ? f.dibujos[0] : PORT_DIBUJOS[l.slug] };
+}).sort((a, b) => (a.estado === 'juego') - (b.estado === 'juego'));
+
+const portCaja = document.getElementById('labs');
+for (const l of portLista) {
+  const a = document.createElement('a');
+  a.className = 'lab ' + l.estado; a.href = l.slug + '.html'; a.dataset.slug = l.slug;
+  a.innerHTML = `<span class="dib"></span><b>${l.n}</b><span class="d">${l.d}</span><span class="est">${LABS_ESTADOS[l.estado]}</span>`;
+  a.querySelector('.dib').append(l.dibujo);
+  portCaja.append(a);
+}
+
+})();
+</script>
+</body>
+</html>

@@ -129,3 +129,11 @@
   cargar el juego ni el laboratorio de siempre con lo que quizá no se use.
 - **Alternativas descartadas:** meterlos como fases del laboratorio de siempre (22 tarjetas a mano y más ajustes
   comunes); escribir una ficha por enemigo antes de probarlo.
+
+## 2026-12-29 — Portada de laboratorios y un laboratorio por enemigo
+- **Decisión:** los laboratorios viven en `docs/lab/`: una portada con un cuadrado por laboratorio, el inicial, la lluvia
+  de ideas y uno propio por enemigo (`/lab/enemigo-<nombre>`, con nombre y no con número). La lista está en `src/labs.js`.
+  Un enemigo nuevo estrena su laboratorio y ya no se añade al inicial. Las direcciones de antes redirigen.
+- **Porqué:** Berto quiere abrir desde cada tarjeta de Trello solo lo que toca probar en ella.
+- **Alternativas descartadas:** direcciones sin `.html` en el disco (carpetas con `index.html`): no se abren con doble
+  clic; un laboratorio por cada una de las 22 ideas (lo tendrá cada una al elegirla).

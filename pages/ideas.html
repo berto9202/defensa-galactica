@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* Laboratorio de ideas: misma cara que el laboratorio de siempre (laboratorio.html), con su selector de enemigos.
+   También es la página de cada laboratorio propio (/lab/enemigo-<nombre>): con un solo enemigo no hay selector.
    VOICE: banco de pruebas de un juego arcade: técnico pero amable
    IDEA: la pantalla del juego junto a un panel de mandos de taller
    PICTURE: el propio juego en marcha, a la izquierda
@@ -109,8 +110,8 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
   <div class="left"><div class="screen"><canvas id="g" width="480" height="640"></canvas></div>
   <div class="pad"><div class="track" id="trk"><div class="knob" id="knob"></div></div><div class="pbtns"><button class="fire" id="fb">FUEGO</button></div></div></div>
   <div>
-    <h1>Laboratorio de ideas</h1>
-    <p class="lead">Enemigos nuevos para probar y elegir. Ninguno está aún en el juego: cuando uno te guste, copia sus ajustes y pégamelos. <a class="enlace" href="laboratorio.html">Laboratorio de siempre →</a></p>
+    <h1 id="tit">Lluvia de ideas</h1>
+    <p class="lead"><span id="intro">Enemigos nuevos para probar y elegir. Ninguno está aún en el juego: cuando uno te guste, copia sus ajustes y pégamelos.</span> <a class="enlace" href="index.html">← Todos los laboratorios</a></p>
     <section class="card"><h2>Tu disparo</h2>
       <div class="lv" id="lv"></div>
       <p class="sub2">O combínalo a mano:</p>
@@ -119,7 +120,7 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
       <label class="chk"><input type="checkbox" id="god" checked> Invencible (los golpes se cuentan, pero no mueres; sin marcar, un golpe repite la oleada)</label>
       <p class="keys"><kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>1</kbd>–<kbd>8</kbd> nivel · en móvil, la barra y el botón FUEGO</p>
     </section>
-    <section class="card" id="cSel"><h2>Enemigos</h2>
+    <section class="card" id="cSel"><h2 id="tSel">Enemigos</h2>
       <div class="lv" id="en"></div>
       <p id="desc"></p>
       <h2 style="margin-top:14px">Oleadas</h2>

@@ -12,6 +12,7 @@ import { ideaDanar, ideaAcierta, ideaFuera, ideaPintar } from './comun.js';
 
 const cv = document.getElementById('g'), x = cv.getContext('2d'), $ = id => document.getElementById(id);
 const IDL_GUARDA = 'dg-ideas-enemigo';   // el último enemigo elegido se recuerda en el navegador
+const IDL_UNICO = IDEAS.length === 1;   // laboratorio propio de un enemigo (src/labs.js): sin selector y sin recordar nada
 const IDL_POR_ID = Object.fromEntries(IDEAS.map(d => [d.id, d]));
 
 /* tarjetas y barras: salen de la ficha de cada enemigo; valores iniciales desde sus *_DEFAULTS */
@@ -41,6 +42,12 @@ document.addEventListener('click', e => {
   document.querySelectorAll('.rng.edit').forEach(el => { if (el !== r) el.classList.remove('edit'); });
   if (r && e.target.tagName !== 'INPUT') r.classList.toggle('edit');
 });
+
+if (IDL_UNICO) {
+  document.title = IDEAS[0].n + ' · Laboratorio'; $('tit').textContent = IDEAS[0].n;
+  $('intro').textContent = 'Laboratorio de este enemigo. Cuando te guste cómo queda, copia sus ajustes y pégalos en su tarjeta de Trello.';
+  $('en').hidden = true; $('tSel').textContent = 'Cómo es';
+}
 
 /* estado */
 let G = null, def = IDEAS[0], w = 1, T = 0, hits = 0, bajas = 0, escapan = 0, pausa = 0, superadas = 0, deadFlash = 0;
@@ -75,7 +82,7 @@ function elegir(id) {
   $('ol').innerHTML = def.olas.map((t, i) => `<button data-w="${i + 1}">Oleada ${i + 1}<small>${t}</small></button>`).join('');
   $('ol').className = 'lv w' + def.oleadas;
   for (const d of IDEAS) $('c_' + d.id).hidden = d !== def;
-  try { localStorage.setItem(IDL_GUARDA, def.id); } catch (e) { /* sin almacenamiento: no se recuerda */ }
+  if (!IDL_UNICO) try { localStorage.setItem(IDL_GUARDA, def.id); } catch (e) { /* sin almacenamiento: no se recuerda */ }
   empezar(1);
 }
 clickOn('en', d => elegir(d.e));
@@ -89,7 +96,7 @@ function ajustes() {
   return o;
 }
 $('copy').onclick = async () => {
-  const t = `Ajustes del laboratorio de ideas (${def.n}): ` + JSON.stringify(ajustes());
+  const t = `Ajustes del laboratorio${IDL_UNICO ? '' : ' de ideas'} (${def.n}): ` + JSON.stringify(ajustes());
   try { await navigator.clipboard.writeText(t); $('copy').textContent = '¡Copiado! Pégamelo en el chat'; } catch (e) { $('copy').textContent = t; }
   setTimeout(() => $('copy').textContent = 'Copiar ajustes para Claude', 4000);
 };
@@ -206,5 +213,5 @@ window.__ideas = {
     png: () => IDL_MOSAICO.c.toDataURL('image/png')
   }
 };
-let guardado = null; try { guardado = localStorage.getItem(IDL_GUARDA); } catch (e) { /* sin almacenamiento */ }
+let guardado = null; if (!IDL_UNICO) try { guardado = localStorage.getItem(IDL_GUARDA); } catch (e) { /* sin almacenamiento */ }
 ponNivel(0); elegir(guardado in IDL_POR_ID ? guardado : IDEAS[0].id); requestAnimationFrame(loop);
