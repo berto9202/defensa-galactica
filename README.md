@@ -51,7 +51,7 @@ tools/build.mjs    junta todo en docs/
 tools/probar.mjs   pruebas automáticas en un navegador sin ventana
 docs/              páginas generadas (no editar a mano)
 notas/             memoria del proyecto: progreso, decisiones y una nota por tarea
-.claude/skills/    cómo trabaja Claude aquí (tareas, enemigos nuevos, verificar, cierre)
+.claude/skills/    cómo trabaja Claude aquí (Trello, tareas, enemigos nuevos, verificar, cierre)
 ```
 
 ## Construir

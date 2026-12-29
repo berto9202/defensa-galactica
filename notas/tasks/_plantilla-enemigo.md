@@ -3,6 +3,7 @@
 **Estado:** ficha | laboratorio | ajustado | en el juego
 **Rama:** enemigo-<nombre>
 **Fecha:** AAAA-MM-DD
+**Trello:** <enlace a la tarjeta, si tiene>
 
 ## Ficha (se aprueba antes de escribir código)
 - **Idea en una frase:** <lo que lo hace reconocible>
@@ -17,11 +18,11 @@
 - **Aprobada:** ☐
 
 ## Checklist
-- [ ] `src/enemies/<nombre>.js` con `<PREFIJO>_DEFAULTS` y registrado en `src/enemies/index.js`
-- [ ] Escenario y barras en el laboratorio; las barras arrancan con los `*_DEFAULTS`
-- [ ] `node tools/probar.mjs` en verde, con el escenario nuevo incluido
+- [ ] `src/ideas/<nombre>.js` con `<PREFIJO>_DEFAULTS` y su ficha
+- [ ] Laboratorio propio (`src/labs.js`); las barras arrancan con los `*_DEFAULTS`
+- [ ] `node tools/probar.mjs` en verde, con su laboratorio incluido
 - [ ] Berto pega los ajustes y pasan a `<PREFIJO>_DEFAULTS`
-- [ ] Añadido a `src/levels.js`; el bot limpia todas sus oleadas
+- [ ] Módulo pasado a `src/enemies/` y añadido a `src/levels.js`; el bot limpia todas sus oleadas
 - [ ] `node tools/probar.mjs` en verde al final
 
 ## Ajustes de Berto
