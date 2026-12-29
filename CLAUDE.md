@@ -19,6 +19,11 @@ su padre lo juega en Windows con doble clic. Todo en español: textos, comentari
   (o `nueva-tarea` en carril spec). Escribe la ficha y **espera la aprobación de Berto** antes de programar.
 Si dudas entre carriles, pregunta una vez y quédate en Responder.
 
+## Trello
+El estado de las tareas vive en el tablero "Defensa galáctica dev". Cuando Berto diga "revisa Trello", usa la skill
+`revisar-trello`. En una tarea con tarjeta, **la aprobación es que Berto la mueva** de columna. Lee siempre sus
+comentarios antes de seguir con ella. Lo que Berto pida en el chat se hace igual, sin tarjeta.
+
 ## Flujo de una mecánica
 Spec aprobada → laboratorio propio del enemigo (`/lab/enemigo-<nombre>`, una línea en `src/labs.js`) → Berto ajusta y pega "Ajustes del laboratorio"
 → esos valores pasan a los `*_DEFAULTS` del módulo (única fuente de verdad) → entra en `src/levels.js`.

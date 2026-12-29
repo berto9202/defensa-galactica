@@ -10,7 +10,7 @@ description: Usar cuando Berto diga "cerramos", "lo dejamos aquí" o al terminar
 3. Reescribe `notas/progreso.md` siguiendo su formato. Máximo ~25 líneas:
    - Estado actual, en 2 a 4 puntos.
    - **Un** siguiente paso concreto.
-   - Tareas abiertas con enlace a su nota y su rama.
+   - Tareas abiertas con enlace a su nota y su rama (y a su tarjeta de Trello; su estado se mira allí, no se copia).
    - Dudas o bloqueos que necesitan a Berto (p. ej. ajustes de laboratorio pendientes).
 4. Si se tomó alguna decisión que afecte al futuro, añádela al final de `notas/decisiones.md`.
 5. Si creaste un artículo nuevo en `notas/`, añádelo a `notas/index.md`.

@@ -1,6 +1,6 @@
 # Tarea: Portada del laboratorio y un laboratorio por enemigo
 
-**Estado:** en curso (entregada, la prueba Berto)
+**Estado:** hecha (validada por Berto el 2026-12-29: "está genial")
 **Carril:** spec
 **Rama:** laboratorio-portada
 **Fecha:** 2026-12-29
@@ -98,4 +98,4 @@ el de los Zigzagueantes enseña su pantalla, tu disparo, sus oleadas y sus 7 bar
 - La skill para revisar Trello: va en su propia tarea, después de probar el flujo con esta tarjeta.
 
 ## Siguiente paso
-Berto prueba la portada y el laboratorio de los Zigzagueantes desde la tarjeta de Trello.
+Ninguno. La skill de Trello va en `skill-trello.md`.

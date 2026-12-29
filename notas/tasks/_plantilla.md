@@ -4,6 +4,7 @@
 **Carril:** tarea | spec
 **Rama:** <rama>
 **Fecha:** AAAA-MM-DD
+**Trello:** <enlace a la tarjeta, si tiene>
 
 ## Objetivo
 <!-- Una frase: qué podrá hacer Berto (o su padre) cuando esto esté hecho. -->

@@ -137,3 +137,11 @@
 - **Porqué:** Berto quiere abrir desde cada tarjeta de Trello solo lo que toca probar en ella.
 - **Alternativas descartadas:** direcciones sin `.html` en el disco (carpetas con `index.html`): no se abren con doble
   clic; un laboratorio por cada una de las 22 ideas (lo tendrá cada una al elegirla).
+
+## 2026-12-29 — Las tareas se llevan en Trello
+- **Decisión:** el estado de cada tarea vive en el tablero "Defensa galáctica dev" y la spec en el repo, enlazada desde la
+  tarjeta. Berto mueve las tarjetas para aprobar; Claude avanza las que le tocan cuando le dice "revisa Trello"
+  (skill `revisar-trello`) y firma con "🤖 Claude", porque los dos usan la cuenta de Berto.
+- **Porqué:** Berto quiere ver el proyecto entero e ir cerrando tareas sin una conversación larga para cada una.
+- **Alternativas descartadas:** spec completa también en la tarjeta (dos copias que se separan); aprobar con un comentario
+  (es ambiguo); lanzarlo solo, por ahora: lo lanza Berto.
