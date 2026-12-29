@@ -66,7 +66,7 @@ Ejemplo: `https://berto9202.github.io/defensa-galactica/lab/enemigo-zigzag`
 - [x] Motor común y laboratorio propio de los Zigzagueantes: pruebas de barras y oleadas
 - [x] README, CLAUDE.md, skills y decisión apuntada
 - [x] `node tools/probar.mjs --capturas` en verde y capturas revisadas
-- [ ] Enlace publicado comprobado y puesto en la tarjeta de Trello
+- [x] Enlace publicado comprobado (200) y puesto en la tarjeta de Trello, movida a *Probar lab*
 
 ## Pruebas
 `node tools/probar.mjs --capturas` (última parte; el juego, el inicial y las 22 ideas también en verde):
