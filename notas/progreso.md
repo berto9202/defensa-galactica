@@ -18,6 +18,8 @@
 
 ## Tareas abiertas
 - [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): hecho, 22 enemigos en `docs/ideas.html`; Berto los prueba y elige.
+- [Portada del laboratorio](tasks/laboratorio-portada.md) (rama `laboratorio-portada`): spec escrita, espera la aprobación de
+  Berto en Trello.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas. El jefe final ya está (nivel 7); Berto quizá lo
