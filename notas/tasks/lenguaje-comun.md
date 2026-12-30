@@ -1,6 +1,6 @@
 # Tarea: lenguaje común
 
-**Estado:** hecha (la revisa Berto en Trello)
+**Estado:** hecha (validada por Berto el 2026-12-30)
 **Carril:** tarea
 **Rama:** lenguaje-comun
 **Fecha:** 2026-12-30
@@ -24,4 +24,4 @@ node tools/probar.mjs → ✔ Todo correcto
 - Los 22 enemigos del laboratorio de ideas no se tocan.
 
 ## Siguiente paso
-Berto revisa el fichero y mueve la tarjeta a *Finalizada*.
+Ninguno.
