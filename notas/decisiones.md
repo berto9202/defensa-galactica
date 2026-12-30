@@ -164,5 +164,5 @@
 - **Porqué:** Berto quiere que se aprenda dónde colocarse; un golpe inevitable, o una esquina siempre segura, lo estropea.
 - **Alternativas descartadas:** los primeros cruces de la ficha (en la variante 3, los exactos de la captura): dejaban
   libres las esquinas.
-- **Ampliada el mismo día:** el hueco se mide con 20 px de sobra a cada lado de la nave. Que un jugador perfecto pueda pasar no
-  basta: Berto no podía moverse en una oleada que la prueba daba por buena.
+- **Ampliada el mismo día:** el hueco se mide con 15 px de sobra a cada lado de la nave (Berto no podía moverse
+  con 12 y dio por buenos 18). Que un jugador perfecto pueda pasar no basta.

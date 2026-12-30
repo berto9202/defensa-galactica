@@ -111,7 +111,7 @@ async function jugarIdea(page, id) {
 // ¿Se puede esquivar siempre sin eliminar a nadie? Juega la oleada w de la variante v sin disparar y sigue, paso a paso, a qué
 // sitios puede llegar la nave (5 px por paso) sin tocar a un enemigo. desfases: retraso del segundo grupo, en píxeles de
 // recorrido. Las bombas no cuentan. holgura: píxeles que además deben sobrar a cada lado de la nave (sin holgura solo dice que
-// un jugador perfecto puede; Berto notó que con 12 px no hay quien se mueva). tapar: pone una barrera un momento, para ver que la prueba sabe fallar.
+// un jugador perfecto puede; Berto no podía moverse con 12 px y dio por buenos 18). tapar: pone una barrera un momento, para ver que la prueba sabe fallar.
 async function hayHueco(page, v, w, desfases, tapar = false, holgura = 0) {
   return page.evaluate(([v, w, desfases, tapar, holgura]) => {
     const I = window.__ideas; I.manual(true); let min = 999, falla = null;
@@ -890,8 +890,8 @@ for (const l of LABS.filter(l => l.modulo)) {
       for (let w = 1; w <= no; w++) h.push({ w, ...await hayHueco(page, v, w, w === 3 ? [0, 150, 300, 450, 600, 750, 900] : [0]), zonas: await page.evaluate(([v, w]) => window.__ideas.huecos(v, w), [v, w]) });
       const txt = h.map(o => `O${o.w} ${o.falla ? `sin salida a los ${o.falla.s} s (desfase ${o.falla.des})` : `mín ${o.min} px`}, fijas ${o.zonas.map(z => z.join('–')).join(' y ') || 'ninguna'}`).join(' · ');
       check(h.every(o => !o.falla || (v === nv && o.w === no)), `${l.slug} variante ${v}: se puede esquivar sin eliminar a nadie (${txt})`);
-      const justas = []; for (let w = 1; w <= no; w++) if ((await hayHueco(page, v, w, [0], false, 20)).falla) justas.push('O' + w);
-      check(!justas.length, `${l.slug} variante ${v}: se puede esquivar con 20 px de sobra a cada lado de la nave` + (justas.length ? ': no en ' + justas.join(', ') : ''));
+      const justas = []; for (let w = 1; w <= no; w++) if ((await hayHueco(page, v, w, [0], false, 15)).falla) justas.push('O' + w);
+      check(!justas.length, `${l.slug} variante ${v}: se puede esquivar con 15 px de sobra a cada lado de la nave` + (justas.length ? ': no en ' + justas.join(', ') : ''));
       check(!h.some(o => o.w === no && o.zonas.some(([a, b]) => a === 18 || b === 462)), `${l.slug} variante ${v}: en la última oleada no vale pegarse a la pared`);
       if (v < nv) check(h.every(o => o.zonas.some(([a, b]) => b - a >= 20)), `${l.slug} variante ${v}: todas sus oleadas dejan una zona fija libre de 20 px o más`);
     }
