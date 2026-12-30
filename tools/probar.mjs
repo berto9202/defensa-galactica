@@ -82,12 +82,18 @@ async function jugarIdea(page, id) {
     const lista = I.lista.find(e => e.id === id), res = [];
     for (let v = 1; v <= lista.variantes; v++) for (let w = 1; w <= lista.oleadas; w++) {
       if (w === 1) I.variante(v);
-      I.empezar(w); let f = 0, maxEn = 0, maxIb = 0, raro = false, foto = false;
+      I.empezar(w); let f = 0, maxEn = 0, maxIb = 0, raro = false, foto = false, bajas = 0, ultima = 0; const antes = new Map();
       while (f < max) {
         const G = I.world(), P = G.P; P.inv = Math.max(P.inv, 2);
         // bot: se coloca bajo el enemigo visible más bajo al que se le puede dar, y dispara siempre
         const vis = G.en.filter(e => !e.oculto && !e.intocable && e.y > 0 && e.y < 570 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
-        const k = I.teclas; k[' '] = true; k.arrowleft = !!vis && vis.x < P.x - 6; k.arrowright = !!vis && vis.x > P.x + 6;
+        const k = I.teclas; k[' '] = true;
+        // si lleva 20 s sin acertar, apunta por delante: a donde estará cuando llegue la bala
+        let tx = vis ? vis.x : 0; const a = vis && antes.get(vis);
+        if (a && f - ultima > 1200) tx = Math.max(18, Math.min(462, vis.x + (vis.x - a[0]) * Math.max(0, (P.y || 596) - vis.y) / (11 + vis.y - a[1])));
+        antes.clear(); for (const e of G.en) antes.set(e, [e.x, e.y]);
+        if (I.state().bajas !== bajas) { bajas = I.state().bajas; ultima = f; }
+        k.arrowleft = !!vis && tx < P.x - 6; k.arrowright = !!vis && tx > P.x + 6;
         I.step(1); f++;
         const H = I.world();
         maxEn = Math.max(maxEn, H.en.length); maxIb = Math.max(maxIb, H.ib.length + H.eb.length);
@@ -104,9 +110,10 @@ async function jugarIdea(page, id) {
 
 // ¿Se puede esquivar siempre sin eliminar a nadie? Juega la oleada w de la variante v sin disparar y sigue, paso a paso, a qué
 // sitios puede llegar la nave (5 px por paso) sin tocar a un enemigo. desfases: retraso del segundo grupo, en píxeles de
-// recorrido. Las bombas no cuentan. tapar: pone una barrera un momento, para ver que la prueba sabe fallar.
-async function hayHueco(page, v, w, desfases, tapar = false) {
-  return page.evaluate(([v, w, desfases, tapar]) => {
+// recorrido. Las bombas no cuentan. holgura: píxeles que además deben sobrar a cada lado de la nave (sin holgura solo dice que
+// un jugador perfecto puede; Berto notó que con 12 px no hay quien se mueva). tapar: pone una barrera un momento, para ver que la prueba sabe fallar.
+async function hayHueco(page, v, w, desfases, tapar = false, holgura = 0) {
+  return page.evaluate(([v, w, desfases, tapar, holgura]) => {
     const I = window.__ideas; I.manual(true); let min = 999, falla = null;
     for (const des of desfases) {
       I.variante(v); I.empezar(w);
@@ -114,18 +121,19 @@ async function hayHueco(page, v, w, desfases, tapar = false) {
       let alc = new Uint8Array(480); for (let x = 18; x <= 462; x++) alc[x] = 1;
       for (let f = 0; f < 60 * 60 && falla === null; f++) {
         I.world().P.inv = 9999; I.step(1);
-        const cerca = I.world().en.filter(e => !e.oculto && Math.abs(e.y - 596) < 40), sig = new Uint8Array(480); let n = 0;
+        const cerca = I.world().en.filter(e => !e.oculto && Math.abs(e.y - 596) < 40), sig = new Uint8Array(480), choca = new Uint8Array(480); let n = 0;
+        for (let x = 18; x <= 462; x++) if (cerca.some(e => Math.abs(e.x - x) < 40 && I.chocaEn(x, e))) for (let k = -holgura; k <= holgura; k++) choca[x + k] = 1;
         for (let x = 18; x <= 462; x++) {
           if (tapar && f === 600) continue;
           let llega = false; for (let k = -5; k <= 5 && !llega; k++) llega = !!alc[x + k];
-          if (llega && !cerca.some(e => Math.abs(e.x - x) < 40 && I.chocaEn(x, e))) { sig[x] = 1; n++; }
+          if (llega && !choca[x]) { sig[x] = 1; n++; }
         }
         alc = sig; min = Math.min(min, n); if (!n) falla = { des, s: +(f / 60).toFixed(1) };
       }
       if (falla) break;
     }
     return { min, falla };
-  }, [v, w, desfases, tapar]);
+  }, [v, w, desfases, tapar, holgura]);
 }
 
 // 2. Juego
@@ -882,6 +890,8 @@ for (const l of LABS.filter(l => l.modulo)) {
       for (let w = 1; w <= no; w++) h.push({ w, ...await hayHueco(page, v, w, w === 3 ? [0, 150, 300, 450, 600, 750, 900] : [0]), zonas: await page.evaluate(([v, w]) => window.__ideas.huecos(v, w), [v, w]) });
       const txt = h.map(o => `O${o.w} ${o.falla ? `sin salida a los ${o.falla.s} s (desfase ${o.falla.des})` : `mín ${o.min} px`}, fijas ${o.zonas.map(z => z.join('–')).join(' y ') || 'ninguna'}`).join(' · ');
       check(h.every(o => !o.falla || (v === nv && o.w === no)), `${l.slug} variante ${v}: se puede esquivar sin eliminar a nadie (${txt})`);
+      const justas = []; for (let w = 1; w <= no; w++) if ((await hayHueco(page, v, w, [0], false, 20)).falla) justas.push('O' + w);
+      check(!justas.length, `${l.slug} variante ${v}: se puede esquivar con 20 px de sobra a cada lado de la nave` + (justas.length ? ': no en ' + justas.join(', ') : ''));
       check(!h.some(o => o.w === no && o.zonas.some(([a, b]) => a === 18 || b === 462)), `${l.slug} variante ${v}: en la última oleada no vale pegarse a la pared`);
       if (v < nv) check(h.every(o => o.zonas.some(([a, b]) => b - a >= 20)), `${l.slug} variante ${v}: todas sus oleadas dejan una zona fija libre de 20 px o más`);
     }

@@ -19,7 +19,8 @@ export const ZZ_DEFAULTS = {
   zz1_n: 12, zz1_v: 3.8, zz1_sep: 65, zz1_y: 354, zz1_reb: 1, zz1_a: 70, zz1_b: 410,
   zz2_n: 12, zz2_v: 5.3, zz2_sep: 95, zz2_y: 354, zz2_reb: 2, zz2_a: 62, zz2_b: 330, zz2_rebd: 1, zz2_ad: 418, zz2_bd: 160,
   zz3_n: 12, zz3_v: 6.3, zz3_sep: 115, zz3_y: 354, zz3_reb: 1, zz3_a: 170, zz3_b: 405,
-  zz3_pico: 1, zz3_picox: 275, zz3_picoy: 12   // pico: 1 sí, 0 no · por dónde asoma · cuánto sube por encima del centro de la nave
+  zz3_pico: 1, zz3_picox: 275, zz3_picoy: 12, zz3_picot: 2.5, zz3_picod: 1
+  // pico: 1 sí, 0 no · por dónde asoma · cuánto sube por encima del centro de la nave · segundos de espera antes y después
 };
 const ZZ_FILAS = ["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."];
 const ZZ_SPR = [['c', 'b'], ['o', 'y'], ['m', 'p']].map(([c, b]) => spr(ZZ_FILAS.map(l => l.replace(/[cb]/g, k => k === 'c' ? c : b))));
@@ -46,17 +47,19 @@ function zzRutaDe(c, v, g) {
   const k = n => c[`zz${v}_${n}`], pico = v === 3 && k('pico') ? k('picox') : null;
   const r = g && v === 2 ? zzRuta(k('rebd'), W - k('ad'), W - k('bd'), k('y'), null, 0) : zzRuta(k('reb'), k('a'), k('b'), k('y'), pico, k('picoy'));
   const pasadas = g ? r.map(p => p.map(([x, y]) => [W - x, y])) : r;
-  return { pasadas, largo: pasadas.reduce((l, p) => l + zzLargo(p) + ZZ_FUERA, 0) };
+  // tramo escondido después de cada pasada; antes y después del pico, más largo: da tiempo a cambiar de sitio
+  const px = n => pico === null ? 0 : k(n) * 60 * k('v'), fuera = [ZZ_FUERA, ZZ_FUERA + px('picot'), ZZ_FUERA + px('picod')];
+  return { pasadas, fuera, largo: pasadas.reduce((l, p, i) => l + zzLargo(p) + fuera[i], 0) };
 }
 // Punto a s píxeles del principio del recorrido, o null si va por fuera de la pantalla
 function zzPunto(ruta, s) {
-  for (const p of ruta.pasadas) {
+  for (const [n, p] of ruta.pasadas.entries()) {
     for (let i = 1; i < p.length; i++) {
       const [x0, y0] = p[i - 1], [x1, y1] = p[i], l = Math.hypot(x1 - x0, y1 - y0);
       if (s < l) return [x0 + (x1 - x0) * s / l, y0 + (y1 - y0) * s / l];
       s -= l;
     }
-    if ((s -= ZZ_FUERA) < 0) return null;
+    if ((s -= ruta.fuera[n]) < 0) return null;
   }
   return null;
 }
@@ -98,6 +101,8 @@ export const IDEA_ZIGZAG = {
     ...zzBarras(1, true), ...zzBarras(2, false), ...zzBarras(3, true),
     ['zz3_pico', '3.ª pasada: el pico (1 sí, 0 no)', 0, 1, 1, 'Asoman por abajo: ahí no les puedes dar', 3],
     ['zz3_picox', 'Pico: por dónde asoma', 20, 460, 1, undefined, 3], ['zz3_picoy', 'Pico: cuánto sube', -10, 60, 1, 'Píxeles por encima del centro de la nave', 3],
+    ['zz3_picot', 'Pico: espera antes de asomar', 0, 6, .1, 'Segundos de más entre la 2.ª pasada y el pico, para cambiar de sitio', 3],
+    ['zz3_picod', 'Pico: espera después', 0, 6, .1, 'Segundos de más antes de volver a entrar por arriba', 3],
     ['zz_prob', 'Todas las variantes: probabilidad de bomba', 0, .02, .001, 'Justo encima de ti; baja con la distancia. Los murciélagos: 0,016'],
     ['zz_linea', 'Todas las variantes: hasta qué altura disparan', 100, 560, 1]
   ],
