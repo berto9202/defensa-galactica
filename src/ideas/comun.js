@@ -1,11 +1,14 @@
 // LABORATORIO DE IDEAS: piezas comunes de los enemigos de prueba (src/ideas/*.js).
 // Cada enemigo de ideas es un objeto IDEA_<NOMBRE> con:
 //   id, n (nombre), corto (para su botón), d (descripción), oleadas (1–3), olas (qué trae cada oleada),
-//   D (sus *_DEFAULTS), barras ([clave, texto, mín, máx, paso, nota]), dibujos (sus dibujos: no se comparten),
+//   D (sus *_DEFAULTS), barras ([clave, texto, mín, máx, paso, nota, variante: sin ella sale en todas]), dibujos (sus dibujos: no se comparten),
 //   crear(G, w, c) pone la oleada w · paso(G, c) lo de toda la oleada (opcional) · mover(G, e, c) cada enemigo
 //   golpe(G, e, b, c) cuando una bala tuya le da (opcional: por defecto pierde un golpe de vida)
 //   choca(G, e, c) peligros que no son su dibujo, como un rayo (opcional) · dibujar(x, e, fl, G, c) (opcional)
-// G.ola: estado de la oleada (w, t y lo que guarde cada enemigo). G.ola.pend > 0: aún faltan enemigos por salir.
+//   variantes: qué trae cada una (opcional: sale un selector y crear lee G.ola.v)
+//   huecos(c, v, w): tramos [desde, hasta] donde la nave nunca choca (opcional: sale la casilla "Enseñar los huecos")
+// Balas: las propias van en G.ib (ideaBala); en G.eb, las del juego (bomb… de src/core/enemyShots.js), con su gravedad.
+// G.ola: estado de la oleada (w, v variante, t y lo que guarde cada enemigo). G.ola.pend > 0: aún faltan enemigos por salir.
 // Cada enemigo: e.dead (muere o desaparece) · e.muerto (lo has matado tú) · e.fuera (se ha ido: se escapa)
 // e.oculto (ni se ve ni se toca) · e.intocable (se ve pero tus balas lo atraviesan y no choca)
 import { W, H, PY, TAU } from '../core/base.js';

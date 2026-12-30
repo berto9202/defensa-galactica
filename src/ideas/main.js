@@ -6,6 +6,7 @@ import { snd } from '../core/audio.js';
 import { input, setupInput, placeKnob } from '../core/input.js';
 import { makeWorld, movePlayer, explode, drawShip, stepParticles, drawParticles, stepStars, drawBackground } from '../core/world.js';
 import { SHOT_DEFAULTS, PATTERNS, SHOT_LEVELS, firePlayer, stepPlayerShots, prunePlayerShots, drawPlayerShots } from '../core/playerShots.js';
+import { ENEMY_SHOT_DEFAULTS, stepEnemyShots, pruneEnemyShots, drawEnemyShot, shotHitsShip } from '../core/enemyShots.js';
 import { spriteHitsShip, pointHitsShip } from '../core/collision.js';
 import { IDEAS } from './index.js';
 import { ideaDanar, ideaAcierta, ideaFuera, ideaPintar } from './comun.js';
@@ -16,13 +17,13 @@ const IDL_UNICO = IDEAS.length === 1;   // laboratorio propio de un enemigo (src
 const IDL_POR_ID = Object.fromEntries(IDEAS.map(d => [d.id, d]));
 
 /* tarjetas y barras: salen de la ficha de cada enemigo; valores iniciales desde sus *_DEFAULTS */
-const DEFAULTS = { ...SHOT_DEFAULTS };
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS };
 for (const d of IDEAS) Object.assign(DEFAULTS, d.D);
 $('en').innerHTML = IDEAS.map(d => `<button data-e="${d.id}">${d.n}<small>${d.corto}</small></button>`).join('');
 $('tarjetas').innerHTML = IDEAS.map(d => `<section class="card" id="c_${d.id}" hidden><h2>${d.n}</h2>` +
-  d.barras.map(([k, t, mn, mx, st, nota]) => `<div class="rng"><span>${t}</span><output id="o_${k}"></output><input type="range" id="${k}" min="${mn}" max="${mx}" step="${st}" value="${d.D[k]}">${nota ? `<small>${nota}</small>` : ''}</div>`).join('') +
+  d.barras.map(([k, t, mn, mx, st, nota, va]) => `<div class="rng"${va ? ` data-va="${va}"` : ''}><span>${t}</span><output id="o_${k}"></output><input type="range" id="${k}" min="${mn}" max="${mx}" step="${st}" value="${d.D[k]}">${nota ? `<small>${nota}</small>` : ''}</div>`).join('') +
   '</section>').join('');
-const cfg = { ...SHOT_DEFAULTS };
+const cfg = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS };
 for (const i of document.querySelectorAll('.rng input[type=range]')) {
   const id = i.id, o = $('o_' + id);
   i.value = DEFAULTS[id];
@@ -50,7 +51,7 @@ if (IDL_UNICO) {
 }
 
 /* estado */
-let G = null, def = IDEAS[0], w = 1, T = 0, hits = 0, bajas = 0, escapan = 0, pausa = 0, superadas = 0, deadFlash = 0;
+let G = null, def = IDEAS[0], w = 1, va = 1, T = 0, hits = 0, bajas = 0, escapan = 0, pausa = 0, superadas = 0, deadFlash = 0;
 let pS = 1, pF = 0, lvl = 0;
 const onIn = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(v)));
 const clickOn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
@@ -71,9 +72,24 @@ clickOn('pF', d => { pF = +d.n; pintarDisparo(); });
 function empezar(wn) {
   const P = G ? G.P : null;
   G = makeWorld(); if (P) G.P.x = P.x;
-  G.ib = []; w = wn; G.ola = { w, t: 0 }; pausa = 0; bajas = 0; escapan = 0;
+  G.ib = []; w = wn; G.ola = { w, v: va, t: 0 }; pausa = 0; bajas = 0; escapan = 0;
   def.crear(G, w, cfg);
   onIn('#ol button', 'w', w);
+}
+// Variante del enemigo elegido: solo se ven sus barras y las comunes
+function ponVariante(v) {
+  va = def.variantes ? clamp(v, 1, def.variantes.length) : 1;
+  onIn('#va button', 'v', va);
+  document.querySelectorAll(`#c_${def.id} .rng[data-va]`).forEach(r => { r.hidden = +r.dataset.va !== va; });
+  empezar(1);
+}
+// Huecos: se calculan solo cuando cambia algo
+let huecosDe = '', huecos = [];
+function pintarHuecos() {
+  const clave = def.id + va + w + JSON.stringify(def.barras.map(([k]) => cfg[k]));
+  if (clave !== huecosDe) { huecosDe = clave; huecos = def.huecos(cfg, va, w); }
+  x.fillStyle = '#5df28a55'; for (const [a, b] of huecos) x.fillRect(a, PY - 24, b - a + 1, 48);
+  if (!huecos.length) { x.fillStyle = '#ff5a4e'; x.font = '9px ' + FONT; x.textAlign = 'center'; x.fillText('SIN ZONA FIJA LIBRE', W / 2, PY - 34); }
 }
 function elegir(id) {
   def = IDL_POR_ID[id] || IDEAS[0];
@@ -82,15 +98,18 @@ function elegir(id) {
   $('ol').innerHTML = def.olas.map((t, i) => `<button data-w="${i + 1}">Oleada ${i + 1}<small>${t}</small></button>`).join('');
   $('ol').className = 'lv w' + def.oleadas;
   for (const d of IDEAS) $('c_' + d.id).hidden = d !== def;
+  $('cVar').hidden = !def.variantes; $('lHue').hidden = !def.huecos;
+  $('va').innerHTML = (def.variantes || []).map((t, i) => `<button data-v="${i + 1}">Variante ${i + 1}<small>${t}</small></button>`).join('');
   if (!IDL_UNICO) try { localStorage.setItem(IDL_GUARDA, def.id); } catch (e) { /* sin almacenamiento: no se recuerda */ }
-  empezar(1);
+  ponVariante(1);
 }
 clickOn('en', d => elegir(d.e));
+clickOn('va', d => ponVariante(+d.v));
 clickOn('ol', d => empezar(+d.w));
 $('reset').onclick = () => empezar(w);
 // Ajustes del enemigo elegido: sus barras, la oleada y el disparo si no es el de partida
 function ajustes() {
-  const o = { enemigo: def.id, oleada: w };
+  const o = { enemigo: def.id, ...(def.variantes ? { variante: va } : {}), oleada: w };
   for (const [k] of def.barras) o[k] = cfg[k];
   if (pS !== 1 || pF !== 0) o.disparo = { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] };
   return o;
@@ -144,6 +163,8 @@ function update() {
     b.vx += b.ax; b.vy += b.ay; b.x += b.vx; b.y += b.vy; b.vida--;
     if (P.inv <= 0 && pointHitsShip(P, b.x, b.y)) { b.dead = true; golpe = true; }
   }
+  stepEnemyShots(G, cfg);
+  for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { b.dead = true; golpe = true; }
   // choques con la nave: su dibujo o sus peligros propios (un rayo, una onda…)
   for (const e of G.en) {
     if (e.dead || e.oculto || P.inv > 0) continue;
@@ -152,13 +173,14 @@ function update() {
   for (const e of G.en) if (e.dead) { if (e.muerto) bajas++; else if (e.fuera) escapan++; }
   G.en = G.en.filter(e => !e.dead);
   G.ib = G.ib.filter(b => !b.dead && b.vida > 0 && b.y < H + 30 && b.y > -60 && b.x > -40 && b.x < W + 40);
-  prunePlayerShots(G, W); stepParticles(G);
+  pruneEnemyShots(G); prunePlayerShots(G, W); stepParticles(G);
   if (golpe) return tocado();
   if (!pausa && !G.en.length && !(G.ola.pend > 0)) { pausa = 90; superadas++; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130); }
 }
 
 function draw() {
   drawBackground(x);
+  if (def.huecos && $('hue').checked) pintarHuecos();
   for (const e of G.en) {
     if (e.oculto) continue;
     if (def.dibujar) def.dibujar(x, e, G.fl, G, cfg); else ideaPintar(x, e);
@@ -169,11 +191,12 @@ function draw() {
   }
   drawPlayerShots(x, G);
   for (const b of G.ib) { x.fillStyle = G.fl % 8 < 4 ? b.c : '#fff'; x.beginPath(); x.arc(b.x, b.y, b.r, 0, Math.PI * 2); x.fill(); }
+  for (const b of G.eb) drawEnemyShot(x, b, G.fl);
   drawShip(x, G);
   drawParticles(x, G);
   if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
-  x.fillText(`${def.n.toUpperCase()} · OLEADA ${w}/${def.oleadas}`, 8, 16);
+  x.fillText(`${def.n.toUpperCase()} ${def.variantes ? va + ' ' : ''}· OLEADA ${w}/${def.oleadas}`, 8, 16);
   x.fillStyle = '#9aa3d6'; x.fillText(`BAJAS ${bajas} · SE ESCAPAN ${escapan}`, 8, 30);
   x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
   if (pausa > 0) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡OLEADA SUPERADA!', W / 2, H / 2); }
@@ -193,10 +216,12 @@ function loop(now) {
 const IDL_MOSAICO = { c: null, n: 0 };
 // Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
 window.__ideas = {
-  lista: IDEAS.map(d => ({ id: d.id, n: d.n, oleadas: d.oleadas, claves: Object.keys(d.D), barras: d.barras.map(b => b[0]) })),
+  lista: IDEAS.map(d => ({ id: d.id, n: d.n, oleadas: d.oleadas, variantes: d.variantes ? d.variantes.length : 1, huecos: !!d.huecos, claves: Object.keys(d.D), barras: d.barras.map(b => b[0]) })),
   defaults: DEFAULTS, cfg: () => ({ ...cfg }),
-  elegir, empezar, ajustes,
-  state: () => ({ T, id: def.id, w, hits, bajas, escapan, pausa, superadas, en: G.en.length, ib: G.ib.length, olaT: G.ola.t, pend: G.ola.pend || 0 }),
+  elegir, empezar, ajustes, variante: ponVariante,
+  huecos: (v, wn) => def.huecos(cfg, v, wn),
+  chocaEn: (nave, e) => !e.oculto && !!e.spr && spriteHitsShip({ x: nave }, e.spr, e.x, e.y),   // ¿la nave en esa x tocaría a e?
+  state: () => ({ T, id: def.id, w, va, hits, bajas, escapan, pausa, superadas, en: G.en.length, ib: G.ib.length + G.eb.length, olaT: G.ola.t, pend: G.ola.pend || 0 }),
   world: () => G, manual: on => { manual = on; }, teclas: input.keys,
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   tarjetas: () => [...document.querySelectorAll('#tarjetas > section')].filter(s => !s.hidden).map(s => s.id),

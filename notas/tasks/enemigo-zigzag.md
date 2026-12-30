@@ -1,6 +1,6 @@
 # Enemigo: Zigzagueantes
 
-**Estado:** ficha
+**Estado:** en el laboratorio, Berto lo prueba
 **Rama:** enemigo-zigzag
 **Fecha:** 2026-12-30
 **Trello:** https://trello.com/c/G4ZZAUuZ
@@ -37,12 +37,12 @@
 | Rebotes en la primera pasada | 1 | 2 en la oleada 1; 1 en la 2 | 1 |
 | Pasadas por la zona de la nave | 2 | 2 | 3: la tercera es el pico |
 | Oleadas | simétricas | **no** simétricas | simétricas |
-| Libre siempre en la oleada 3 | el centro, ancho | un hueco estrecho | nada, salvo un par de píxeles en las esquinas: a tiempo |
+| Libre siempre en la oleada 3 | el centro, ancho (x 123–356) | un hueco (x 205–291) y una rendija de 11 px (364–375) | nada: hay que moverse a tiempo |
 
 - **Variante 1:** las dos pasadas cruzan cerca de los lados, así que el centro queda siempre libre.
 - **Variante 2:** la oleada 1 deja un hueco y la 2 deja otro. El de la oleada 3 es **la parte en que coinciden los dos**: quien
   los haya memorizado sabe dónde ponerse.
-- **Variante 3:** cruza por los puntos exactos de la captura, que entre los dos grupos tapan casi todo. El **pico** es una tercera
+- **Variante 3:** cruza por los puntos de la captura, movidos unos 20 px o menos para tapar también las esquinas. El **pico** es una tercera
   pasada: asoman un momento por abajo, donde no les puedes dar, y se esconden. Quita la zona segura del centro. En el
   laboratorio se puede apagar para comparar.
 
@@ -52,8 +52,10 @@
 - **Cómo se comprueba:** `tools/probar.mjs` calcula en cada paso a qué sitios puede llegar la nave sin chocar, contando
   su velocidad real, con ningún enemigo eliminado y con distintos desfases entre los dos grupos. Si en algún momento no
   queda ninguno, la prueba falla. Mide los choques con los enemigos; las bombas son al azar y van aparte.
-- **Probado ya en una simulación con los números de arriba y 25 desfases:** se cumple en todas las oleadas. En la última de la
-  3 también, pero por muy poco: hay momentos con solo 8 px de margen.
+- **Medido en el laboratorio con los dibujos reales y 7 desfases:** se cumple en todas las oleadas, también en la última de la 3.
+  En el peor momento de esa quedan 175 px alcanzables, repartidos por la pantalla y cambiando de sitio.
+- **Pegarse a la pared no vale:** con los primeros cruces de esta ficha, las esquinas quedaban libres siempre en la oleada 3 de las
+  tres variantes. Por eso se han movido un poco los cruces. La prueba también lo vigila.
 - **En el laboratorio**, una casilla "Enseñar los huecos" pinta abajo las zonas libres. Así, al mover una barra se ve si has
   cerrado el hueco.
 
@@ -74,13 +76,13 @@ Cada variante, después de los murciélagos de su mismo número: Murciélagos 1 
 - **Hay rocas sueltas, como en los demás niveles** (Berto, 2026-12-30). Una roca puede tapar el hueco un momento; se puede
   romper de un disparo. La prueba del hueco no las cuenta.
 
-- **Aprobada:** ☐
+- **Aprobada:** ☑ 2026-12-30 (Berto movió la tarjeta en Trello)
 
 ## Checklist
-- [ ] `src/ideas/zigzag.js` con las 3 variantes y sus `ZZ_DEFAULTS`
-- [ ] Laboratorio propio con selector de variante y "Enseñar los huecos"; las barras arrancan con los `*_DEFAULTS`
-- [ ] Prueba del hueco en `tools/probar.mjs` (y que falla si se cierra a propósito)
-- [ ] `node tools/probar.mjs` en verde, con su laboratorio incluido
+- [x] `src/ideas/zigzag.js` con las 3 variantes y sus `ZZ_DEFAULTS`
+- [x] Laboratorio propio con selector de variante y "Enseñar los huecos"; las barras arrancan con los `*_DEFAULTS`
+- [x] Prueba del hueco en `tools/probar.mjs` (y que falla si se cierra a propósito)
+- [x] `node tools/probar.mjs` en verde, con su laboratorio incluido
 - [ ] Berto pega los ajustes y pasan a `ZZ_DEFAULTS`
 - [ ] Módulo pasado a `src/enemies/` y añadido a `src/levels.js`; el bot limpia todas sus oleadas
 - [ ] `node tools/probar.mjs` en verde al final
@@ -88,9 +90,30 @@ Cada variante, después de los murciélagos de su mismo número: Murciélagos 1 
 ## Ajustes de Berto
 
 ## Pruebas
+2026-12-30, `node tools/probar.mjs --capturas` (extracto):
+```
+  ✔ enemigo-zigzag: solo sale Zigzagueantes, con sus barras y sin selector
+  ✔ enemigo-zigzag: las barras arrancan con sus *_DEFAULTS y copia sus ajustes
+  ✔ enemigo-zigzag: el bot acaba sus oleadas (V1 O1 13 s, V1 O2 13 s, V1 O3 41 s, V2 O1 14 s, V2 O2 9 s, V2 O3 14 s, V3 O1 125 s, V3 O2 125 s, V3 O3 98 s)
+  ✔ enemigo-zigzag variante 1: se puede esquivar sin eliminar a nadie (O1 mín 351 px, fijas 18–18 y 112–356 · O2 mín 352 px, fijas 123–367 y 461–462 · O3 mín 258 px, fijas 123–356)
+  ✔ enemigo-zigzag variante 1: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 1: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 2: se puede esquivar sin eliminar a nadie (O1 mín 339 px, fijas 116–291 y 364–462 · O2 mín 386 px, fijas 18–106 y 205–375 · O3 mín 280 px, fijas 205–291 y 364–375)
+  ✔ enemigo-zigzag variante 2: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 2: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 3: se puede esquivar sin eliminar a nadie (O1 mín 316 px, fijas 18–121 y 208–233 y 316–352 · O2 mín 316 px, fijas 127–163 y 246–271 y 358–462 · O3 mín 175 px, fijas ninguna)
+  ✔ enemigo-zigzag variante 3: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag: la prueba de los huecos falla si se tapa toda la pantalla
+  ✔ enemigo-zigzag: sin errores en la consola
+✔ Todo correcto
+```
+- Capturas miradas: la portada del laboratorio con el selector de variantes y la oleada 3 de la variante 3 (los dos grupos en
+  espejo y el aviso "SIN ZONA FIJA LIBRE").
+- El bot tarda 2 minutos en la variante 3 con el disparo inicial: apunta a donde están, no a donde van. No mide la dificultad
+  para una persona; eso lo dice Berto.
 
 ## Fuera de alcance
 - El balance de fichas con tres niveles más: se verá con los niveles puestos.
 
 ## Siguiente paso
-Berto revisa la ficha en Trello: comenta cambios o mueve la tarjeta a *Spec aprobada*.
+Berto prueba `/lab/enemigo-zigzag`, pega los ajustes en la tarjeta y la mueve a *Lab aprobado*.

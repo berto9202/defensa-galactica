@@ -123,8 +123,10 @@ button:disabled{opacity:.35;cursor:default;border-color:#4a52b8}
     <section class="card" id="cSel"><h2 id="tSel">Enemigos</h2>
       <div class="lv" id="en"></div>
       <p id="desc"></p>
+      <div id="cVar" hidden><h2 style="margin-top:14px">Variantes</h2><div class="lv w3" id="va"></div></div>
       <h2 style="margin-top:14px">Oleadas</h2>
       <div class="lv" id="ol"></div>
+      <label class="chk" id="lHue" hidden><input type="checkbox" id="hue"> Enseñar los huecos (en verde: con el centro de la nave ahí, nunca chocas con ellos)</label>
       <div class="row"><button id="reset">Empezar de cero</button><button id="copy">Copiar ajustes para Claude</button></div>
     </section>
     <div id="tarjetas"></div>
@@ -464,15 +466,177 @@ function drawCollisionZones(x, G, enemySprite) {
   x.restore();
 }
 
+// ── src/core/enemyShots.js ──
+// Balas enemigas. Todas caen con la misma gravedad (eg).
+//  · bomba: se lanza en horizontal hacia el jugador con alcance corto, sin impulso vertical
+//  · dirigida: tiro parabólico calculado para caer donde está el jugador
+//  · con inercia: hereda el movimiento del enemigo (solo en el laboratorio)
+
+const ENEMY_SHOT_DEFAULTS = { eg: .05, eh: 1, ev: .5 };
+
+function shotCounts(G) {
+  let bombs = 0; for (const b of G.eb) if (b.bomb) bombs++;
+  return { bombs, other: G.eb.length - bombs };
+}
+
+// cfg.treach: alcance lateral máximo · cfg.tdrag: frenado lateral por fotograma
+function bomb(G, e, cfg) {
+  const r = clamp(G.P.x - e.x, -cfg.treach, cfg.treach);
+  G.eb.push({ x: e.x, y: e.y + 8, vx: r * (1 - cfg.tdrag), vy: 0, dr: cfg.tdrag, bomb: 1 });
+  snd(240, .06, 'triangle', .015);
+}
+
+// cfg.bas: velocidad media · cfg.bacc: puntería (1 = exacta)
+function aimShot(G, e, cfg) {
+  const tx = G.P.x + (Math.random() - .5) * (1 - cfg.bacc) * 160, dx = tx - e.x, dy = Math.max(20, PY - e.y - 10);
+  const g = Math.max(.005, cfg.eg);
+  // nunca sale hacia arriba: el vuelo no dura más que una caída libre desde parado
+  const t = Math.max(10, Math.min(Math.hypot(dx, dy) / cfg.bas, Math.sqrt(2 * dy / g)));
+  G.eb.push({ x: e.x, y: e.y + 10, vx: dx / t, vy: (dy - .5 * g * t * t) / t, a: 1 });
+  snd(320, .05, 'square', .015);
+}
+
+function inertiaShot(G, e, cfg) {
+  G.eb.push({ x: e.x, y: e.y + 10, vx: e.vx * cfg.eh, vy: cfg.ev + e.vy * cfg.eh });
+  snd(300, .05, 'triangle', .02);
+}
+
+function stepEnemyShots(G, cfg) {
+  for (const b of G.eb) { if (b.dr) b.vx *= b.dr; b.x += b.vx; b.y += b.vy; b.vy += cfg.eg; }
+}
+
+function pruneEnemyShots(G) {
+  G.eb = G.eb.filter(b => !b.dead && b.y < H + 10 && b.x > -20 && b.x < W + 20);
+}
+
+// bombLook: dibuja como bomba también las balas con inercia
+function drawEnemyShot(x, b, fl, bombLook) {
+  if (b.bomb || (bombLook && !b.a)) {
+    x.save(); x.translate(b.x, b.y); x.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2);
+    x.fillStyle = '#6b5a8a'; x.fillRect(-4, -9, 2, 4); x.fillRect(2, -9, 2, 4);
+    x.fillStyle = '#c9b7ff'; x.beginPath(); x.ellipse(0, 0, 3.5, 7, 0, 0, TAU); x.fill();
+    x.fillStyle = fl % 10 < 5 ? '#ff5a4e' : '#ffd23f'; x.beginPath(); x.arc(0, 5, 2.5, 0, TAU); x.fill();
+    x.restore();
+  } else {
+    x.fillStyle = fl % 8 < 4 ? '#ff5a4e' : '#ffb3ad'; x.beginPath(); x.arc(b.x, b.y, 3, 0, TAU); x.fill();
+  }
+}
+
+// Choque con la nave: mata si el centro de la bala cae sobre un píxel de la nave (ver collision.js)
+const shotHitsShip = (b, P) => pointHitsShip(P, b.x, b.y);
+
+// ── src/enemies/murcielago.js ──
+// ENEMIGO: murciélagos verdes (niveles 1, 2 y 3 del juego).
+// Recorrido: cruzan rápido por arriba, desaparecen y salen desde abajo bajo el vértice de una Λ
+// pegada al borde; la Λ se va abriendo hasta su medida. Oleada 1 desde la derecha, 2 en espejo, 3 las dos.
+// Variantes: 1 solo bombas · 2 bombas + balas dirigidas · 3 como la 2 y además la Λ se desplaza en ola.
+
+// Valores cerrados en el laboratorio (las claves coinciden con los ids de sus barras)
+const BAT_DEFAULTS = {
+  // hilera y recorrido
+  bn: 12,      // murciélagos en la hilera
+  bsp: 70,     // separación entre ellos (píxeles de recorrido)
+  bv: 3.5,     // velocidad
+  bxs: 2.25,   // multiplicador de velocidad en la travesía de arriba
+  by: 30,      // altura de la travesía y del vértice
+  bd: .95,     // profundidad de la Λ (fracción de la pantalla)
+  bo: 110,     // apertura de la pata de fuera
+  ba: 110,     // apertura de la pata de dentro
+  bk: 0,       // vueltas antes de irse (0 = no se van)
+  bopn: 3,     // vueltas hasta que la Λ se abre del todo
+  // bombas (todas las variantes)
+  tfm: .016,   // probabilidad máxima por fotograma, justo encima del jugador
+  trng: 120,   // distancia horizontal D: a D la probabilidad es la mitad, a 2D un cuarto…
+  treach: 80,  // alcance lateral de la bomba
+  tdrag: .94,  // frenado lateral
+  bcd: 40,     // pausa mínima entre bombas de cada murciélago
+  ecap: 12,    // máximo de bombas en pantalla
+  // balas dirigidas (variantes 2 y 3)
+  bline: 300,  // por debajo de esta altura no apuntan
+  brng: 200, bfar: .1,          // más probables cuanto más cerca en horizontal
+  acap: 5, acd: 90,             // máximo en pantalla y pausa por murciélago
+  bas: 3, bacc: .85,            // velocidad media y puntería
+  bf0: 0, bf1: .004, bf2: .02,  // frecuencia cruzando, bajando y subiendo
+  // ola (variante 3)
+  bwa: 320, bwp: 3              // desplazamiento de la Λ y duración en vueltas
+};
+
+// Opciones de comportamiento (el laboratorio las cambia; el juego usa estas)
+const BAT_OPTIONS = { variant: 1, mode: 'abajo', exit: 'abajo', open: true, eyes: true };
+const BAT_VARIANT_NAMES = ['', 'Murciélagos', 'Murciélagos que apuntan', 'Murciélagos que apuntan y se desplazan'];
+
+// Dos fotogramas de aleteo; los ojos cambian de color según la variante (rojo, azul, rosa)
+const BAT_ROWS = [
+  ["d...........d", "gd.........dg", ".ggg.g.g.ggg.", "..ggggggggg..", "...grgggrg...", "....ggggg....", ".....g.g....."],
+  ["....g...g....", "...ggggggg...", ".gggrgggrggg.", "dgggggggggggd", "dg..ggggg..gd", "d....ggg....d", "......g......"]
+];
+const BAT_EYES = ['r', 'r', 'B', 'm'];
+const BAT_SPRITES = {};
+for (const c of ['r', 'B', 'm']) BAT_SPRITES[c] = BAT_ROWS.map(rows => spr(rows.map(l => l.replace(/r/g, c))));
+
+// Posición en el recorrido de la oleada que entra por la derecha (la de la izquierda es su espejo).
+// Tramos de la Λ: 0 baja fuera, 1 sube fuera, 2 baja dentro, 3 sube dentro.
+// Devuelve [x, y, fase (0 cruzando, 1 bajando, 2 subiendo), se ha ido]
+function batPos(s, cfg, o) {
+  const y0 = cfg.by, pk = 40, dy = cfg.bd * H, lo = Math.hypot(cfg.bo, dy), li = Math.hypot(cfg.ba, dy), cyc = 2 * lo + 2 * li, B = o.mode === 'abajo';
+  const L0 = (B ? W + 80 : W + 40 - pk) / cfg.bxs;
+  if (s < L0) return [W + 40 - s * cfg.bxs, y0, 0, 0];
+  const off = B ? 2 * lo + li : 0, u = off + s - L0, E = o.exit === 'fuera' ? 0 : 2 * lo, X = E + cyc * (cfg.bk - (E > off ? 1 : 0));
+  const pw = o.variant === 3 ? pk + cfg.bwa * (.5 - .5 * Math.cos(TAU * (s - L0) / (cfg.bwp * cyc))) : pk;
+  const k = o.open ? Math.min(1, Math.max(0, s - L0) / (cfg.bopn * cyc)) : 1;
+  if (cfg.bk > 0 && u >= X) {
+    const d = u - X, ox = (E ? cfg.ba / li : -cfg.bo / lo) * k, x0 = pw + ox * d, y = y0 + dy / (E ? li : lo) * d;
+    return [x0, y, 1, (y > H + 40 || x0 < -40) ? 1 : 0];
+  }
+  const c = u % cyc; let t, side, ph;
+  if (c < lo) { t = c / lo; side = -1; ph = 1; }
+  else if (c < 2 * lo) { t = 1 - (c - lo) / lo; side = -1; ph = 2; }
+  else if (c < 2 * lo + li) { t = (c - 2 * lo) / li; side = 1; ph = 1; }
+  else { t = 1 - (c - 2 * lo - li) / li; side = 1; ph = 2; }
+  return [pw + side * (side < 0 ? cfg.bo : cfg.ba) * k * t, y0 + dy * t, ph, 0];
+}
+
+// Oleada 1: desde la derecha · 2: en espejo · 3: las dos. delay retrasa la entrada (en píxeles de recorrido)
+function spawnBatWave(G, wave, cfg, delay = 0) {
+  for (const m of wave === 3 ? [0, 1] : [wave === 2 ? 1 : 0])
+    for (let i = 0; i < cfg.bn; i++)
+      G.en.push({ k: 'bat', m, i, s: -i * cfg.bsp - delay, x: -99, y: -99, vx: 0, vy: 0, hp: 1, ph: 0, cd: 0, cdb: 0 });
+  snd(220, .3, 'triangle', .04, 200);
+}
+
+// Mueve un murciélago y decide si dispara
+function updateBat(G, e, cfg, o) {
+  const P = G.P, px0 = e.x, py0 = e.y;
+  e.s += cfg.bv;
+  const r = batPos(e.s, cfg, o);
+  e.x = e.m ? W - r[0] : r[0]; e.y = r[1]; e.ph = r[2];
+  if (r[3]) e.dead = true;
+  e.vx = e.x - px0; e.vy = e.y - py0;
+  e.spr = BAT_SPRITES[o.eyes ? BAT_EYES[o.variant] : 'r'][((G.fl >> 3) + e.i) % 2];
+
+  const vis = e.x > 10 && e.x < W - 10 && e.y > 0, n = shotCounts(G);
+  // bombas: probabilidad = máxima × 0,5^(distancia horizontal ÷ D)
+  if (e.cdb > 0) e.cdb--;
+  else if (vis && e.y < PY - 30 && n.bombs < cfg.ecap && Math.random() < cfg.tfm * Math.pow(.5, Math.abs(P.x - e.x) / cfg.trng)) { bomb(G, e, cfg); e.cdb = cfg.bcd; }
+  // balas dirigidas: solo por encima de la línea de puntería
+  if (o.variant > 1) {
+    if (e.cd > 0) e.cd--;
+    else if (vis && e.y <= cfg.bline && n.other < cfg.acap && Math.random() < [cfg.bf0, cfg.bf1, cfg.bf2][e.ph] * Math.max(cfg.bfar, 1 - Math.abs(P.x - e.x) / cfg.brng)) { aimShot(G, e, cfg); e.cd = cfg.acd; }
+  }
+}
+
 // ── src/ideas/comun.js ──
 // LABORATORIO DE IDEAS: piezas comunes de los enemigos de prueba (src/ideas/*.js).
 // Cada enemigo de ideas es un objeto IDEA_<NOMBRE> con:
 //   id, n (nombre), corto (para su botón), d (descripción), oleadas (1–3), olas (qué trae cada oleada),
-//   D (sus *_DEFAULTS), barras ([clave, texto, mín, máx, paso, nota]), dibujos (sus dibujos: no se comparten),
+//   D (sus *_DEFAULTS), barras ([clave, texto, mín, máx, paso, nota, variante: sin ella sale en todas]), dibujos (sus dibujos: no se comparten),
 //   crear(G, w, c) pone la oleada w · paso(G, c) lo de toda la oleada (opcional) · mover(G, e, c) cada enemigo
 //   golpe(G, e, b, c) cuando una bala tuya le da (opcional: por defecto pierde un golpe de vida)
 //   choca(G, e, c) peligros que no son su dibujo, como un rayo (opcional) · dibujar(x, e, fl, G, c) (opcional)
-// G.ola: estado de la oleada (w, t y lo que guarde cada enemigo). G.ola.pend > 0: aún faltan enemigos por salir.
+//   variantes: qué trae cada una (opcional: sale un selector y crear lee G.ola.v)
+//   huecos(c, v, w): tramos [desde, hasta] donde la nave nunca choca (opcional: sale la casilla "Enseñar los huecos")
+// Balas: las propias van en G.ib (ideaBala); en G.eb, las del juego (bomb… de src/core/enemyShots.js), con su gravedad.
+// G.ola: estado de la oleada (w, v variante, t y lo que guarde cada enemigo). G.ola.pend > 0: aún faltan enemigos por salir.
 // Cada enemigo: e.dead (muere o desaparece) · e.muerto (lo has matado tú) · e.fuera (se ha ido: se escapa)
 // e.oculto (ni se ve ni se toca) · e.intocable (se ve pero tus balas lo atraviesan y no choca)
 
@@ -514,42 +678,124 @@ function ideaPintar(x, e, s = e.spr) {
 }
 
 // ── src/ideas/zigzag.js ──
-// IDEA: Zigzagueantes. Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo
-// sin volver. Oleada 2: dos columnas que se cruzan. Oleada 3: zigzag más ancho y disparan en algunos giros.
+// ENEMIGO EN PRUEBAS: Zigzagueantes (notas/tasks/enemigo-zigzag.md). Una fila entra por arriba, rebota en la pared,
+// cruza por donde está la nave, rodea la pantalla por fuera, vuelve a entrar por el lateral y cruza por otro punto.
+// Ronda de eliminación: repiten el recorrido hasta que caen todos. Oleada 1: grupo de la izquierda · 2: el de la
+// derecha · 3: los dos. Variantes: 1 lenta, con el centro libre · 2 cada grupo por su camino, la oleada 3 deja libre
+// lo que dejan las dos primeras · 3 la más rápida, con una tercera pasada: el pico que asoma por abajo.
+// Regla: siempre se puede esquivar sin eliminar a nadie, salvo quizá en la oleada 3 de la variante 3 (la mide probar.mjs).
 
-const ZZ_DEFAULTS = { zz_n: 8, zz_vy: 1.6, zz_amp: 90, zz_per: 1.6, zz_sep: 34, zz_tiro: .5, zz_vb: 3 };
-const ZZ_SPR = spr(["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."]);
-// Onda en triángulo, de −1 a 1: los giros son secos
-const zzTri = s => { const f = s - Math.floor(s); return f < .5 ? 4 * f - 1 : 3 - 4 * f; };
+// zz1_, zz2_ y zz3_: valores de cada variante. a y b: x por donde cruzan la altura de la nave en la 1.ª y la 2.ª pasada.
+// En las variantes 1 y 3 el grupo de la derecha es el espejo; en la 2 lleva sus propios valores (…d).
+const ZZ_DEFAULTS = {
+  zz_prob: .004,    // probabilidad máxima de bomba por fotograma, justo encima del jugador (la de los murciélagos ÷ 4)
+  zz_linea: 387,    // por debajo de esta altura no disparan
+  zz1_n: 8, zz1_v: 2.6, zz1_sep: 55, zz1_y: 354, zz1_reb: 1, zz1_a: 70, zz1_b: 410,
+  zz2_n: 8, zz2_v: 3.8, zz2_sep: 95, zz2_y: 354, zz2_reb: 2, zz2_a: 62, zz2_b: 330, zz2_rebd: 1, zz2_ad: 418, zz2_bd: 160,
+  zz3_n: 10, zz3_v: 4.8, zz3_sep: 85, zz3_y: 354, zz3_reb: 1, zz3_a: 170, zz3_b: 405,
+  zz3_pico: 1, zz3_picox: 275, zz3_picoy: 12   // pico: 1 sí, 0 no · por dónde asoma · cuánto sube por encima del centro de la nave
+};
+const ZZ_FILAS = ["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."];
+const ZZ_SPR = [['c', 'b'], ['o', 'y'], ['m', 'p']].map(([c, b]) => spr(ZZ_FILAS.map(l => l.replace(/[cb]/g, k => k === 'c' ? c : b))));
+const ZZ_X0 = 65, ZZ_PARED = 20, ZZ_FONDO = PY + 74;   // entrada por arriba, distancia de la pared al rebotar y altura a la que ya no se ven
+const ZZ_FUERA = 220;                                   // recorrido escondido entre una pasada y la siguiente
+
+// Recorrido del grupo de la izquierda: una lista de pasadas, cada una con sus puntos [x, y]
+function zzRuta(reb, a, b, y2, pico, alto) {
+  const xs = [ZZ_X0]; let dir = 1, ancho = 0;
+  for (let i = 0; i < reb; i++) { const p = dir > 0 ? W - ZZ_PARED : ZZ_PARED; ancho += Math.abs(p - xs[i]); xs.push(p); dir = -dir; }
+  ancho += Math.abs(a - xs[reb]);
+  const k = ancho / (PY + 20), una = [[ZZ_X0, -20]];    // k: cuánto van de lado por cada píxel que bajan
+  for (let i = 1; i <= reb; i++) una.push([xs[i], una[i - 1][1] + Math.abs(xs[i] - xs[i - 1]) / k]);
+  una.push([a + Math.sign(a - xs[reb]) * (ZZ_FONDO - PY) * k, ZZ_FONDO]);
+  const lado = dir < 0 ? -15 : W + 15;                  // vuelven a entrar por el lado hacia el que se iban
+  const r = [una, [[lado, y2], [b + (b - lado) / (PY - y2) * (ZZ_FONDO - PY), ZZ_FONDO]]];
+  if (pico !== null) r.push([[pico - 45, ZZ_FONDO], [pico, PY - alto], [pico + 45, ZZ_FONDO]]);
+  return r;
+}
+const zzLargo = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+
+// Recorrido del grupo g (0 izquierda, 1 derecha) de la variante v
+function zzRutaDe(c, v, g) {
+  const k = n => c[`zz${v}_${n}`], pico = v === 3 && k('pico') ? k('picox') : null;
+  const r = g && v === 2 ? zzRuta(k('rebd'), W - k('ad'), W - k('bd'), k('y'), null, 0) : zzRuta(k('reb'), k('a'), k('b'), k('y'), pico, k('picoy'));
+  const pasadas = g ? r.map(p => p.map(([x, y]) => [W - x, y])) : r;
+  return { pasadas, largo: pasadas.reduce((l, p) => l + zzLargo(p) + ZZ_FUERA, 0) };
+}
+// Punto a s píxeles del principio del recorrido, o null si va por fuera de la pantalla
+function zzPunto(ruta, s) {
+  for (const p of ruta.pasadas) {
+    for (let i = 1; i < p.length; i++) {
+      const [x0, y0] = p[i - 1], [x1, y1] = p[i], l = Math.hypot(x1 - x0, y1 - y0);
+      if (s < l) return [x0 + (x1 - x0) * s / l, y0 + (y1 - y0) * s / l];
+      s -= l;
+    }
+    if ((s -= ZZ_FUERA) < 0) return null;
+  }
+  return null;
+}
+const zzGrupos = w => w === 3 ? [0, 1] : [w - 1];
+
+// Zonas fijas donde la nave nunca choca con ellos: tramos [desde, hasta] del centro de la nave
+function zzHuecos(c, v, w) {
+  const libre = new Uint8Array(W).fill(1), P = { x: 0 }, s0 = ZZ_SPR[v - 1];
+  for (const g of zzGrupos(w)) {
+    const ruta = zzRutaDe(c, v, g);
+    for (let s = 0; s < ruta.largo; s++) {
+      const q = zzPunto(ruta, s); if (!q || Math.abs(q[1] - PY) > 40) continue;
+      for (let x = Math.max(18, Math.floor(q[0]) - 40); x <= Math.min(W - 18, q[0] + 40); x++) if (libre[x]) { P.x = x; if (spriteHitsShip(P, s0, q[0], q[1])) libre[x] = 0; }
+    }
+  }
+  const zonas = [];
+  for (let x = 18; x <= W - 18; x++) if (libre[x]) { if (x > 18 && libre[x - 1]) zonas[zonas.length - 1][1] = x; else zonas.push([x, x]); }
+  return zonas;
+}
+
+const zzBarras = (v, sim) => [
+  [`zz${v}_n`, 'Naves por grupo', 3, 16, 1], [`zz${v}_v`, 'Velocidad', 1, 8, .1, 'Los murciélagos van a 3,5'],
+  [`zz${v}_sep`, 'Separación entre naves', 25, 160, 5],
+  [`zz${v}_reb`, sim ? 'Rebotes de la 1.ª pasada' : 'Grupo de la izquierda: rebotes de la 1.ª pasada', 1, 3, 1],
+  [`zz${v}_a`, sim ? '1.ª pasada: por dónde cruza' : 'Grupo de la izquierda: 1.ª pasada, por dónde cruza', 20, 460, 1, 'A la altura de la nave: 0 es el borde izquierdo y 480 el derecho' + (sim ? '. El otro grupo va en espejo' : '')],
+  [`zz${v}_b`, sim ? '2.ª pasada: por dónde cruza' : 'Grupo de la izquierda: 2.ª pasada, por dónde cruza', 20, 460, 1],
+  ...(sim ? [] : [[`zz${v}_rebd`, 'Grupo de la derecha: rebotes de la 1.ª pasada', 1, 3, 1],
+    [`zz${v}_ad`, 'Grupo de la derecha: 1.ª pasada, por dónde cruza', 20, 460, 1], [`zz${v}_bd`, 'Grupo de la derecha: 2.ª pasada, por dónde cruza', 20, 460, 1]]),
+  [`zz${v}_y`, '2.ª pasada: altura a la que entran por el lateral', 100, 480, 1]
+].map(b => [...b.slice(0, 5), b[5], v]);
 
 const IDEA_ZIGZAG = {
-  id: 'zigzag', n: 'Zigzagueantes', corto: 'bajan en zigzag y salen por abajo',
-  d: 'Bajan una detrás de otra por el mismo camino en zigzag, con giros secos, y salen por abajo sin volver. Un golpe basta.',
-  oleadas: 3, olas: ['una columna', 'dos columnas cruzadas', 'zigzag ancho: disparan al girar'],
+  id: 'zigzag', n: 'Zigzagueantes', corto: 'rebotan en la pared y cruzan dos veces por tu zona',
+  d: 'Bajan en fila, rebotan en la pared y cruzan por tu zona. Rodean la pantalla por fuera, entran por el lateral y vuelven a cruzar por otro punto. No se van hasta que los eliminas: aprende dónde colocarte.',
+  oleadas: 3, olas: ['grupo de la izquierda', 'grupo de la derecha', 'los dos a la vez'],
+  variantes: ['lenta: el centro queda libre', 'cada oleada enseña un hueco', 'la más rápida, con el pico'],
   D: ZZ_DEFAULTS,
   barras: [
-    ['zz_n', 'Naves por columna', 3, 16, 1], ['zz_vy', 'Velocidad de bajada', .5, 4, .1],
-    ['zz_amp', 'Anchura del zigzag', 20, 200, 5, 'Píxeles a cada lado del centro'], ['zz_per', 'Segundos por vaivén', .4, 4, .1],
-    ['zz_sep', 'Separación entre naves', 18, 80, 2], ['zz_tiro', 'Oleada 3: probabilidad de disparar en un giro', 0, 1, .05],
-    ['zz_vb', 'Oleada 3: velocidad de la bala', 1, 6, .25]
+    ...zzBarras(1, true), ...zzBarras(2, false), ...zzBarras(3, true),
+    ['zz3_pico', '3.ª pasada: el pico (1 sí, 0 no)', 0, 1, 1, 'Asoman por abajo: ahí no les puedes dar', 3],
+    ['zz3_picox', 'Pico: por dónde asoma', 20, 460, 1, undefined, 3], ['zz3_picoy', 'Pico: cuánto sube', -10, 60, 1, 'Píxeles por encima del centro de la nave', 3],
+    ['zz_prob', 'Todas las variantes: probabilidad de bomba', 0, .02, .001, 'Justo encima de ti; baja con la distancia. Los murciélagos: 0,016'],
+    ['zz_linea', 'Todas las variantes: hasta qué altura disparan', 100, 560, 1]
   ],
-  dibujos: [ZZ_SPR],
+  dibujos: ZZ_SPR,
+  huecos: zzHuecos,
   crear(G, w, c) {
-    const amp = c.zz_amp * (w === 3 ? 1.4 : 1);
-    const cols = w === 2 ? [[W * .3, 0], [W * .7, .5]] : [[clamp(rnd(amp + 20, W - amp - 20), 40, W - 40), 0]];
-    for (const [cx, fase] of cols) for (let i = 0; i < c.zz_n; i++) {
-      ideaNuevo(G, 'zz', cx, -20 - i * c.zz_sep, { cx, fase, amp, tira: w === 3, spr: ZZ_SPR, caja: { hitW: 12, hitH: 10 } });
-    }
+    const v = G.ola.v;
+    for (const g of zzGrupos(w)) for (let i = 0; i < c[`zz${v}_n`]; i++)
+      ideaNuevo(G, 'zz', W / 2, -30, { g, s: -i * c[`zz${v}_sep`], cdb: 0, oculto: true, spr: ZZ_SPR[v - 1], caja: { hitW: 12, hitH: 10 } });
   },
+  paso(G, c) { G.ola.rutas = [0, 1].map(g => zzRutaDe(c, G.ola.v, g)); },
   mover(G, e, c) {
-    e.y += c.zz_vy;
-    // la posición depende de la altura: todas pasan por el mismo camino
-    const s = Math.max(0, e.y) / (c.zz_vy * c.zz_per * 60) + e.fase, x0 = e.x;
-    e.x = clamp(e.cx + e.amp * zzTri(s), 12, W - 12);
-    e.rot = clamp((x0 - e.x) * .25, -.7, .7);   // se inclina hacia donde va
-    const tramo = Math.floor(2 * s);
-    if (e.tramo !== undefined && tramo !== e.tramo && e.tira && e.y > 0 && e.y < 420 && Math.random() < c.zz_tiro) ideaApunta(G, e, c.zz_vb, { c: '#36d6ff' });
-    e.tramo = tramo;
+    const v = G.ola.v, ruta = G.ola.rutas[e.g];
+    e.s += c[`zz${v}_v`];
+    // la vuelta nunca es más corta que la fila: así la cabeza no se mete entre los últimos
+    const vuelta = Math.max(ruta.largo, c[`zz${v}_n`] * c[`zz${v}_sep`]);
+    if (e.s >= vuelta) e.s -= vuelta;
+    const q = e.s < 0 ? null : zzPunto(ruta, e.s);
+    e.oculto = !q;
+    [e.x, e.y] = q || [W / 2, -30];
+    // bombas: las mismas que los murciélagos de la variante 1
+    const B = BAT_DEFAULTS;
+    if (e.cdb > 0) e.cdb--;
+    else if (q && e.y > 0 && e.y < c.zz_linea && shotCounts(G).bombs < B.ecap && Math.random() < c.zz_prob * Math.pow(.5, Math.abs(G.P.x - e.x) / B.trng)) { bomb(G, e, B); e.cdb = B.bcd; }
   }
 };
 
@@ -566,13 +812,13 @@ const IDL_UNICO = IDEAS.length === 1;   // laboratorio propio de un enemigo (src
 const IDL_POR_ID = Object.fromEntries(IDEAS.map(d => [d.id, d]));
 
 /* tarjetas y barras: salen de la ficha de cada enemigo; valores iniciales desde sus *_DEFAULTS */
-const DEFAULTS = { ...SHOT_DEFAULTS };
+const DEFAULTS = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS };
 for (const d of IDEAS) Object.assign(DEFAULTS, d.D);
 $('en').innerHTML = IDEAS.map(d => `<button data-e="${d.id}">${d.n}<small>${d.corto}</small></button>`).join('');
 $('tarjetas').innerHTML = IDEAS.map(d => `<section class="card" id="c_${d.id}" hidden><h2>${d.n}</h2>` +
-  d.barras.map(([k, t, mn, mx, st, nota]) => `<div class="rng"><span>${t}</span><output id="o_${k}"></output><input type="range" id="${k}" min="${mn}" max="${mx}" step="${st}" value="${d.D[k]}">${nota ? `<small>${nota}</small>` : ''}</div>`).join('') +
+  d.barras.map(([k, t, mn, mx, st, nota, va]) => `<div class="rng"${va ? ` data-va="${va}"` : ''}><span>${t}</span><output id="o_${k}"></output><input type="range" id="${k}" min="${mn}" max="${mx}" step="${st}" value="${d.D[k]}">${nota ? `<small>${nota}</small>` : ''}</div>`).join('') +
   '</section>').join('');
-const cfg = { ...SHOT_DEFAULTS };
+const cfg = { ...SHOT_DEFAULTS, ...ENEMY_SHOT_DEFAULTS };
 for (const i of document.querySelectorAll('.rng input[type=range]')) {
   const id = i.id, o = $('o_' + id);
   i.value = DEFAULTS[id];
@@ -600,7 +846,7 @@ if (IDL_UNICO) {
 }
 
 /* estado */
-let G = null, def = IDEAS[0], w = 1, T = 0, hits = 0, bajas = 0, escapan = 0, pausa = 0, superadas = 0, deadFlash = 0;
+let G = null, def = IDEAS[0], w = 1, va = 1, T = 0, hits = 0, bajas = 0, escapan = 0, pausa = 0, superadas = 0, deadFlash = 0;
 let pS = 1, pF = 0, lvl = 0;
 const onIn = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(v)));
 const clickOn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset); });
@@ -621,9 +867,24 @@ clickOn('pF', d => { pF = +d.n; pintarDisparo(); });
 function empezar(wn) {
   const P = G ? G.P : null;
   G = makeWorld(); if (P) G.P.x = P.x;
-  G.ib = []; w = wn; G.ola = { w, t: 0 }; pausa = 0; bajas = 0; escapan = 0;
+  G.ib = []; w = wn; G.ola = { w, v: va, t: 0 }; pausa = 0; bajas = 0; escapan = 0;
   def.crear(G, w, cfg);
   onIn('#ol button', 'w', w);
+}
+// Variante del enemigo elegido: solo se ven sus barras y las comunes
+function ponVariante(v) {
+  va = def.variantes ? clamp(v, 1, def.variantes.length) : 1;
+  onIn('#va button', 'v', va);
+  document.querySelectorAll(`#c_${def.id} .rng[data-va]`).forEach(r => { r.hidden = +r.dataset.va !== va; });
+  empezar(1);
+}
+// Huecos: se calculan solo cuando cambia algo
+let huecosDe = '', huecos = [];
+function pintarHuecos() {
+  const clave = def.id + va + w + JSON.stringify(def.barras.map(([k]) => cfg[k]));
+  if (clave !== huecosDe) { huecosDe = clave; huecos = def.huecos(cfg, va, w); }
+  x.fillStyle = '#5df28a55'; for (const [a, b] of huecos) x.fillRect(a, PY - 24, b - a + 1, 48);
+  if (!huecos.length) { x.fillStyle = '#ff5a4e'; x.font = '9px ' + FONT; x.textAlign = 'center'; x.fillText('SIN ZONA FIJA LIBRE', W / 2, PY - 34); }
 }
 function elegir(id) {
   def = IDL_POR_ID[id] || IDEAS[0];
@@ -632,15 +893,18 @@ function elegir(id) {
   $('ol').innerHTML = def.olas.map((t, i) => `<button data-w="${i + 1}">Oleada ${i + 1}<small>${t}</small></button>`).join('');
   $('ol').className = 'lv w' + def.oleadas;
   for (const d of IDEAS) $('c_' + d.id).hidden = d !== def;
+  $('cVar').hidden = !def.variantes; $('lHue').hidden = !def.huecos;
+  $('va').innerHTML = (def.variantes || []).map((t, i) => `<button data-v="${i + 1}">Variante ${i + 1}<small>${t}</small></button>`).join('');
   if (!IDL_UNICO) try { localStorage.setItem(IDL_GUARDA, def.id); } catch (e) { /* sin almacenamiento: no se recuerda */ }
-  empezar(1);
+  ponVariante(1);
 }
 clickOn('en', d => elegir(d.e));
+clickOn('va', d => ponVariante(+d.v));
 clickOn('ol', d => empezar(+d.w));
 $('reset').onclick = () => empezar(w);
 // Ajustes del enemigo elegido: sus barras, la oleada y el disparo si no es el de partida
 function ajustes() {
-  const o = { enemigo: def.id, oleada: w };
+  const o = { enemigo: def.id, ...(def.variantes ? { variante: va } : {}), oleada: w };
   for (const [k] of def.barras) o[k] = cfg[k];
   if (pS !== 1 || pF !== 0) o.disparo = { lentos: PATTERNS[pS], rapidos: PATTERNS[pF] };
   return o;
@@ -694,6 +958,8 @@ function update() {
     b.vx += b.ax; b.vy += b.ay; b.x += b.vx; b.y += b.vy; b.vida--;
     if (P.inv <= 0 && pointHitsShip(P, b.x, b.y)) { b.dead = true; golpe = true; }
   }
+  stepEnemyShots(G, cfg);
+  for (const b of G.eb) if (P.inv <= 0 && shotHitsShip(b, P)) { b.dead = true; golpe = true; }
   // choques con la nave: su dibujo o sus peligros propios (un rayo, una onda…)
   for (const e of G.en) {
     if (e.dead || e.oculto || P.inv > 0) continue;
@@ -702,13 +968,14 @@ function update() {
   for (const e of G.en) if (e.dead) { if (e.muerto) bajas++; else if (e.fuera) escapan++; }
   G.en = G.en.filter(e => !e.dead);
   G.ib = G.ib.filter(b => !b.dead && b.vida > 0 && b.y < H + 30 && b.y > -60 && b.x > -40 && b.x < W + 40);
-  prunePlayerShots(G, W); stepParticles(G);
+  pruneEnemyShots(G); prunePlayerShots(G, W); stepParticles(G);
   if (golpe) return tocado();
   if (!pausa && !G.en.length && !(G.ola.pend > 0)) { pausa = 90; superadas++; snd(660, .15, 'triangle', .05); setTimeout(() => snd(990, .25, 'triangle', .05), 130); }
 }
 
 function draw() {
   drawBackground(x);
+  if (def.huecos && $('hue').checked) pintarHuecos();
   for (const e of G.en) {
     if (e.oculto) continue;
     if (def.dibujar) def.dibujar(x, e, G.fl, G, cfg); else ideaPintar(x, e);
@@ -719,11 +986,12 @@ function draw() {
   }
   drawPlayerShots(x, G);
   for (const b of G.ib) { x.fillStyle = G.fl % 8 < 4 ? b.c : '#fff'; x.beginPath(); x.arc(b.x, b.y, b.r, 0, Math.PI * 2); x.fill(); }
+  for (const b of G.eb) drawEnemyShot(x, b, G.fl);
   drawShip(x, G);
   drawParticles(x, G);
   if (deadFlash > 0) { x.fillStyle = `rgba(255,90,78,${deadFlash / 120})`; x.fillRect(0, 0, W, H); deadFlash--; }
   x.font = '9px ' + FONT; x.textAlign = 'left'; x.fillStyle = '#ffd23f';
-  x.fillText(`${def.n.toUpperCase()} · OLEADA ${w}/${def.oleadas}`, 8, 16);
+  x.fillText(`${def.n.toUpperCase()} ${def.variantes ? va + ' ' : ''}· OLEADA ${w}/${def.oleadas}`, 8, 16);
   x.fillStyle = '#9aa3d6'; x.fillText(`BAJAS ${bajas} · SE ESCAPAN ${escapan}`, 8, 30);
   x.textAlign = 'right'; x.fillStyle = '#ff5a4e'; x.fillText(`GOLPES ${hits}`, W - 8, 16);
   if (pausa > 0) { x.textAlign = 'center'; x.fillStyle = '#5df28a'; x.font = '12px ' + FONT; x.fillText('¡OLEADA SUPERADA!', W / 2, H / 2); }
@@ -743,10 +1011,12 @@ function loop(now) {
 const IDL_MOSAICO = { c: null, n: 0 };
 // Ganchos para pruebas automáticas (tools/probar.mjs). No afectan al laboratorio.
 window.__ideas = {
-  lista: IDEAS.map(d => ({ id: d.id, n: d.n, oleadas: d.oleadas, claves: Object.keys(d.D), barras: d.barras.map(b => b[0]) })),
+  lista: IDEAS.map(d => ({ id: d.id, n: d.n, oleadas: d.oleadas, variantes: d.variantes ? d.variantes.length : 1, huecos: !!d.huecos, claves: Object.keys(d.D), barras: d.barras.map(b => b[0]) })),
   defaults: DEFAULTS, cfg: () => ({ ...cfg }),
-  elegir, empezar, ajustes,
-  state: () => ({ T, id: def.id, w, hits, bajas, escapan, pausa, superadas, en: G.en.length, ib: G.ib.length, olaT: G.ola.t, pend: G.ola.pend || 0 }),
+  elegir, empezar, ajustes, variante: ponVariante,
+  huecos: (v, wn) => def.huecos(cfg, v, wn),
+  chocaEn: (nave, e) => !e.oculto && !!e.spr && spriteHitsShip({ x: nave }, e.spr, e.x, e.y),   // ¿la nave en esa x tocaría a e?
+  state: () => ({ T, id: def.id, w, va, hits, bajas, escapan, pausa, superadas, en: G.en.length, ib: G.ib.length + G.eb.length, olaT: G.ola.t, pend: G.ola.pend || 0 }),
   world: () => G, manual: on => { manual = on; }, teclas: input.keys,
   step: (n = 1) => { for (let i = 0; i < n; i++) update(); draw(); },
   tarjetas: () => [...document.querySelectorAll('#tarjetas > section')].filter(s => !s.hidden).map(s => s.id),
