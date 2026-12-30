@@ -1,6 +1,6 @@
 # Enemigo: Zigzagueantes
 
-**Estado:** en el laboratorio, Berto lo prueba
+**Estado:** ajustes de Berto puestos; falta que mueva la tarjeta a *Lab aprobado*
 **Rama:** enemigo-zigzag
 **Fecha:** 2026-12-30
 **Trello:** https://trello.com/c/G4ZZAUuZ
@@ -26,14 +26,14 @@
 - **Todos los de un grupo siguen el mismo camino**, así que las zonas de peligro de abajo se pueden aprender.
 - **Tres oleadas:** 1, el grupo de la izquierda; 2, el de la derecha; 3, los dos a la vez.
 - **Disparo:** las bombas de los murciélagos de la variante 1, solo por encima de la línea discontinua (y < 387) y con una
-  probabilidad mucho menor (al empezar, un cuarto de la suya).
+  probabilidad mucho menor (un octavo de la suya).
 
 ### Variantes
 | | 1 | 2 | 3 |
 |---|---|---|---|
-| Velocidad (px por paso; los murciélagos van a 3,5) | 2,6 | 3,8 | 4,8 |
-| Separación en la fila (px) | 55 | 95 | 85 |
-| Naves por grupo | 8 | 8 | 10 |
+| Velocidad (px por paso; los murciélagos van a 3,5) | 3,8 | 5,3 | 6,3 |
+| Separación en la fila (px) | 65 | 95 | 115 |
+| Naves por grupo | 12 | 12 | 12 |
 | Rebotes en la primera pasada | 1 | 2 en la oleada 1; 1 en la 2 | 1 |
 | Pasadas por la zona de la nave | 2 | 2 | 3: la tercera es el pico |
 | Oleadas | simétricas | **no** simétricas | simétricas |
@@ -53,7 +53,7 @@
   su velocidad real, con ningún enemigo eliminado y con distintos desfases entre los dos grupos. Si en algún momento no
   queda ninguno, la prueba falla. Mide los choques con los enemigos; las bombas son al azar y van aparte.
 - **Medido en el laboratorio con los dibujos reales y 7 desfases:** se cumple en todas las oleadas, también en la última de la 3.
-  En el peor momento de esa quedan 175 px alcanzables, repartidos por la pantalla y cambiando de sitio.
+  En el peor momento de esa quedan 99 px alcanzables (175 antes de los ajustes de Berto), repartidos por la pantalla y cambiando de sitio.
 - **Pegarse a la pared no vale:** con los primeros cruces de esta ficha, las esquinas quedaban libres siempre en la oleada 3 de las
   tres variantes. Por eso se han movido un poco los cruces. La prueba también lo vigila.
 - **En el laboratorio**, una casilla "Enseñar los huecos" pinta abajo las zonas libres. Así, al mover una barra se ve si has
@@ -83,11 +83,16 @@ Cada variante, después de los murciélagos de su mismo número: Murciélagos 1 
 - [x] Laboratorio propio con selector de variante y "Enseñar los huecos"; las barras arrancan con los `*_DEFAULTS`
 - [x] Prueba del hueco en `tools/probar.mjs` (y que falla si se cierra a propósito)
 - [x] `node tools/probar.mjs` en verde, con su laboratorio incluido
-- [ ] Berto pega los ajustes y pasan a `ZZ_DEFAULTS`
+- [x] Berto pega los ajustes y pasan a `ZZ_DEFAULTS`
 - [ ] Módulo pasado a `src/enemies/` y añadido a `src/levels.js`; el bot limpia todas sus oleadas
 - [ ] `node tools/probar.mjs` en verde al final
 
 ## Ajustes de Berto
+2026-12-30, por el chat. Los cruces, rebotes y el pico se quedan como estaban; cambian naves, velocidad, separación y bombas.
+```
+{"enemigo":"zigzag","variante":3,"oleada":1,"zz1_n":12,"zz1_v":3.8,"zz1_sep":65,"zz1_reb":1,"zz1_a":70,"zz1_b":410,"zz1_y":354,"zz2_n":12,"zz2_v":5.3,"zz2_sep":95,"zz2_reb":2,"zz2_a":62,"zz2_b":330,"zz2_rebd":1,"zz2_ad":418,"zz2_bd":160,"zz2_y":354,"zz3_n":12,"zz3_v":6.3,"zz3_sep":115,"zz3_reb":1,"zz3_a":170,"zz3_b":405,"zz3_y":354,"zz3_pico":1,"zz3_picox":275,"zz3_picoy":12,"zz_prob":0.002,"zz_linea":387,"disparo":{"lentos":"Los tres","rapidos":"Los tres"}}
+```
+Ojo: los copió con el disparo al máximo (3 lentos + 3 rápidos). En el juego, la variante 1 llega en el nivel 2, con mucho menos.
 
 ## Pruebas
 2026-12-30, `node tools/probar.mjs --capturas` (extracto):
@@ -112,8 +117,26 @@ Cada variante, después de los murciélagos de su mismo número: Murciélagos 1 
 - El bot tarda 2 minutos en la variante 3 con el disparo inicial: apunta a donde están, no a donde van. No mide la dificultad
   para una persona; eso lo dice Berto.
 
+2026-12-30, con los ajustes de Berto, `node tools/probar.mjs --capturas` (extracto):
+```
+  ✔ enemigo-zigzag: solo sale Zigzagueantes, con sus barras y sin selector
+  ✔ enemigo-zigzag: las barras arrancan con sus *_DEFAULTS y copia sus ajustes
+  ✔ enemigo-zigzag: el bot acaba sus oleadas (V1 O1 6 s, V1 O2 14 s, V1 O3 26 s, V2 O1 29 s, V2 O2 11 s, V2 O3 35 s, V3 O1 98 s, V3 O2 23 s, V3 O3 34 s)
+  ✔ enemigo-zigzag variante 1: se puede esquivar sin eliminar a nadie (O1 mín 363 px, fijas 18–18 y 112–356 · O2 mín 363 px, fijas 123–367 y 461–462 · O3 mín 281 px, fijas 123–356)
+  ✔ enemigo-zigzag variante 1: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 1: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 2: se puede esquivar sin eliminar a nadie (O1 mín 337 px, fijas 116–291 y 364–462 · O2 mín 327 px, fijas 18–106 y 205–375 · O3 mín 219 px, fijas 205–291 y 364–375)
+  ✔ enemigo-zigzag variante 2: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 2: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 3: se puede esquivar sin eliminar a nadie (O1 mín 268 px, fijas 18–121 y 208–233 y 316–352 · O2 mín 268 px, fijas 127–163 y 246–271 y 358–462 · O3 mín 99 px, fijas ninguna)
+  ✔ enemigo-zigzag variante 3: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag: la prueba de los huecos falla si se tapa toda la pantalla
+  ✔ enemigo-zigzag: sin errores en la consola
+✔ Todo correcto
+```
+
 ## Fuera de alcance
 - El balance de fichas con tres niveles más: se verá con los niveles puestos.
 
 ## Siguiente paso
-Berto prueba `/lab/enemigo-zigzag`, pega los ajustes en la tarjeta y la mueve a *Lab aprobado*.
+Berto mueve la tarjeta a *Lab aprobado*; entonces pasan a `src/enemies/` y a `src/levels.js`.
