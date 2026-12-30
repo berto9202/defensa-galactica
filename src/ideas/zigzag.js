@@ -14,11 +14,11 @@ import { ideaNuevo } from './comun.js';
 // zz1_, zz2_ y zz3_: valores de cada variante. a y b: x por donde cruzan la altura de la nave en la 1.ª y la 2.ª pasada.
 // En las variantes 1 y 3 el grupo de la derecha es el espejo; en la 2 lleva sus propios valores (…d).
 export const ZZ_DEFAULTS = {
-  zz_prob: .004,    // probabilidad máxima de bomba por fotograma, justo encima del jugador (la de los murciélagos ÷ 4)
+  zz_prob: .002,    // probabilidad máxima de bomba por fotograma, justo encima del jugador (la de los murciélagos ÷ 8)
   zz_linea: 387,    // por debajo de esta altura no disparan
-  zz1_n: 8, zz1_v: 2.6, zz1_sep: 55, zz1_y: 354, zz1_reb: 1, zz1_a: 70, zz1_b: 410,
-  zz2_n: 8, zz2_v: 3.8, zz2_sep: 95, zz2_y: 354, zz2_reb: 2, zz2_a: 62, zz2_b: 330, zz2_rebd: 1, zz2_ad: 418, zz2_bd: 160,
-  zz3_n: 10, zz3_v: 4.8, zz3_sep: 85, zz3_y: 354, zz3_reb: 1, zz3_a: 170, zz3_b: 405,
+  zz1_n: 12, zz1_v: 3.8, zz1_sep: 65, zz1_y: 354, zz1_reb: 1, zz1_a: 70, zz1_b: 410,
+  zz2_n: 12, zz2_v: 5.3, zz2_sep: 95, zz2_y: 354, zz2_reb: 2, zz2_a: 62, zz2_b: 330, zz2_rebd: 1, zz2_ad: 418, zz2_bd: 160,
+  zz3_n: 12, zz3_v: 6.3, zz3_sep: 115, zz3_y: 354, zz3_reb: 1, zz3_a: 170, zz3_b: 405,
   zz3_pico: 1, zz3_picox: 275, zz3_picoy: 12   // pico: 1 sí, 0 no · por dónde asoma · cuánto sube por encima del centro de la nave
 };
 const ZZ_FILAS = ["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."];

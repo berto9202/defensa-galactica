@@ -10,13 +10,13 @@
 - Las tareas se llevan en Trello: "revisa Trello" usa la skill `revisar-trello`. Todo en `main` y en verde.
 
 ## Siguiente paso
-- Berto prueba los Zigzagueantes en su laboratorio y mueve la tarjeta a *Lab aprobado*; entonces pasan al juego.
+- Berto mueve la tarjeta de los Zigzagueantes a *Lab aprobado*; entonces pasan al juego.
 - Berto prueba los 22 enemigos del laboratorio de ideas (`docs/lab/ideas.html`) y elige cuáles pasan al juego, con sus
   ajustes. Cada elegido entra con la skill `nuevo-enemigo` (ficha corta: ya está probado).
 
 ## Tareas abiertas
 - [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): hecho, 22 enemigos en `docs/lab/ideas.html`; Berto los prueba y elige.
-- [Zigzagueantes](tasks/enemigo-zigzag.md) (rama `enemigo-zigzag`, [tarjeta](https://trello.com/c/G4ZZAUuZ)): 3 variantes en `/lab/enemigo-zigzag`; Berto las prueba.
+- [Zigzagueantes](tasks/enemigo-zigzag.md) (rama `enemigo-zigzag`, [tarjeta](https://trello.com/c/G4ZZAUuZ)): 3 variantes en `/lab/enemigo-zigzag`, con los ajustes de Berto puestos.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas. El jefe final ya está (nivel 7); Berto quizá lo
