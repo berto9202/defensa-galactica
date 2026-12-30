@@ -155,3 +155,12 @@
   *fase* se guarda para las etapas de un mismo enemigo, p. ej. un boss con 2 fases.
 - **Alternativas descartadas:** cambiar "NIVEL" por "FASE" en la pantalla; pasar los 22 enemigos del laboratorio de ideas a
   ronda de eliminación (se quedan como están).
+
+## 2026-12-30 — Siempre hay un hueco, y se comprueba
+- **Decisión:** en los Zigzagueantes, la nave puede esquivar toda oleada sin eliminar a nadie (solo se permite que no en la
+  última de la variante más difícil). `tools/probar.mjs` lo calcula paso a paso con la velocidad real de la nave. En la oleada 3
+  tampoco vale quedarse pegado a la pared. Un enemigo de `src/ideas/` puede tener ya `variantes` y `huecos`, y su
+  laboratorio enseña el selector y las zonas libres.
+- **Porqué:** Berto quiere que se aprenda dónde colocarse; un golpe inevitable, o una esquina siempre segura, lo estropea.
+- **Alternativas descartadas:** los primeros cruces de la ficha (en la variante 3, los exactos de la captura): dejaban
+  libres las esquinas.

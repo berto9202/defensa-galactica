@@ -80,7 +80,8 @@ async function jugarIdea(page, id) {
   return page.evaluate(([id, max]) => {
     const I = window.__ideas; I.manual(true); I.elegir(id);
     const lista = I.lista.find(e => e.id === id), res = [];
-    for (let w = 1; w <= lista.oleadas; w++) {
+    for (let v = 1; v <= lista.variantes; v++) for (let w = 1; w <= lista.oleadas; w++) {
+      if (w === 1) I.variante(v);
       I.empezar(w); let f = 0, maxEn = 0, maxIb = 0, raro = false, foto = false;
       while (f < max) {
         const G = I.world(), P = G.P; P.inv = Math.max(P.inv, 2);
@@ -89,16 +90,42 @@ async function jugarIdea(page, id) {
         const k = I.teclas; k[' '] = true; k.arrowleft = !!vis && vis.x < P.x - 6; k.arrowright = !!vis && vis.x > P.x + 6;
         I.step(1); f++;
         const H = I.world();
-        maxEn = Math.max(maxEn, H.en.length); maxIb = Math.max(maxIb, H.ib.length);
+        maxEn = Math.max(maxEn, H.en.length); maxIb = Math.max(maxIb, H.ib.length + H.eb.length);
         if (H.en.some(e => !Number.isFinite(e.x + e.y)) || H.ib.some(b => !Number.isFinite(b.x + b.y))) raro = true;
-        if (w === 1 && !foto && f >= 240) { I.mosaico.anadir(lista.n); foto = true; }
+        if (w === 1 && v === 1 && !foto && f >= 240) { I.mosaico.anadir(lista.n); foto = true; }
         if (I.state().pausa) break;
       }
-      const s = I.state(); res.push({ w, f, acaba: f < max, maxEn, maxIb, raro, bajas: s.bajas, escapan: s.escapan });
+      const s = I.state(); res.push({ w, r: (lista.variantes > 1 ? 'V' + v + ' ' : '') + 'O' + w, f, acaba: f < max, maxEn, maxIb, raro, bajas: s.bajas, escapan: s.escapan });
     }
     const k = I.teclas; for (const t in k) k[t] = false;
     return res;
   }, [id, 60 * 150]);
+}
+
+// ¿Se puede esquivar siempre sin eliminar a nadie? Juega la oleada w de la variante v sin disparar y sigue, paso a paso, a qué
+// sitios puede llegar la nave (5 px por paso) sin tocar a un enemigo. desfases: retraso del segundo grupo, en píxeles de
+// recorrido. Las bombas no cuentan. tapar: pone una barrera un momento, para ver que la prueba sabe fallar.
+async function hayHueco(page, v, w, desfases, tapar = false) {
+  return page.evaluate(([v, w, desfases, tapar]) => {
+    const I = window.__ideas; I.manual(true); let min = 999, falla = null;
+    for (const des of desfases) {
+      I.variante(v); I.empezar(w);
+      for (const e of I.world().en) if (e.g === 1 && w === 3) e.s -= des;
+      let alc = new Uint8Array(480); for (let x = 18; x <= 462; x++) alc[x] = 1;
+      for (let f = 0; f < 60 * 60 && falla === null; f++) {
+        I.world().P.inv = 9999; I.step(1);
+        const cerca = I.world().en.filter(e => !e.oculto && Math.abs(e.y - 596) < 40), sig = new Uint8Array(480); let n = 0;
+        for (let x = 18; x <= 462; x++) {
+          if (tapar && f === 600) continue;
+          let llega = false; for (let k = -5; k <= 5 && !llega; k++) llega = !!alc[x + k];
+          if (llega && !cerca.some(e => Math.abs(e.x - x) < 40 && I.chocaEn(x, e))) { sig[x] = 1; n++; }
+        }
+        alc = sig; min = Math.min(min, n); if (!n) falla = { des, s: +(f / 60).toFixed(1) };
+      }
+      if (falla) break;
+    }
+    return { min, falla };
+  }, [v, w, desfases, tapar]);
 }
 
 // 2. Juego
@@ -739,9 +766,9 @@ console.log('\nLaboratorio de ideas (docs/lab/ideas.html)');
   const ej = await page.evaluate(() => {
     const I = window.__ideas, r = {}; I.manual(true);
     const G = () => I.world(), c = I.cfg(), inv = () => { G().P.inv = 9999; };
-    // zigzagueantes: bajan y salen por abajo (sin disparar, se escapan todos)
-    I.elegir('zigzag'); let k = 0; while (!I.state().pausa && k++ < 6000) { inv(); I.step(1); }
-    r.zigzagSalenPorAbajo = I.state().escapan === c.zz_n && I.state().bajas === 0;
+    // zigzagueantes: ronda de eliminación, sin disparar no se va ninguno
+    I.elegir('zigzag'); for (let k = 0; k < 3600; k++) { inv(); I.step(1); }
+    r.zigzagNoSeVan = I.state().escapan === 0 && I.state().en === c.zz1_n && I.state().w === 1;
     // cristal: una bala le quita un golpe y vuelve hacia abajo
     I.elegir('cristal'); I.step(200); const cr = G().en[0], hp0 = cr.hp, ib0 = G().ib.length;
     G().pb = [{ x: cr.x, y: cr.y + 5, vx: 0, vy: -11, slow: false }]; I.step(1);
@@ -758,15 +785,15 @@ console.log('\nLaboratorio de ideas (docs/lab/ideas.html)');
     return { r, maxX: Math.round(maxX) };
   });
   const ejMal = Object.entries(ej.r).filter(([, v]) => !v).map(([k]) => k);
-  check(!ejMal.length, `ejemplos de Berto: los zigzagueantes salen por abajo, tu bala rebota en el cristal y le baja el contador, los estorninos dejan libre el rincón (frente máx ${ej.maxX} px), los halcones aceleran al lanzarse` + (ejMal.length ? ': fallan ' + ejMal.join(', ') : ''));
+  check(!ejMal.length, `ejemplos de Berto: los zigzagueantes no se van en 1 minuto sin disparar, tu bala rebota en el cristal y le baja el contador, los estorninos dejan libre el rincón (frente máx ${ej.maxX} px), los halcones aceleran al lanzarse` + (ejMal.length ? ': fallan ' + ejMal.join(', ') : ''));
 
   // Bot invencible que juega todas las oleadas de todos los enemigos
   for (const id of info0.ids) {
     const r = await jugarIdea(page, id);
     const nombre = info0.ids.indexOf(id) + 1 + '. ' + id;
     const mal_ = r.filter(o => !o.acaba || o.raro || !o.maxEn);
-    check(!mal_.length, `${nombre}: ` + r.map(o => `O${o.w} ${(o.f / 60).toFixed(0)} s, ${o.bajas} bajas, ${o.escapan} se van, máx ${o.maxEn} enemigos y ${o.maxIb} balas`).join(' · ') +
-      (mal_.length ? ' — falla: ' + mal_.map(o => `O${o.w}${!o.acaba ? ' no acaba' : ''}${o.raro ? ' números no válidos' : ''}${!o.maxEn ? ' sin enemigos' : ''}`).join(', ') : ''));
+    check(!mal_.length, `${nombre}: ` + r.map(o => `${o.r} ${(o.f / 60).toFixed(0)} s, ${o.bajas} bajas, ${o.escapan} se van, máx ${o.maxEn} enemigos y ${o.maxIb} balas`).join(' · ') +
+      (mal_.length ? ' — falla: ' + mal_.map(o => `${o.r}${!o.acaba ? ' no acaba' : ''}${o.raro ? ' números no válidos' : ''}${!o.maxEn ? ' sin enemigos' : ''}`).join(', ') : ''));
   }
   if (CAPTURAS) {
     const png = await page.evaluate(() => window.__ideas.mosaico.png());
@@ -846,7 +873,24 @@ for (const l of LABS.filter(l => l.modulo)) {
   check(r.valores && r.copia, `${l.slug}: las barras arrancan con sus *_DEFAULTS y copia sus ajustes`);
   if (CAPTURAS) await page.screenshot({ path: resolve(ROOT, '.capturas', l.slug + '.png'), fullPage: true });
   const o = await jugarIdea(page, r.id);
-  check(o.length && o.every(w => w.acaba && !w.raro && w.maxEn), `${l.slug}: el bot acaba sus oleadas (${o.map(w => `O${w.w} ${(w.f / 60).toFixed(0)} s`).join(', ')})`);
+  check(o.length && o.every(w => w.acaba && !w.raro && w.maxEn), `${l.slug}: el bot acaba sus oleadas (${o.map(w => `${w.r} ${(w.f / 60).toFixed(0)} s`).join(', ')})`);
+  // Regla de los huecos (notas/tasks/enemigo-zigzag.md): siempre se puede esquivar, salvo en la última oleada de la última variante
+  if (await page.evaluate(() => window.__ideas.lista[0].huecos)) {
+    const { variantes: nv, oleadas: no } = await page.evaluate(() => window.__ideas.lista[0]);
+    for (let v = 1; v <= nv; v++) {
+      const h = [];
+      for (let w = 1; w <= no; w++) h.push({ w, ...await hayHueco(page, v, w, w === 3 ? [0, 150, 300, 450, 600, 750, 900] : [0]), zonas: await page.evaluate(([v, w]) => window.__ideas.huecos(v, w), [v, w]) });
+      const txt = h.map(o => `O${o.w} ${o.falla ? `sin salida a los ${o.falla.s} s (desfase ${o.falla.des})` : `mín ${o.min} px`}, fijas ${o.zonas.map(z => z.join('–')).join(' y ') || 'ninguna'}`).join(' · ');
+      check(h.every(o => !o.falla || (v === nv && o.w === no)), `${l.slug} variante ${v}: se puede esquivar sin eliminar a nadie (${txt})`);
+      check(!h.some(o => o.w === no && o.zonas.some(([a, b]) => a === 18 || b === 462)), `${l.slug} variante ${v}: en la última oleada no vale pegarse a la pared`);
+      if (v < nv) check(h.every(o => o.zonas.some(([a, b]) => b - a >= 20)), `${l.slug} variante ${v}: todas sus oleadas dejan una zona fija libre de 20 px o más`);
+    }
+    check(!!(await hayHueco(page, 1, 1, [0], true)).falla, `${l.slug}: la prueba de los huecos falla si se tapa toda la pantalla`);
+    if (CAPTURAS) for (let v = 1; v <= nv; v++) {
+      await page.evaluate(v => { const I = window.__ideas; document.getElementById('hue').checked = true; I.variante(v); I.empezar(3); I.step(v === 1 ? 420 : 300); }, v);
+      await capturar(page, `${l.slug}-v${v}`);
+    }
+  }
   check(!errores.length, `${l.slug}: sin errores en la consola` + (errores.length ? ':\n      ' + errores.join('\n      ') : ''));
   await page.close();
 }
