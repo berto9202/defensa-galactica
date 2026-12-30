@@ -10,7 +10,8 @@
 - Las tareas se llevan en Trello: "revisa Trello" usa la skill `revisar-trello`. Todo en `main` y en verde.
 
 ## Siguiente paso
-- Berto mueve la tarjeta de los Zigzagueantes a *Lab aprobado*; entonces pasan al juego.
+- Berto prueba la variante 3 de los Zigzagueantes con las esperas del pico y decide si hay una cuarta. Con la tarjeta en
+  *Lab aprobado*, pasan al juego.
 - Berto prueba los 22 enemigos del laboratorio de ideas (`docs/lab/ideas.html`) y elige cuáles pasan al juego, con sus
   ajustes. Cada elegido entra con la skill `nuevo-enemigo` (ficha corta: ya está probado).
 
