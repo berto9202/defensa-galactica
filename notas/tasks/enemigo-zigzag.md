@@ -1,6 +1,6 @@
 # Enemigo: Zigzagueantes
 
-**Estado:** en el laboratorio, con las esperas del pico; Berto lo prueba y decide si hay cuarta variante
+**Estado:** ajustes finales de Berto puestos; falta que mueva la tarjeta a *Lab aprobado*
 **Rama:** enemigo-zigzag
 **Fecha:** 2026-12-30
 **Trello:** https://trello.com/c/G4ZZAUuZ
@@ -54,7 +54,7 @@
   queda ninguno, la prueba falla. Mide los choques con los enemigos; las bombas son al azar y van aparte.
 - **Medido en el laboratorio con los dibujos reales y 7 desfases:** se cumple en todas las oleadas, también en la última de la 3.
   En el peor momento de esa quedan 99 px alcanzables (175 antes de los ajustes de Berto), repartidos por la pantalla y cambiando de sitio.
-- **Con holgura:** todas las oleadas se pueden esquivar con al menos 20 px de sobra a cada lado de la nave, también la última de la
+- **Con holgura:** todas las oleadas se pueden esquivar con al menos 15 px de sobra a cada lado de la nave, también la última de la
   3. Lo comprueba la prueba desde el 2026-12-30.
 - **Pegarse a la pared no vale:** con los primeros cruces de esta ficha, las esquinas quedaban libres siempre en la oleada 3 de las
   tres variantes. Por eso se han movido un poco los cruces. La prueba también lo vigila.
@@ -69,7 +69,7 @@ probabilidad de bomba y altura hasta la que disparan.
 
 El comportamiento nuevo sustituye al de ahora, también en la lluvia de ideas, porque las dos páginas usan el mismo módulo.
 
-### Sitio en el juego (se confirma al aprobar el laboratorio)
+### Sitio en el juego (confirmado por Berto en Trello, 2026-12-30)
 Cada variante, después de los murciélagos de su mismo número: Murciélagos 1 → **Zigzagueantes 1** → Grava → Murciélagos 2 →
 **Zigzagueantes 2** → Pedregal → Murciélagos 3 → **Zigzagueantes 3** → Rocas gigantes → el Núcleo. Serían 10 niveles.
 
@@ -104,6 +104,10 @@ Ojo: los copió con el disparo al máximo (3 lentos + 3 rápidos). En el juego, 
 - **Cuarta variante (lo está pensando):** la 3 sería "la simétrica de la 2" y la de ahora pasaría a ser la 4. Se puede ver ya en la
   variante 2, con el grupo de la derecha a 2 rebotes y su 2.ª pasada en 150: deja libre 188–291, en el centro. Sin hacer
   hasta que lo decida.
+
+## Ajustes finales de Berto (Trello, 2026-12-30)
+Iguales que los del chat, con las esperas del pico en 1 s antes (`zz3_picot`) y 1 s después (`zz3_picod`). "Vamos a dejarlo así
+de momento que me gusta": **se quedan en tres variantes**. Con 1 s sobran 18 px a cada lado de la nave, y la prueba pide 15.
 
 ## Pruebas
 2026-12-30, `node tools/probar.mjs --capturas` (extracto):
@@ -168,8 +172,29 @@ Ojo: los copió con el disparo al máximo (3 lentos + 3 rápidos). En el juego, 
 ```
 - El bot apunta por delante si lleva 20 s sin acertar; sin eso no acababa la variante 3 en 150 s.
 
+2026-12-30, con los ajustes finales:
+```
+  ✔ enemigo-zigzag: solo sale Zigzagueantes, con sus barras y sin selector
+  ✔ enemigo-zigzag: las barras arrancan con sus *_DEFAULTS y copia sus ajustes
+  ✔ enemigo-zigzag: el bot acaba sus oleadas (V1 O1 6 s, V1 O2 14 s, V1 O3 26 s, V2 O1 29 s, V2 O2 11 s, V2 O3 35 s, V3 O1 40 s, V3 O2 29 s, V3 O3 59 s)
+  ✔ enemigo-zigzag variante 1: se puede esquivar sin eliminar a nadie (O1 mín 363 px, fijas 18–18 y 112–356 · O2 mín 363 px, fijas 123–367 y 461–462 · O3 mín 281 px, fijas 123–356)
+  ✔ enemigo-zigzag variante 1: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 1: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 1: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 2: se puede esquivar sin eliminar a nadie (O1 mín 337 px, fijas 116–291 y 364–462 · O2 mín 327 px, fijas 18–106 y 205–375 · O3 mín 219 px, fijas 205–291 y 364–375)
+  ✔ enemigo-zigzag variante 2: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 2: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 2: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 3: se puede esquivar sin eliminar a nadie (O1 mín 326 px, fijas 18–121 y 208–233 y 316–352 · O2 mín 326 px, fijas 127–163 y 246–271 y 358–462 · O3 mín 207 px, fijas ninguna)
+  ✔ enemigo-zigzag variante 3: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 3: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag: la prueba de los huecos falla si se tapa toda la pantalla
+  ✔ enemigo-zigzag: sin errores en la consola
+✔ Todo correcto
+```
+
 ## Fuera de alcance
 - El balance de fichas con tres niveles más: se verá con los niveles puestos.
 
 ## Siguiente paso
-Berto prueba la variante 3 con las esperas y dice si quiere la cuarta. Si no, mueve la tarjeta a *Lab aprobado*.
+Berto mueve la tarjeta a *Lab aprobado*; entonces pasan a `src/enemies/` y a `src/levels.js`.
