@@ -6,19 +6,26 @@
 **Trello:** https://trello.com/c/G4ZZAUuZ
 
 ## Ficha (se aprueba antes de escribir código)
-- **Idea en una frase:** una fila baja en diagonal, rebota en las paredes y cruza por donde está tu nave. Lo difícil no es
-  acertarles, sino saber dónde colocarte.
+- **Idea en una frase:** una fila rebota en la pared, cruza por donde está tu nave, rodea la pantalla por fuera y vuelve a
+  cruzar en sentido contrario. Lo difícil no es acertarles, sino saber dónde colocarte.
 - **Aspecto:** el dibujo que ya tienen. Cada variante, con un color distinto para reconocerla (como los ojos de los
   murciélagos).
 
 ![Recorridos de las tres variantes](../img/zigzag-recorridos.svg)
 
+### Recorrido (el de la captura de Berto; medidas tomadas sobre ella)
+1. **Primera pasada:** entran por arriba a la izquierda (x 65), bajan en diagonal, rebotan en la pared derecha a media altura
+   (y 315), cruzan la zona de la nave hacia la izquierda y salen por abajo.
+2. **Por fuera:** rodean la pantalla sin que se les vea.
+3. **Segunda pasada:** vuelven a entrar por la pared izquierda, algo por debajo de la mitad (y 354), y bajan en diagonal hacia
+   la derecha, cruzando otra vez la zona de la nave por otro punto. Salen por abajo.
+4. Entran de nuevo por arriba y repiten. El grupo de la derecha hace lo mismo en espejo.
+
 ### Lo común a las tres variantes
-- **Ronda de eliminación:** al salir por abajo vuelven a entrar por arriba y repiten el recorrido hasta que caen todos.
+- **Ronda de eliminación:** repiten el recorrido hasta que caen todos. Un golpe basta para cada uno.
 - **Todos los de un grupo siguen el mismo camino**, así que las zonas de peligro de abajo se pueden aprender.
-- **Tres oleadas:** 1, el grupo que entra por la izquierda; 2, el que entra por la derecha; 3, los dos a la vez.
-- **Un golpe basta** para eliminar a cada uno.
-- **Disparo:** las bombas de los murciélagos de la variante 1, solo por encima de media pantalla (y < 320) y con una
+- **Tres oleadas:** 1, el grupo de la izquierda; 2, el de la derecha; 3, los dos a la vez.
+- **Disparo:** las bombas de los murciélagos de la variante 1, solo por encima de la línea discontinua (y < 387) y con una
   probabilidad mucho menor (al empezar, un cuarto de la suya).
 
 ### Variantes
@@ -27,12 +34,17 @@
 | Velocidad (px por paso; los murciélagos van a 3,5) | 2,6 | 3,8 | 4,8 |
 | Separación en la fila (px) | 55 | 95 | 85 |
 | Naves por grupo | 8 | 8 | 10 |
-| Rebotes | 1 | 2 la oleada 1; 1 la oleada 2 | 1, más el pico |
-| Oleadas | simétricas | **no** simétricas: cada una enseña un hueco distinto | simétricas |
-| Zonas siempre libres en la oleada 3 | el centro | tres huecos: borde izquierdo, centro y borde derecho | ninguna en el centro: hay que moverse a tiempo |
+| Rebotes en la primera pasada | 1 | 2 en la oleada 1; 1 en la 2 | 1 |
+| Pasadas por la zona de la nave | 2 | 2 | 3: la tercera es el pico |
+| Oleadas | simétricas | **no** simétricas | simétricas |
+| Libre siempre en la oleada 3 | el centro, ancho | un hueco estrecho | nada, salvo un par de píxeles en las esquinas: a tiempo |
 
-- **El pico (variante 3):** después de salir por abajo asoman un momento desde el borde inferior, en otro punto, y se
-  vuelven a esconder. Ahí no les puedes dar, pero ellos a ti sí. Después entran otra vez por arriba.
+- **Variante 1:** las dos pasadas cruzan cerca de los lados, así que el centro queda siempre libre.
+- **Variante 2:** la oleada 1 deja un hueco y la 2 deja otro. El de la oleada 3 es **la parte en que coinciden los dos**: quien
+  los haya memorizado sabe dónde ponerse.
+- **Variante 3:** cruza por los puntos exactos de la captura, que entre los dos grupos tapan casi todo. El **pico** es una tercera
+  pasada: asoman un momento por abajo, donde no les puedes dar, y se esconden. Quita la zona segura del centro. En el
+  laboratorio se puede apagar para comparar.
 
 ### Siempre hay un hueco
 - **Regla:** en todas las oleadas de las variantes 1 y 2, y en las dos primeras de la 3, la nave puede esquivar sin eliminar
@@ -40,14 +52,15 @@
 - **Cómo se comprueba:** `tools/probar.mjs` calcula en cada paso a qué sitios puede llegar la nave sin chocar, contando
   su velocidad real, con ningún enemigo eliminado y con distintos desfases entre los dos grupos. Si en algún momento no
   queda ninguno, la prueba falla. Mide los choques con los enemigos; las bombas son al azar y van aparte.
-- **Probado ya en una simulación con los números de arriba:** se cumple en todas las oleadas, también en la última de la 3,
-  que se puede esquivar aunque sin sitio fijo en el centro.
+- **Probado ya en una simulación con los números de arriba y 25 desfases:** se cumple en todas las oleadas. En la última de la
+  3 también, pero por muy poco: hay momentos con solo 8 px de margen.
 - **En el laboratorio**, una casilla "Enseñar los huecos" pinta abajo las zonas libres. Así, al mover una barra se ve si has
   cerrado el hueco.
 
 ### Laboratorio
 En `/lab/enemigo-zigzag`, con un selector de variante encima de las oleadas. Barras, propias de cada variante: naves,
-velocidad, separación, rebotes y punto por donde cruzan abajo (de cada grupo) y, en la 3, sitio y altura del pico. Comunes:
+velocidad, separación, rebotes, punto por donde cruza cada pasada, altura a la que vuelven a entrar por el lateral y, en la
+3, el pico (sí o no, sitio y altura). Comunes:
 probabilidad de bomba y altura hasta la que disparan.
 
 El comportamiento nuevo sustituye al de ahora, también en la lluvia de ideas, porque las dos páginas usan el mismo módulo.
@@ -58,12 +71,8 @@ Cada variante, después de los murciélagos de su mismo número: Murciélagos 1 
 
 ### Riesgos
 - Quedarse quieto en una zona libre puede hacer fácil la variante 1. Es la idea ("fácil"), y las bombas obligan a moverse.
-- Con las rocas sueltas de cada nivel el hueco puede taparse un momento. En estos niveles propongo no sacarlas (`ast: 0`).
-
-### Dudas para Berto
-1. **No he podido ver la captura** (Trello no me deja descargarla). ¿El dibujo de arriba coincide con ella?
-2. ¿El pico de la variante 3 es así, asomando desde abajo en otro punto?
-3. ¿Sin rocas sueltas en estos tres niveles?
+- **Hay rocas sueltas, como en los demás niveles** (Berto, 2026-12-30). Una roca puede tapar el hueco un momento; se puede
+  romper de un disparo. La prueba del hueco no las cuenta.
 
 - **Aprobada:** ☐
 
