@@ -7,7 +7,7 @@
 **Trello:** https://trello.com/c/WElZp7G3
 
 ## Objetivo
-Que las palabras de Berto (variante, oleada, oleada simétrica, fase, ronda de eliminación) estén presentes en cada sesión.
+Que las palabras de Berto (variante, oleada, oleada simétrica, nivel, fase, ronda de eliminación) estén presentes en cada sesión.
 
 ## Checklist
 - [x] `notas/lenguaje.md` con las definiciones y su equivalencia en el código
@@ -19,9 +19,9 @@ Que las palabras de Berto (variante, oleada, oleada simétrica, fase, ronda de e
 node tools/probar.mjs → ✔ Todo correcto
 ```
 
-## Fuera de alcance (preguntado a Berto en la tarjeta)
-- Cambiar "NIVEL" por "FASE" en la pantalla del juego.
-- Pasar los 22 enemigos del laboratorio de ideas a ronda de eliminación: hoy se van solos si no los eliminas.
+## Cambios de Berto (Trello, 2026-12-30)
+- Lo que había llamado *fase* pasa a ser *nivel*, y *fase* queda para las etapas de un enemigo. La pantalla no cambia.
+- Los 22 enemigos del laboratorio de ideas no se tocan.
 
 ## Siguiente paso
-Berto contesta las dos preguntas de la tarjeta.
+Berto revisa el fichero y mueve la tarjeta a *Finalizada*.

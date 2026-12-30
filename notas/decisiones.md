@@ -151,4 +151,7 @@
   general es la ronda de eliminación: los enemigos no se van hasta que los eliminas, salvo en los campos. Cambia lo
   decidido el 2026-12-23 ("todos acaban yéndose") para todo enemigo nuevo y para cada idea que se elija.
 - **Porqué:** Berto quiere que todos entendamos lo mismo en las tarjetas y que las oleadas se ganen eliminando.
-- **Pendiente:** los 22 enemigos del laboratorio de ideas siguen marchándose hasta que Berto diga cómo quiere cambiarlos.
+- **Nivel y fase** (Berto, en Trello): el conjunto de oleadas, campo o boss se llama *nivel*, como ya hacía el juego;
+  *fase* se guarda para las etapas de un mismo enemigo, p. ej. un boss con 2 fases.
+- **Alternativas descartadas:** cambiar "NIVEL" por "FASE" en la pantalla; pasar los 22 enemigos del laboratorio de ideas a
+  ronda de eliminación (se quedan como están).
