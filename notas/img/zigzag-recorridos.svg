@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 760" font-family="sans-serif">
+<rect width="1560" height="760" fill="#070a24"/>
+<g transform="translate(30,60)"><text x="240" y="-20" fill="#ffd23f" font-size="26" text-anchor="middle">Variante 1</text>
+<clipPath id="c0"><rect width="480" height="640"/></clipPath><rect width="480" height="640" fill="#04061a" stroke="#3a4194" stroke-width="2"/><g clip-path="url(#c0)">
+<rect x="143" y="572" width="194" height="48" fill="#5df28a" opacity=".3"/>
+<path d="M0 320H480" stroke="#9aa3d6" stroke-width="2" stroke-dasharray="10 8"/>
+<path d="M80 -20 L460 288 L26 640" fill="none" stroke="#36d6ff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M400 -20 L20 288 L454 640" fill="none" stroke="#ff9a3c" stroke-width="5" stroke-linejoin="round"/>
+<rect x="224" y="584" width="32" height="24" fill="#ff5a4e"/></g></g>
+<g transform="translate(540,60)"><text x="240" y="-20" fill="#ffd23f" font-size="26" text-anchor="middle">Variante 2</text>
+<clipPath id="c1"><rect width="480" height="640"/></clipPath><rect width="480" height="640" fill="#04061a" stroke="#3a4194" stroke-width="2"/><g clip-path="url(#c1)">
+<rect x="18" y="572" width="61" height="48" fill="#5df28a" opacity=".3"/>
+<rect x="221" y="572" width="87" height="48" fill="#5df28a" opacity=".3"/>
+<rect x="432" y="572" width="30" height="48" fill="#5df28a" opacity=".3"/>
+<path d="M0 320H480" stroke="#9aa3d6" stroke-width="2" stroke-dasharray="10 8"/>
+<path d="M80 -20 L460 226 L20 512 L218 640" fill="none" stroke="#36d6ff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M400 -20 L20 301 L422 640" fill="none" stroke="#ff9a3c" stroke-width="5" stroke-linejoin="round"/>
+<rect x="224" y="584" width="32" height="24" fill="#ff5a4e"/></g></g>
+<g transform="translate(1050,60)"><text x="240" y="-20" fill="#ffd23f" font-size="26" text-anchor="middle">Variante 3</text>
+<clipPath id="c2"><rect width="480" height="640"/></clipPath><rect width="480" height="640" fill="#04061a" stroke="#3a4194" stroke-width="2"/><g clip-path="url(#c2)">
+<path d="M0 320H480" stroke="#9aa3d6" stroke-width="2" stroke-dasharray="10 8"/>
+<path d="M80 -20 L460 286 L20 640" fill="none" stroke="#36d6ff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M166 640 L200 584 L234 640" fill="none" stroke="#36d6ff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M400 -20 L20 286 L460 640" fill="none" stroke="#ff9a3c" stroke-width="5" stroke-linejoin="round"/>
+<path d="M314 640 L280 584 L246 640" fill="none" stroke="#ff9a3c" stroke-width="5" stroke-linejoin="round"/>
+<rect x="224" y="584" width="32" height="24" fill="#ff5a4e"/></g></g>
+<g font-size="20" fill="#e9ecff"><text x="30" y="738"><tspan fill="#36d6ff">━ oleada 1</tspan>   <tspan fill="#ff9a3c">━ oleada 2</tspan>   (oleada 3: las dos)   <tspan fill="#ff5a4e">■ nave</tspan>   <tspan fill="#5df28a">■ zonas siempre libres en la oleada 3</tspan>   <tspan fill="#9aa3d6">- - por debajo no disparan</tspan></text></g></svg>

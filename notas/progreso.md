@@ -2,7 +2,7 @@
 
 <!-- Lo reescribe la skill cierre-sesion. Corto: se lee al empezar cada sesión. -->
 
-**Última sesión:** 2026-12-29
+**Última sesión:** 2026-12-30
 
 ## Estado
 - Juego con 7 niveles: murciélagos y campos de asteroides intercalados y el Núcleo como jefe final.
@@ -15,6 +15,7 @@
 
 ## Tareas abiertas
 - [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): hecho, 22 enemigos en `docs/lab/ideas.html`; Berto los prueba y elige.
+- [Zigzagueantes](tasks/enemigo-zigzag.md) (rama `enemigo-zigzag`, [tarjeta](https://trello.com/c/G4ZZAUuZ)): 3 variantes; ficha escrita.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas. El jefe final ya está (nivel 7); Berto quizá lo
