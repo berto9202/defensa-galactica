@@ -8,7 +8,7 @@ su padre lo juega en Windows con doble clic. Todo en español: textos, comentari
 **Stack:** JavaScript sin dependencias. `tools/build.mjs` junta `src/` + `pages/` en `docs/` (GitHub Pages).
 **Comandos:** build `node tools/build.mjs` · pruebas `node tools/probar.mjs [--capturas]`
 
-**Vocabulario** (fase, variante, oleada, ronda de eliminación…): @notas/lenguaje.md
+**Vocabulario** (nivel, fase, variante, oleada, ronda de eliminación…): @notas/lenguaje.md
 
 ## Al empezar una sesión
 1. Lee `notas/progreso.md` (dónde lo dejamos y siguiente paso).
@@ -17,7 +17,7 @@ su padre lo juega en Windows con doble clic. Todo en español: textos, comentari
 ## Antes de actuar, elige un carril y dilo en una línea
 - **Responder**: pide información (explicar, comparar, revisar). No escribas nada.
 - **Tarea**: cambio pequeño. Skill `nueva-tarea`: nota en `notas/tasks/<slug>.md`.
-- **Spec**: enemigo, nivel o fase nuevos, mecánica nueva o más de 3 ficheros. Skill `nuevo-enemigo`
+- **Spec**: enemigo o nivel nuevos, mecánica nueva o más de 3 ficheros. Skill `nuevo-enemigo`
   (o `nueva-tarea` en carril spec). Escribe la ficha y **espera la aprobación de Berto** antes de programar.
 Si dudas entre carriles, pregunta una vez y quédate en Responder.
 
