@@ -145,3 +145,10 @@
 - **Porqué:** Berto quiere ver el proyecto entero e ir cerrando tareas sin una conversación larga para cada una.
 - **Alternativas descartadas:** spec completa también en la tarjeta (dos copias que se separan); aprobar con un comentario
   (es ambiguo); lanzarlo solo, por ahora: lo lanza Berto.
+
+## 2026-12-30 — Lenguaje común y ronda de eliminación
+- **Decisión:** las palabras para hablar del juego están en `notas/lenguaje.md`, que se carga en cada sesión. La regla
+  general es la ronda de eliminación: los enemigos no se van hasta que los eliminas, salvo en los campos. Cambia lo
+  decidido el 2026-12-23 ("todos acaban yéndose") para todo enemigo nuevo y para cada idea que se elija.
+- **Porqué:** Berto quiere que todos entendamos lo mismo en las tarjetas y que las oleadas se ganen eliminando.
+- **Pendiente:** los 22 enemigos del laboratorio de ideas siguen marchándose hasta que Berto diga cómo quiere cambiarlos.

@@ -8,6 +8,8 @@ su padre lo juega en Windows con doble clic. Todo en español: textos, comentari
 **Stack:** JavaScript sin dependencias. `tools/build.mjs` junta `src/` + `pages/` en `docs/` (GitHub Pages).
 **Comandos:** build `node tools/build.mjs` · pruebas `node tools/probar.mjs [--capturas]`
 
+**Vocabulario** (fase, variante, oleada, ronda de eliminación…): @notas/lenguaje.md
+
 ## Al empezar una sesión
 1. Lee `notas/progreso.md` (dónde lo dejamos y siguiente paso).
 2. Consulta `notas/index.md` y lee solo lo del área que vas a tocar. `notas/decisiones.md` antes de diseñar.
