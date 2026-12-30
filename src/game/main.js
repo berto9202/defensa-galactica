@@ -54,7 +54,7 @@ pn.addEventListener('click', e => {
 function panel(h, fichas = false) { pn.innerHTML = h; pn.classList.toggle('fp', fichas); ov.hidden = false; ov.scrollTop = 0; const b = pn.querySelector('button.main'); if (b) b.focus({ preventScroll: true }); }
 function showMenu() {
   st = 'menu';
-  panel(`<h2>Defensa Galáctica</h2><p>Murciélagos y campos de asteroides. Los murciélagos cruzan arriba, desaparecen y vuelven desde abajo. Usa la inercia de tu disparo: si disparas moviéndote, la bala se curva.</p><p>En los campos de asteroides tienes que abrirte paso hasta salir. Al romper una roca se parte en trozos y, a veces, suelta una ficha.</p><p>Al final te espera el Núcleo: rompe su escudo y cada acierto soltará un orbe que te perseguirá.</p>
+  panel(`<h2>Defensa Galáctica</h2><p>Los murciélagos cruzan arriba, desaparecen y vuelven desde abajo. Si disparas moviéndote, la bala se curva.</p><p>Los zigzagueantes cruzan tu zona siempre por los mismos sitios: aprende dónde ponerte.</p><p>En los campos de asteroides, ábrete paso hasta salir. Al romperse, las rocas a veces sueltan una ficha.</p><p>Al final te espera el Núcleo: rompe su escudo y cada acierto soltará un orbe que te perseguirá.</p>
 <div class="btns"><button data-a="start" class="main">Jugar</button></div><p class="hint">${LIVES} vidas · Récord: ${hi}</p>`);
 }
 function pause() { st = 'pause'; panel(`<h2>Pausa</h2><div class="btns"><button data-a="resume" class="main">Continuar</button><button data-a="fichas">Fichas (${F.n})</button><button data-a="menu">Salir al menú</button></div>`); }
@@ -81,7 +81,7 @@ function startWave(w) {
   G.campo = null; G.jefe = null;
   if (E.campo) G.campo = E.campo.nuevo(level().variant);   // un campo empieza de cero (también al morir)
   else if (E.jefe) G.jefe = E.jefe.nuevo(cfg(), E.options.forma);   // el jefe también: todos los orbes y el escudo entero
-  else E.spawnWave(G, w, cfg(), w === 1 ? 140 : 40);
+  else E.spawnWave(G, w, cfg(), w === 1 ? 140 : 40, opts());
 }
 
 /* el jugador muere: la escena se congela y se señala lo que le ha dado */
@@ -106,11 +106,11 @@ function update() {
   stepEnemyShots(G, c);
   for (const e of G.en) {
     E.update(G, e, c, o);
-    if (P.inv <= 0 && e.spr && spriteHitsShip(P, e.spr, e.x, e.y)) { die('UN MURCIÉLAGO', e); return; }
+    if (P.inv <= 0 && e.spr && !e.oculto && spriteHitsShip(P, e.spr, e.x, e.y)) { die(E.muerte, e); return; }
   }
   for (const b of G.pb) for (const e of G.en) {
-    if (b.dead || e.dead || e.y < 0) continue;
-    if (shotHitsEnemy(b, e, E)) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, '#5df28a'); boom(.1, .3); }
+    if (b.dead || e.dead || e.oculto || e.y < 0) continue;
+    if (shotHitsEnemy(b, e, E)) { b.dead = e.dead = true; score += 100 * (lvl + 1); explode(G, e.x, e.y, e.color || '#5df28a'); boom(.1, .3); }
   }
   // asteroides: no cuentan para acabar la oleada; paran tus balas, las enemigas los atraviesan
   const A = ELEMENTS.asteroide;
@@ -162,7 +162,7 @@ function jefeJugar(E, c) {
 }
 
 /* dibujo */
-function drawEnemy(e) { if (e.spr && e.y > -30 && e.y < H + 30) x.drawImage(e.spr, e.x - e.spr.width / 2, e.y - e.spr.height / 2); }
+function drawEnemy(e) { if (e.spr && !e.oculto && e.y > -30 && e.y < H + 30) x.drawImage(e.spr, e.x - e.spr.width / 2, e.y - e.spr.height / 2); }
 function draw() {
   drawBackground(x);
   if (st === 'menu') return;

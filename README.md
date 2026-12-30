@@ -35,6 +35,7 @@ src/
     enemyShots.js    bombas, balas dirigidas y balas con inercia
   enemies/
     murcielago.js    murciélagos verdes: recorrido, disparos y valores ajustados
+    zigzag.js        zigzagueantes: recorrido, valores y su ficha de laboratorio
     asteroide.js · campo.js · jefe.js   asteroides, campos de asteroides y el jefe final
     index.js         registro de enemigos
   ideas/           laboratorio de ideas: un fichero por enemigo de prueba

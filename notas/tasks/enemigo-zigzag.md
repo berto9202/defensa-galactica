@@ -1,6 +1,6 @@
 # Enemigo: Zigzagueantes
 
-**Estado:** ajustes finales de Berto puestos; falta que mueva la tarjeta a *Lab aprobado*
+**Estado:** en el juego (niveles 2, 5 y 8); falta la revisión final de Berto
 **Rama:** enemigo-zigzag
 **Fecha:** 2026-12-30
 **Trello:** https://trello.com/c/G4ZZAUuZ
@@ -86,8 +86,8 @@ Cada variante, después de los murciélagos de su mismo número: Murciélagos 1 
 - [x] Prueba del hueco en `tools/probar.mjs` (y que falla si se cierra a propósito)
 - [x] `node tools/probar.mjs` en verde, con su laboratorio incluido
 - [x] Berto pega los ajustes y pasan a `ZZ_DEFAULTS`
-- [ ] Módulo pasado a `src/enemies/` y añadido a `src/levels.js`; el bot limpia todas sus oleadas
-- [ ] `node tools/probar.mjs` en verde al final
+- [x] Módulo pasado a `src/enemies/` y añadido a `src/levels.js`; el bot limpia todas sus oleadas
+- [x] `node tools/probar.mjs` en verde al final
 
 ## Ajustes de Berto
 2026-12-30, por el chat. Los cruces, rebotes y el pico se quedan como estaban; cambian naves, velocidad, separación y bombas.
@@ -193,8 +193,44 @@ de momento que me gusta": **se quedan en tres variantes**. Con 1 s sobran 18 px 
 ✔ Todo correcto
 ```
 
+2026-12-30, en el juego (laboratorio aprobado: Berto movió la tarjeta), `node tools/probar.mjs --capturas` (extracto):
+```
+  ✔ zigzagueantes en el juego: izquierda, derecha y los dos, un dibujo por variante, no se van en 1 minuto sin disparar, escondidos ni chocan ni reciben balas, y al matarte se dice quién ha sido
+  ✔ nivel 2 (zigzag v1), oleada 1: el bot la limpia en 16.4 s · máx 0 balas enemigas · 0 bombas, 0 dirigidas
+  ✔ nivel 2 (zigzag v1), oleada 2: el bot la limpia en 16.0 s · máx 2 balas enemigas · 4 bombas, 0 dirigidas
+  ✔ nivel 2 (zigzag v1), oleada 3: el bot la limpia en 27.9 s · máx 3 balas enemigas · 4 bombas, 0 dirigidas
+  ✔ nivel 5 (zigzag v2), oleada 1: el bot la limpia en 14.7 s · máx 2 balas enemigas · 3 bombas, 0 dirigidas · cogió 1 ficha
+  ✔ nivel 5 (zigzag v2), oleada 2: el bot la limpia en 34.1 s · máx 1 balas enemigas · 1 bombas, 0 dirigidas
+  ✔ nivel 5 (zigzag v2), oleada 3: el bot la limpia en 39.8 s · máx 3 balas enemigas · 11 bombas, 0 dirigidas · cogió 1 ficha
+  ✔ nivel 8 (zigzag v3), oleada 1: el bot la limpia en 49.8 s · máx 2 balas enemigas · 3 bombas, 0 dirigidas · cogió 1 ficha
+  ✔ nivel 8 (zigzag v3), oleada 2: el bot la limpia en 68.9 s · máx 3 balas enemigas · 7 bombas, 0 dirigidas
+  ✔ nivel 8 (zigzag v3), oleada 3: el bot la limpia en 86.0 s · máx 1 balas enemigas · 3 bombas, 0 dirigidas · cogió 1 ficha
+  ✔ al acabar la última oleada sale la pantalla de victoria
+  ✔ enemigo-zigzag: solo sale Zigzagueantes, con sus barras y sin selector
+  ✔ enemigo-zigzag: las barras arrancan con sus *_DEFAULTS y copia sus ajustes
+  ✔ enemigo-zigzag: el bot acaba sus oleadas (V1 O1 6 s, V1 O2 14 s, V1 O3 26 s, V2 O1 29 s, V2 O2 11 s, V2 O3 35 s, V3 O1 40 s, V3 O2 29 s, V3 O3 59 s)
+  ✔ enemigo-zigzag variante 1: se puede esquivar sin eliminar a nadie (O1 mín 363 px, fijas 18–18 y 112–356 · O2 mín 363 px, fijas 123–367 y 461–462 · O3 mín 281 px, fijas 123–356)
+  ✔ enemigo-zigzag variante 1: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 1: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 1: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 2: se puede esquivar sin eliminar a nadie (O1 mín 337 px, fijas 116–291 y 364–462 · O2 mín 327 px, fijas 18–106 y 205–375 · O3 mín 219 px, fijas 205–291 y 364–375)
+  ✔ enemigo-zigzag variante 2: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 2: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 2: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 3: se puede esquivar sin eliminar a nadie (O1 mín 326 px, fijas 18–121 y 208–233 y 316–352 · O2 mín 326 px, fijas 127–163 y 246–271 y 358–462 · O3 mín 207 px, fijas ninguna)
+  ✔ enemigo-zigzag variante 3: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 3: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag: la prueba de los huecos falla si se tapa toda la pantalla
+  ✔ enemigo-zigzag: sin errores en la consola
+✔ Todo correcto
+```
+- El módulo es ahora `src/enemies/zigzag.js`; el juego y el laboratorio usan el mismo movimiento.
+- Al matarte, el juego decía siempre "UN MURCIÉLAGO". Ahora cada enemigo trae su texto (`muerte`).
+- Nombres en pantalla, elegidos por Claude: "Zigzagueantes", "… que se cruzan" y "… que asoman".
+- Textos del menú acortados para que quepa el de los Zigzagueantes sin tapar las vidas y el récord.
+
 ## Fuera de alcance
 - El balance de fichas con tres niveles más: se verá con los niveles puestos.
 
 ## Siguiente paso
-Berto mueve la tarjeta a *Lab aprobado*; entonces pasan a `src/enemies/` y a `src/levels.js`.
+Berto juega los niveles 2, 5 y 8 y mueve la tarjeta a *Finalizada*; entonces se borra la rama.

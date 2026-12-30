@@ -2,6 +2,7 @@
 // por defecto, su oleada y su movimiento, y añádelo aquí (el build sigue los imports solo).
 // Una oleada acaba cuando no quedan enemigos, salvo que el enemigo traiga su propia regla (el campo).
 import { BAT_DEFAULTS, BAT_OPTIONS, BAT_VARIANT_NAMES, spawnBatWave, updateBat } from './murcielago.js';
+import { ZZ_DEFAULTS, ZZ_NOMBRES, ZZ_CAJA, spawnZigzag, updateZigzag } from './zigzag.js';
 import { AST_DEFAULTS, AST_CAJAS, AST_PUNTOS } from './asteroide.js';
 import { CAMPO_DEFAULTS, CAMPO_NOMBRES, campoNuevo, campoPaso, campoAcabado } from './campo.js';
 import { JEFE_DEFAULTS, JEFE_OPTIONS, JEFE_NOMBRES, JEFE_CAJAS, JEFE_PUNTOS, jefeNuevo, jefePaso, jefeBalas, jefeChoca, jefeAcabado, jefeDibujar } from './jefe.js';
@@ -14,8 +15,19 @@ export const ENEMIES = {
     waves: 3,
     spawnWave: spawnBatWave,
     update: updateBat,
+    muerte: 'UN MURCIÉLAGO',   // lo que se lee cuando te mata
     hitW: 18, hitH: 12      // caja de impacto de las balas del jugador (distancia al centro: 36×24 px)
     // el choque con la nave va píxel a píxel con su dibujo (src/core/collision.js)
+  },
+  zigzag: {
+    defaults: ZZ_DEFAULTS,
+    options: {},
+    names: ZZ_NOMBRES,
+    waves: 3,
+    spawnWave: spawnZigzag,
+    update: updateZigzag,
+    muerte: 'UN ZIGZAGUEANTE',
+    ...ZZ_CAJA
   },
   // Campo de asteroides: sin enemigos; una oleada que dura un tiempo y acaba cuando no quedan rocas.
   // No tiene spawnWave ni update: lo mueven campo.nuevo / campo.paso / campo.acabado.

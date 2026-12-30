@@ -1,7 +1,7 @@
 // LABORATORIO DE IDEAS: registro de los enemigos de prueba, en el orden en que salen en el selector.
 // Cada uno vive en src/ideas/<nombre>.js (ver comun.js). Cuando Berto elige uno para el juego, pasa a src/enemies/
-// con la skill nuevo-enemigo.
-import { IDEA_ZIGZAG } from './zigzag.js';
+// con la skill nuevo-enemigo y aquí se importa desde allí (los Zigzagueantes ya están en el juego).
+import { IDEA_ZIGZAG } from '../enemies/zigzag.js';
 import { IDEA_CRISTAL } from './cristal.js';
 import { IDEA_ESTORNINO } from './estornino.js';
 import { IDEA_HALCON } from './halcon.js';

@@ -296,29 +296,59 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
   // Campo de asteroides en el juego (notas/tasks/enemigo-campo-asteroides.md)
   const cj = await page.evaluate(() => {
     const d = window.__dg, r = {}, G = () => d.world(); d.manual(true); d.rocas(null); d.start(); d.step(1);
-    r.ordenIntercalado = d.levels.map(l => l.enemy + l.variant).join(',') === 'murcielago1,campo1,murcielago2,campo2,murcielago3,campo3,jefe1';
-    // Grava (nivel 2): sin murciélagos ni rocas sueltas, y no acaba antes de su tiempo
-    d.goto(1, 1); G().ast = []; const c = d.cfg(); let antes = false, murc = false, sueltas = false, cayo = false;
-    const paso = () => { G().P.inv = 9999; const n = d.fichas.F().drops.length; d.step(1); if (d.fichas.F().drops.length > n) cayo = true; if (d.state().lvl !== 1) return; if (G().en.length) murc = true; if (G().ast.some(a => a.origen !== 'campo')) sueltas = true; };   // solo mientras dura el campo
-    for (let i = 0; i < c.cdur * 60; i++) { paso(); if (d.state().lvl !== 1 || d.state().st !== 'play') antes = true; }
+    r.ordenIntercalado = d.levels.map(l => l.enemy + l.variant).join(',') === 'murcielago1,zigzag1,campo1,murcielago2,zigzag2,campo2,murcielago3,zigzag3,campo3,jefe1';
+    const GRAVA = d.levels.findIndex(l => l.enemy === 'campo'), PEDREGAL = d.levels.findIndex(l => l.enemy === 'campo' && l.variant === 2);
+    // Grava: sin murciélagos ni rocas sueltas, y no acaba antes de su tiempo
+    d.goto(GRAVA, 1); G().ast = []; const c = d.cfg(); let antes = false, murc = false, sueltas = false, cayo = false;
+    const paso = () => { G().P.inv = 9999; const n = d.fichas.F().drops.length; d.step(1); if (d.fichas.F().drops.length > n) cayo = true; if (d.state().lvl !== GRAVA) return; if (G().en.length) murc = true; if (G().ast.some(a => a.origen !== 'campo')) sueltas = true; };   // solo mientras dura el campo
+    for (let i = 0; i < c.cdur * 60; i++) { paso(); if (d.state().lvl !== GRAVA || d.state().st !== 'play') antes = true; }
     r.noAcabaAntesDeTiempo = !antes; r.hayRocasAlAcabarElTiempo = G().ast.length > 0;
     // pasado el tiempo y vacía la pantalla, sale su ficha y pasa al nivel siguiente
-    let k = 0; while (d.state().lvl === 1 && k++ < 9000) paso();
-    r.pasaAlSiguiente = d.state().lvl === 2 && d.state().wave === 1; r.sueltaFicha = cayo;
+    let k = 0; while (d.state().lvl === GRAVA && k++ < 9000) paso();
+    r.pasaAlSiguiente = d.state().lvl === GRAVA + 1 && d.state().wave === 1; r.sueltaFicha = cayo;
     r.sinMurcielagos = !murc; r.sinRocasSueltas = !sueltas;
     const segundos = (c.cdur * 60 + k) / 60;
     // morir en un campo lo empieza de cero
-    d.goto(3, 1); for (let i = 0; i < 600; i++) { G().P.inv = 9999; d.step(1); }
+    d.goto(PEDREGAL, 1); for (let i = 0; i < 600; i++) { G().P.inv = 9999; d.step(1); }
     const t1 = d.state().campo.t;
     G().P.inv = 0; G().eb = [{ x: G().P.x, y: 597, vx: 0, vy: 0, a: 1 }]; d.step(1); r.muere = d.state().st === 'dead';
     let j = 0; while (d.state().st === 'dead' && j++ < 400) d.step(1);
-    r.empiezaDeCero = t1 >= 600 && d.state().st === 'play' && d.state().lvl === 3 && d.state().campo.t <= 1 && G().ast.length <= 1;
+    r.empiezaDeCero = t1 >= 600 && d.state().st === 'play' && d.state().lvl === PEDREGAL && d.state().campo.t <= 1 && G().ast.length <= 1;
     return { r, segundos };
   });
   const cjMal = Object.entries(cj.r).filter(([, v]) => !v).map(([k]) => k);
-  check(!cjMal.length, `campo en el juego: orden intercalado (murciélagos y campos), sin murciélagos ni rocas sueltas, no acaba antes de tiempo, acaba al vaciarse con su ficha (Grava: ${cj.segundos.toFixed(0)} s) y morir lo empieza de cero` + (cjMal.length ? ': fallan ' + cjMal.join(', ') : ''));
-  await page.evaluate(() => { const d = window.__dg; d.start(); d.goto(3, 1); for (let i = 0; i < 1500; i++) { d.world().P.inv = 9999; d.step(1); } });
+  check(!cjMal.length, `campo en el juego: orden de los niveles, sin enemigos ni rocas sueltas, no acaba antes de tiempo, acaba al vaciarse con su ficha (Grava: ${cj.segundos.toFixed(0)} s) y morir lo empieza de cero` + (cjMal.length ? ': fallan ' + cjMal.join(', ') : ''));
+  await page.evaluate(() => { const d = window.__dg; d.start(); d.goto(d.levels.findIndex(l => l.enemy === 'campo' && l.variant === 2), 1); for (let i = 0; i < 1500; i++) { d.world().P.inv = 9999; d.step(1); } });
   await capturar(page, 'juego-campo');
+  // Zigzagueantes en el juego (notas/tasks/enemigo-zigzag.md)
+  const zj = await page.evaluate(() => {
+    const d = window.__dg, r = {}, G = () => d.world(), dib = new Set(); d.manual(true); d.rocas(0); d.start(); d.step(1);
+    d.levels.forEach((l, i) => {
+      if (l.enemy !== 'zigzag') return;
+      const n = d.enemies.zigzag.defaults[`zz${l.variant}_n`], q = `v${l.variant}_`;
+      d.goto(i, 1); dib.add(G().en[0].spr); r[q + 'oleada1Izquierda'] = G().en.length === n && G().en.every(e => e.g === 0);
+      d.goto(i, 2); r[q + 'oleada2Derecha'] = G().en.length === n && G().en.every(e => e.g === 1);
+      d.goto(i, 3); r[q + 'oleada3Los2'] = G().en.length === 2 * n;
+      // ronda de eliminación: en 1 minuto sin disparar no se va ninguno y pasan por la zona de la nave
+      let abajo = false; for (let k = 0; k < 3600; k++) { G().P.inv = 9999; d.step(1); if (G().en.some(e => !e.oculto && Math.abs(e.y - 596) < 10)) abajo = true; }
+      r[q + 'noSeVan'] = d.state().wave === 3 && G().en.length === 2 * n; r[q + 'bajanATuZona'] = abajo;
+    });
+    r.unDibujoPorVariante = dib.size === 3;
+    // escondido: ni le dan las balas ni choca; a la vista, mata y se dice quién ha sido
+    const L = d.levels.findIndex(l => l.enemy === 'zigzag'), E = d.enemies.zigzag, upd = E.update;
+    d.goto(L, 1); E.update = () => { }; const e = G().en[0]; Object.assign(e, { x: 240, y: 596, oculto: true });
+    G().P.x = 240; G().P.inv = 0; G().pb = [{ x: 240, y: 596, vx: 0, vy: 0, slow: false }]; d.step(1);
+    r.escondidoNoCuenta = !e.dead && d.state().st === 'play';
+    e.oculto = false; G().pb = []; G().P.inv = 0; d.step(1); E.update = upd;
+    r.mataYSeDice = d.state().st === 'dead' && d.state().killer === 'UN ZIGZAGUEANTE';
+    return r;
+  });
+  const zjMal = Object.entries(zj).filter(([, v]) => !v).map(([k]) => k);
+  check(!zjMal.length, 'zigzagueantes en el juego: izquierda, derecha y los dos, un dibujo por variante, no se van en 1 minuto sin disparar, escondidos ni chocan ni reciben balas, y al matarte se dice quién ha sido' + (zjMal.length ? ': fallan ' + zjMal.join(', ') : ''));
+  for (const v of [1, 2, 3]) {
+    await page.evaluate(v => { const d = window.__dg; d.start(); d.goto(d.levels.findIndex(l => l.enemy === 'zigzag' && l.variant === v), 3); for (let i = 0; i < [330, 250, 330][v - 1]; i++) { d.world().P.inv = 9985; d.step(1); } }, v);
+    await capturar(page, `juego-zigzag-${v}`);
+  }
   // Jefe final en el juego (notas/tasks/enemigo-jefe.md)
   const jj = await page.evaluate(() => {
     const d = window.__dg, r = {}, G = () => d.world(), PY = 596; d.manual(true); d.rocas(null); d.start(); d.step(1);
@@ -350,7 +380,7 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     const r = await page.evaluate(([l, w, max]) => {
       const d = window.__dg, inp = d.input; d.manual(true); d.goto(l, w);
       const c = d.cfg(), vyPrev = new WeakMap(), problemas = new Set();
-      let f = 0, maxEb = 0, maxPb = 0, maxAst = 0, maxCaz = 0, bombas = 0, dirigidas = 0, cogidas = 0, nAntes = d.fichas.F().n, rotas0 = d.world().rotas || 0;
+      let f = 0, maxEb = 0, maxPb = 0, maxAst = 0, maxCaz = 0, bombas = 0, dirigidas = 0, cogidas = 0, nAntes = d.fichas.F().n, rotas0 = d.world().rotas || 0, enAntes = d.world().en.length, ultima = 0; const antes = new Map();
       const ini = d.state();
       while (f < max) {
         const G = d.world(), P = G.P; P.inv = Math.max(P.inv, 2);   // invulnerable
@@ -359,7 +389,12 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
         const J = G.jefe, cand = J ? [...J.cazadores.filter(h => h.y < 570), ...(J.vivo ? [J] : [])] : G.en.length ? G.en : G.ast.filter(a => a.y < 540);
         const vis = cand.filter(e => e.y > 0 && e.y < 570 && e.x > 0 && e.x < 480).sort((a, b) => b.y - a.y)[0];
         if (J) { maxCaz = Math.max(maxCaz, J.cazadores.length); }
-        inp.keys[' '] = true; inp.keys.arrowleft = vis && vis.x < P.x - 6; inp.keys.arrowright = vis && vis.x > P.x + 6;
+        // si lleva 20 s sin acertar a un enemigo, apunta por delante (como en jugarIdea)
+        if (G.en.length !== enAntes) { enAntes = G.en.length; ultima = f; }
+        let tx = vis ? vis.x : 0; const a = vis && antes.get(vis);
+        if (a && f - ultima > 1200 && G.en.length) tx = Math.max(18, Math.min(462, vis.x + (vis.x - a[0]) * Math.max(0, 596 - vis.y) / (11 + vis.y - a[1])));
+        antes.clear(); for (const e of G.en) antes.set(e, [e.x, e.y]);
+        inp.keys[' '] = true; inp.keys.arrowleft = vis && tx < P.x - 6; inp.keys.arrowright = vis && tx > P.x + 6;
         d.step(1); f++;
         if (d.fichas.F().n > nAntes) cogidas++; nAntes = d.fichas.F().n;   // coger una ficha no para el juego
         const s = d.state(); if (s.st !== 'play' || s.wave !== ini.wave || s.lvl !== ini.lvl) break;
