@@ -8,7 +8,7 @@
 //   estado: 'probar' (Berto aún lo está probando) o 'juego' (ya está en el juego)
 // El nombre, la frase y el dibujo del cuadrado salen de su ficha. Los fijos no tienen ficha y los llevan aquí.
 export const LABS = [
-  { slug: 'enemigo-zigzag', modulo: 'src/enemies/zigzag.js', ficha: 'IDEA_ZIGZAG', estado: 'probar' },
+  { slug: 'enemigo-zigzag', modulo: 'src/enemies/zigzag.js', ficha: 'IDEA_ZIGZAG', estado: 'juego' },
   { slug: 'ideas', n: 'Lluvia de ideas', d: '22 enemigos nuevos para probar y elegir', estado: 'probar' },
   { slug: 'inicial', n: 'Inicial', d: 'las fases del juego y las pruebas de disparo, con todas sus barras', estado: 'juego' }
 ];
