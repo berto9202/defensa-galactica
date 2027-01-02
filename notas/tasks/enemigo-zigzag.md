@@ -1,6 +1,6 @@
 # Enemigo: Zigzagueantes
 
-**Estado:** en el juego; variantes 1 y 2 aprobadas. De la 3 se rediseña la tercera pasada: el embudo, en el laboratorio para que Berto lo pruebe
+**Estado:** en el juego con el embudo en la variante 3; falta la revisión final de Berto
 **Rama:** enemigo-zigzag
 **Fecha:** 2026-12-30
 **Trello:** https://trello.com/c/G4ZZAUuZ
@@ -157,6 +157,16 @@ Simulado según la altura de entrada (en todas sobran 30 px a cada lado de la na
 **Regla nueva:** ningún enemigo puede darte sin llevar antes al menos 0,7 s a la vista; la comprueba `tools/probar.mjs`. La
 propuesta era 1 s, pero la variante 2, que a Berto le gusta, da 0,78 s: se ha bajado para no tocarla.
 
+### Ajustes de Berto para el embudo (chat, 2027-01-02) → en el juego
+Tarjeta en *Lab aprobado*. Solo cambia la altura de entrada: **500** (tope de la barra), en vez de 390. Lo demás, igual.
+```
+{"enemigo":"zigzag","variante":3,"oleada":2,"zz1_n":12,"zz1_v":3.8,"zz1_sep":65,"zz1_reb":1,"zz1_a":70,"zz1_b":410,"zz1_y":354,"zz2_n":12,"zz2_v":5.3,"zz2_sep":95,"zz2_reb":2,"zz2_a":62,"zz2_b":330,"zz2_rebd":1,"zz2_ad":418,"zz2_bd":160,"zz2_y":354,"zz3_n":12,"zz3_v":6.3,"zz3_sep":115,"zz3_reb":1,"zz3_a":170,"zz3_b":405,"zz3_y":354,"zz3_pico":2,"zz3_emby":500,"zz3_embx":255,"zz3_picox":275,"zz3_picoy":12,"zz3_picot":1,"zz3_picod":1,"zz_prob":0.002,"zz_linea":387,"disparo":{"lentos":"Nada","rapidos":"Central"}}
+```
+- Se les ve venir 0,82 s antes de que puedan darte (con 390, 1,10 s).
+- `ZZ_EN_PRUEBAS` ya no existe: el juego y el laboratorio vuelven a usar los mismos `ZZ_DEFAULTS`. El pico se queda como
+  opción del laboratorio, para comparar.
+- Nombre en pantalla, elegido por Claude: "Zigzagueantes en embudo" (antes, "que asoman").
+
 ## Pruebas
 2026-12-30, `node tools/probar.mjs --capturas` (extracto):
 ```
@@ -308,8 +318,23 @@ propuesta era 1 s, pero la variante 2, que a Berto le gusta, da 0,78 s: se ha ba
 - Captura mirada: oleada 3 de la variante 3, los dos grupos entran por los lados y caen juntos por el centro.
 - Si es justo y divertido lo decide Berto en el laboratorio.
 
+2027-01-02, con el embudo en el juego, `node tools/probar.mjs --capturas` (extracto):
+```
+  ✔ zigzagueantes en el juego: izquierda, derecha y los dos, un dibujo por variante, no se van en 1 minuto sin disparar, escondidos ni chocan ni reciben balas, la variante 3 cae en embudo y no asoma por abajo, y al matarte se dice quién ha sido
+  ✔ nivel 8 (zigzag v3), oleada 1: el bot la limpia en 19.3 s · máx 2 balas enemigas · 2 bombas, 0 dirigidas
+  ✔ nivel 8 (zigzag v3), oleada 2: el bot la limpia en 46.0 s · máx 1 balas enemigas · 1 bombas, 0 dirigidas
+  ✔ nivel 8 (zigzag v3), oleada 3: el bot la limpia en 31.1 s · máx 2 balas enemigas · 2 bombas, 0 dirigidas
+  ✔ enemigo-zigzag variante 3: se puede esquivar sin eliminar a nadie (O1 mín 326 px, fijas 18–121 y 208–225 y 285–352 · O2 mín 326 px, fijas 127–195 y 255–271 y 358–462 · O3 mín 207 px, fijas ninguna)
+  ✔ enemigo-zigzag variante 3: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 3: a todos se les ve venir al menos 0,7 s antes de que puedan darte (O1 0.82 s, O2 0.82 s, O3 0.82 s)
+  ✔ enemigo-zigzag variante 3: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag: la prueba de verlos venir falla con el pico (0.05 s)
+✔ Todo correcto
+```
+- Con el pico puesto a propósito fallan dos pruebas: la del juego y la de verlos venir (0,05 s).
+
 ## Fuera de alcance
 - El balance de fichas con tres niveles más: se verá con los niveles puestos.
 
 ## Siguiente paso
-Berto prueba la variante 3 en `/lab/enemigo-zigzag` y mueve la tarjeta a *Lab aprobado*; entonces el embudo pasa al juego.
+Berto juega el nivel 8 y mueve la tarjeta a *Finalizada*; entonces se cierra la nota y se borra la rama.

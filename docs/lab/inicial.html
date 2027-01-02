@@ -1231,8 +1231,8 @@ function jefeDibujar(x, J, fl) {
 // cruza por donde está la nave, rodea la pantalla por fuera, vuelve a entrar por el lateral y cruza por otro punto.
 // Ronda de eliminación: repiten el recorrido hasta que caen todos. Oleada 1: grupo de la izquierda · 2: el de la
 // derecha · 3: los dos. Variantes: 1 lenta, con el centro libre · 2 cada grupo por su camino, la oleada 3 deja libre
-// lo que dejan las dos primeras · 3 la más rápida, con una tercera pasada: el pico que asoma por abajo
-// (en el juego) o el embudo, que entra por el lateral y cae por el centro (en pruebas en el laboratorio).
+// lo que dejan las dos primeras · 3 la más rápida, con una tercera pasada: el embudo, que entra por
+// el lateral y cae por el centro. El pico que asoma por abajo es la versión anterior: queda en el laboratorio para comparar.
 // Regla: siempre se puede esquivar sin eliminar a nadie, salvo quizá en la oleada 3 de la variante 3 (la mide probar.mjs).
 
 // zz1_, zz2_ y zz3_: valores de cada variante. a y b: x por donde cruzan la altura de la nave en la 1.ª y la 2.ª pasada.
@@ -1243,13 +1243,11 @@ const ZZ_DEFAULTS = {
   zz1_n: 12, zz1_v: 3.8, zz1_sep: 65, zz1_y: 354, zz1_reb: 1, zz1_a: 70, zz1_b: 410,
   zz2_n: 12, zz2_v: 5.3, zz2_sep: 95, zz2_y: 354, zz2_reb: 2, zz2_a: 62, zz2_b: 330, zz2_rebd: 1, zz2_ad: 418, zz2_bd: 160,
   zz3_n: 12, zz3_v: 6.3, zz3_sep: 115, zz3_y: 354, zz3_reb: 1, zz3_a: 170, zz3_b: 405,
-  zz3_pico: 1, zz3_picox: 275, zz3_picoy: 12, zz3_picot: 1, zz3_picod: 1,
+  zz3_pico: 2, zz3_picox: 275, zz3_picoy: 12, zz3_picot: 1, zz3_picod: 1,
   // tercera pasada (pico): 0 ninguna, 1 pico, 2 embudo · picox, picoy: por dónde asoma el pico y cuánto sube por encima del
   // centro de la nave · picot, picod: segundos de espera antes y después
-  zz3_embx: 255, zz3_emby: 390   // embudo: por dónde cae y a qué altura entra por el lateral
+  zz3_embx: 255, zz3_emby: 500   // embudo: por dónde cae y a qué altura entra por el lateral
 };
-// Lo que el laboratorio prueba y el juego aún no tiene. Al aprobarlo, pasa a ZZ_DEFAULTS y esto se vacía.
-const ZZ_EN_PRUEBAS = { zz3_pico: 2 };
 const ZZ_FILAS = ["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."];
 const ZZ_SPR = [['c', 'b'], ['o', 'y'], ['m', 'p']].map(([c, b]) => spr(ZZ_FILAS.map(l => l.replace(/[cb]/g, k => k === 'c' ? c : b))));
 const ZZ_COLOR = ['#36d6ff', '#ff9a3c', '#ff4fd8'];                       // sus explosiones, una por variante
@@ -1351,7 +1349,7 @@ function zzMover(G, e, c, v, ruta) {
 }
 
 // En el juego (src/enemies/index.js). delay retrasa la entrada (en píxeles de recorrido)
-const ZZ_NOMBRES = ['', 'Zigzagueantes', 'Zigzagueantes que se cruzan', 'Zigzagueantes que asoman'];
+const ZZ_NOMBRES = ['', 'Zigzagueantes', 'Zigzagueantes que se cruzan', 'Zigzagueantes en embudo'];
 function spawnZigzag(G, w, c, delay, o) {
   zzOleada(G, w, c, o.variant, delay);
   G.zzRutas = [0, 1].map(g => zzRutaDe(c, o.variant, g));
@@ -1365,10 +1363,10 @@ const IDEA_ZIGZAG = {
   d: 'Bajan en fila, rebotan en la pared y cruzan por tu zona. Rodean la pantalla por fuera, entran por el lateral y vuelven a cruzar por otro punto. No se van hasta que los eliminas: aprende dónde colocarte.',
   oleadas: 3, olas: ['grupo de la izquierda', 'grupo de la derecha', 'los dos a la vez'],
   variantes: ['lenta: el centro queda libre', 'cada oleada enseña un hueco', 'la más rápida: también caen por el centro'],
-  D: { ...ZZ_DEFAULTS, ...ZZ_EN_PRUEBAS },
+  D: ZZ_DEFAULTS,
   barras: [
     ...zzBarras(1, true), ...zzBarras(2, false), ...zzBarras(3, true),
-    ['zz3_pico', '3.ª pasada: 0 ninguna, 1 pico, 2 embudo', 0, 2, 1, 'Embudo: entran por el lateral y caen por el centro. Pico: el de ahora en el juego', 3],
+    ['zz3_pico', '3.ª pasada: 0 ninguna, 1 pico, 2 embudo', 0, 2, 1, 'Embudo: entran por el lateral y caen por el centro. Pico: la versión anterior', 3],
     ['zz3_emby', 'Embudo: altura a la que entran por el lateral', 100, 500, 1, '320 es media pantalla; cuanto más abajo, menos tiempo para verlos venir', 3],
     ['zz3_embx', 'Embudo: por dónde caen', 100, 380, 1, 'El grupo de la izquierda; el otro va en espejo. 240 es el centro', 3],
     ['zz3_picox', 'Pico: por dónde asoma', 20, 460, 1, undefined, 3], ['zz3_picoy', 'Pico: cuánto sube', -10, 60, 1, 'Píxeles por encima del centro de la nave', 3],

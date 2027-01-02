@@ -364,12 +364,20 @@ let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el jue
     r.escondidoNoCuenta = !e.dead && d.state().st === 'play';
     e.oculto = false; G().pb = []; G().P.inv = 0; d.step(1); E.update = upd;
     r.mataYSeDice = d.state().st === 'dead' && d.state().killer === 'UN ZIGZAGUEANTE';
+    // Variante 3: cruzan a la altura del embudo y ninguno asoma por abajo sin haber bajado antes
+    d.start(); d.goto(d.levels.findIndex(l => l.enemy === 'zigzag' && l.variant === 3), 1); r.embudo = false; r.sinPico = true;
+    const visto = new Map();
+    for (let i = 0; i < 900; i++) { G().P.inv = 9985; d.step(1); for (const e of G().en) {
+      if (e.oculto) { visto.delete(e); continue; }
+      if (!visto.has(e)) { visto.set(e, e.y); if (e.y > 600) r.sinPico = false; }
+      if (Math.abs(e.y - d.enemies.zigzag.defaults.zz3_emby) < .5 && e.x > 60 && e.x < 190 && Math.abs(visto.get(e) - e.y) < .5) r.embudo = true;
+    } }
     return r;
   });
   const zjMal = Object.entries(zj).filter(([, v]) => !v).map(([k]) => k);
-  check(!zjMal.length, 'zigzagueantes en el juego: izquierda, derecha y los dos, un dibujo por variante, no se van en 1 minuto sin disparar, escondidos ni chocan ni reciben balas, y al matarte se dice quién ha sido' + (zjMal.length ? ': fallan ' + zjMal.join(', ') : ''));
+  check(!zjMal.length, 'zigzagueantes en el juego: izquierda, derecha y los dos, un dibujo por variante, no se van en 1 minuto sin disparar, escondidos ni chocan ni reciben balas, la variante 3 cae en embudo y no asoma por abajo, y al matarte se dice quién ha sido' + (zjMal.length ? ': fallan ' + zjMal.join(', ') : ''));
   for (const v of [1, 2, 3]) {
-    await page.evaluate(v => { const d = window.__dg; d.start(); d.goto(d.levels.findIndex(l => l.enemy === 'zigzag' && l.variant === v), 3); for (let i = 0; i < [330, 250, 330][v - 1]; i++) { d.world().P.inv = 9985; d.step(1); } }, v);
+    await page.evaluate(v => { const d = window.__dg; d.start(); d.goto(d.levels.findIndex(l => l.enemy === 'zigzag' && l.variant === v), 3); for (let i = 0; i < [330, 250, 330][v - 1]; i++) { d.world().P.inv = 9985; d.step(1); } if (v === 3) for (let i = 0; i < 900 && !d.world().en.some(e => !e.oculto && Math.abs(e.x - 255) < 1 && e.y > 580); i++) { d.world().P.inv = 9985; d.step(1); } }, v);
     await capturar(page, `juego-zigzag-${v}`);
   }
   // Jefe final en el juego (notas/tasks/enemigo-jefe.md)
