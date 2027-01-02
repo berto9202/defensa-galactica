@@ -166,3 +166,10 @@
   libres las esquinas.
 - **Ampliada el mismo día:** el hueco se mide con 15 px de sobra a cada lado de la nave (Berto no podía moverse
   con 12 y dio por buenos 18). Que un jugador perfecto pueda pasar no basta.
+
+## 2027-01-02 — A los enemigos se les tiene que ver venir
+- **Decisión:** en los enemigos con laboratorio propio, ninguno puede darte sin llevar antes al menos 0,7 s a la vista. Lo mide
+  `tools/probar.mjs` en todas las oleadas. El pico de los Zigzagueantes (0,05 s) se cambia por un embudo que entra por
+  debajo de media pantalla (1,1 s). Lo que se prueba sin tocar el juego va en `ZZ_EN_PRUEBAS`.
+- **Porqué:** a Berto el pico le parecía injusto: había hueco, pero no tiempo para verlo. El embudo bajo es elección suya.
+- **Alternativas descartadas:** espiral, pico del revés y embudo con picos; exigir 1 s (la variante 2, aprobada, da 0,78 s).

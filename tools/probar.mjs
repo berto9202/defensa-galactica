@@ -136,6 +136,29 @@ async function hayHueco(page, v, w, desfases, tapar = false, holgura = 0) {
   }, [v, w, desfases, tapar, holgura]);
 }
 
+// ¿Cuánto tiempo se ve a cada enemigo antes de que pueda darte? Juega 50 s la oleada w de la variante v y devuelve el menor, en
+// segundos. tercera: cambia antes la barra zz3_pico (para ver que la prueba sabe fallar con el pico).
+async function avisoMinimo(page, v, w, tercera = null) {
+  return page.evaluate(([v, w, tercera]) => {
+    const I = window.__ideas, barra = document.getElementById('zz3_pico'), antes = barra && barra.value; I.manual(true);
+    const pon = x => { barra.value = x; barra.dispatchEvent(new Event('input')); };
+    if (tercera !== null) pon(tercera);
+    I.variante(v); I.empezar(w); const desde = new Map(); let min = 99;
+    for (let f = 0; f < 3000; f++) {
+      I.world().P.inv = 9999; I.step(1);
+      for (const e of I.world().en) {
+        if (e.oculto || e.x < -10 || e.x > 490 || e.y < -10 || e.y > 640) { desde.delete(e); continue; }
+        if (!desde.has(e)) desde.set(e, f);
+        if (desde.get(e) < 0 || Math.abs(e.y - 596) >= 40) continue;
+        let toca = false; for (let x = 18; x <= 462 && !toca; x++) toca = Math.abs(e.x - x) < 40 && I.chocaEn(x, e);
+        if (toca) { min = Math.min(min, (f - desde.get(e)) / 60); desde.set(e, -1); }
+      }
+    }
+    if (tercera !== null) pon(antes);
+    return min;
+  }, [v, w, tercera]);
+}
+
 // 2. Juego
 console.log('\nJuego (docs/index.html)');
 let cajasJuego = {};   // caja de impacto de las balas de cada enemigo en el juego (se compara con el laboratorio)
@@ -927,12 +950,15 @@ for (const l of LABS.filter(l => l.modulo)) {
       check(h.every(o => !o.falla || (v === nv && o.w === no)), `${l.slug} variante ${v}: se puede esquivar sin eliminar a nadie (${txt})`);
       const justas = []; for (let w = 1; w <= no; w++) if ((await hayHueco(page, v, w, [0], false, 15)).falla) justas.push('O' + w);
       check(!justas.length, `${l.slug} variante ${v}: se puede esquivar con 15 px de sobra a cada lado de la nave` + (justas.length ? ': no en ' + justas.join(', ') : ''));
+      const avisos = []; for (let w = 1; w <= no; w++) avisos.push(await avisoMinimo(page, v, w));
+      check(avisos.every(a => a >= .7), `${l.slug} variante ${v}: a todos se les ve venir al menos 0,7 s antes de que puedan darte (${avisos.map((a, i) => `O${i + 1} ${a.toFixed(2)} s`).join(', ')})`);
       check(!h.some(o => o.w === no && o.zonas.some(([a, b]) => a === 18 || b === 462)), `${l.slug} variante ${v}: en la última oleada no vale pegarse a la pared`);
       if (v < nv) check(h.every(o => o.zonas.some(([a, b]) => b - a >= 20)), `${l.slug} variante ${v}: todas sus oleadas dejan una zona fija libre de 20 px o más`);
     }
+    if (l.slug === 'enemigo-zigzag') { const a = await avisoMinimo(page, 3, 1, 1); check(a < .7, `${l.slug}: la prueba de verlos venir falla con el pico (${a.toFixed(2)} s)`); }
     check(!!(await hayHueco(page, 1, 1, [0], true)).falla, `${l.slug}: la prueba de los huecos falla si se tapa toda la pantalla`);
     if (CAPTURAS) for (let v = 1; v <= nv; v++) {
-      await page.evaluate(v => { const I = window.__ideas; document.getElementById('hue').checked = true; I.variante(v); I.empezar(3); I.step(v === 1 ? 420 : 300); }, v);
+      await page.evaluate(v => { const I = window.__ideas; document.getElementById('hue').checked = true; I.variante(v); I.empezar(3); I.step(v === 1 ? 420 : 300); if (v === 3) for (let k = 0; k < 900 && !I.world().en.some(e => !e.oculto && Math.abs(e.x - 255) < 1 && e.y > 560); k++) { I.world().P.inv = 9999; I.step(1); } }, v);
       await capturar(page, `${l.slug}-v${v}`);
     }
   }
