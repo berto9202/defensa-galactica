@@ -1,6 +1,6 @@
 # Enemigo: Zigzagueantes
 
-**Estado:** en el juego (niveles 2, 5 y 8); falta la revisión final de Berto
+**Estado:** en el juego; variantes 1 y 2 aprobadas. De la 3 se rediseña la tercera pasada: Berto elige entre 4 opciones
 **Rama:** enemigo-zigzag
 **Fecha:** 2026-12-30
 **Trello:** https://trello.com/c/G4ZZAUuZ
@@ -108,6 +108,40 @@ Ojo: los copió con el disparo al máximo (3 lentos + 3 rápidos). En el juego, 
 ## Ajustes finales de Berto (Trello, 2026-12-30)
 Iguales que los del chat, con las esperas del pico en 1 s antes (`zz3_picot`) y 1 s después (`zz3_picod`). "Vamos a dejarlo así
 de momento que me gusta": **se quedan en tres variantes**. Con 1 s sobran 18 px a cada lado de la nave, y la prueba pide 15.
+
+## Variante 3: cambiar el pico (Berto, Trello, 2027-01-02)
+"Es raro no caer, por lo menos una vez, en los picos. Da la sensación de ser injusto." Pide opciones en las que pasen por el centro
+y se puedan esquivar, con los enemigos saliendo rápido de los laterales y bajando por el centro, quizá en espiral.
+
+**Por qué es injusto:** el pico asoma y te da en 0,05 s. Solo se esquiva de memoria. La prueba de los huecos no lo veía, porque
+mide si hay sitio y no si te da tiempo a verlos venir.
+
+![Opciones para la tercera pasada](../img/zigzag-3-opciones.svg)
+
+Las dos primeras pasadas no cambian. Simulado con los dibujos y choques reales y los ajustes de Berto (velocidad 6,3, 12 naves):
+
+| | Ahora | A. Espiral | B. Embudo | C. Pico del revés | D. Embudo + picos |
+|---|---|---|---|---|---|
+| Se les ve venir | 0,05 s | 3,8 s | 1,7 s | 1,3 s | 1,7 s el que cae; 0,05 s el pico |
+| Sobra a cada lado de la nave (oleada 3) | 18 px | 30 px | 30 px | 30 px | 30 px |
+| Golpes por minuto a quien no se sabe el camino (oleada 1) | 10,8 | 0 | 0 | 0 | 1,9 |
+| Sitio fijo libre en la oleada 3 | ninguno | ninguno | ninguno | ninguno | ninguno |
+| Duración de la vuelta | 8,7 s | 12,2 s | 10,2 s | 11,0 s | 10,5 s |
+
+"Quien no se sabe el camino" es un jugador simulado que reacciona en 0,2 s y supone que cada enemigo sigue recto: sirve para
+comparar opciones, no para medir la dificultad real.
+
+- **A. Espiral (recomendada):** entran por el lateral, dan vuelta y media cerrándose y caen por el centro. Es la idea de Berto, la que
+  más avisa y la única en la que están un buen rato a tiro. A cambio, la vuelta es la más larga.
+- **B. Embudo:** cruzan rápido desde los lados, giran y caen en columna. La más rápida y seca.
+- **C. Pico del revés:** el mismo pico, pero desde arriba: bajan en diagonal hasta tu altura y vuelven a subir. Queda en medio.
+- **D. Embudo + picos:** la mitad cae por el centro y la otra mitad asoma en el mismo sitio y a la vez. Conserva los picos, y la columna
+  avisa de dónde salen. Sigue siendo la menos justa.
+
+**Regla nueva si se aprueba:** ningún enemigo puede darte sin llevar antes al menos 1 s a la vista. La comprobará
+`tools/probar.mjs`. En la D, los picos serían la excepción.
+
+- **Opción elegida:** ☐
 
 ## Pruebas
 2026-12-30, `node tools/probar.mjs --capturas` (extracto):
@@ -233,4 +267,5 @@ de momento que me gusta": **se quedan en tres variantes**. Con 1 s sobran 18 px 
 - El balance de fichas con tres niveles más: se verá con los niveles puestos.
 
 ## Siguiente paso
-Berto juega los niveles 2, 5 y 8 y mueve la tarjeta a *Finalizada*; entonces se borra la rama.
+Berto elige opción en la tarjeta y la mueve a *Spec aprobada*; entonces se programa en el laboratorio. El juego no cambia hasta
+que apruebe el laboratorio.

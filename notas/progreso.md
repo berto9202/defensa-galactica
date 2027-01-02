@@ -2,7 +2,7 @@
 
 <!-- Lo reescribe la skill cierre-sesion. Corto: se lee al empezar cada sesión. -->
 
-**Última sesión:** 2026-12-30
+**Última sesión:** 2027-01-02
 
 ## Estado
 - Juego con 10 niveles: murciélagos, Zigzagueantes y campo de asteroides, tres veces, y el Núcleo como jefe final.
@@ -10,13 +10,13 @@
 - Las tareas se llevan en Trello: "revisa Trello" usa la skill `revisar-trello`. Todo en `main` y en verde.
 
 ## Siguiente paso
-- Berto juega los Zigzagueantes en el juego (niveles 2, 5 y 8) y mueve su tarjeta a *Finalizada*.
+- Berto elige cómo es la tercera pasada de la variante 3 de los Zigzagueantes (4 opciones dibujadas en la nota).
 - Berto prueba los 22 enemigos del laboratorio de ideas (`docs/lab/ideas.html`) y elige cuáles pasan al juego, con sus
   ajustes. Cada elegido entra con la skill `nuevo-enemigo` (ficha corta: ya está probado).
 
 ## Tareas abiertas
 - [Laboratorio de ideas](tasks/laboratorio-ideas.md) (rama `laboratorio-ideas`): hecho, 22 enemigos en `docs/lab/ideas.html`; Berto los prueba y elige.
-- [Zigzagueantes](tasks/enemigo-zigzag.md) (rama `enemigo-zigzag`, [tarjeta](https://trello.com/c/G4ZZAUuZ)): 3 variantes, ya en el juego; revisión final de Berto.
+- [Zigzagueantes](tasks/enemigo-zigzag.md) (rama `enemigo-zigzag`, [tarjeta](https://trello.com/c/G4ZZAUuZ)): 3 variantes, ya en el juego; se rediseña el pico de la 3.
 
 ## Planes
 - Unos 20 enemigos más (cada uno en `src/enemies/`), fases distintas. El jefe final ya está (nivel 10); Berto quizá lo
