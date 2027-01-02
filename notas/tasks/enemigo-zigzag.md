@@ -1,6 +1,6 @@
 # Enemigo: Zigzagueantes
 
-**Estado:** en el juego (niveles 2, 5 y 8); falta la revisión final de Berto
+**Estado:** en el juego; variantes 1 y 2 aprobadas. De la 3 se rediseña la tercera pasada: el embudo, en el laboratorio para que Berto lo pruebe
 **Rama:** enemigo-zigzag
 **Fecha:** 2026-12-30
 **Trello:** https://trello.com/c/G4ZZAUuZ
@@ -108,6 +108,54 @@ Ojo: los copió con el disparo al máximo (3 lentos + 3 rápidos). En el juego, 
 ## Ajustes finales de Berto (Trello, 2026-12-30)
 Iguales que los del chat, con las esperas del pico en 1 s antes (`zz3_picot`) y 1 s después (`zz3_picod`). "Vamos a dejarlo así
 de momento que me gusta": **se quedan en tres variantes**. Con 1 s sobran 18 px a cada lado de la nave, y la prueba pide 15.
+
+## Variante 3: cambiar el pico (Berto, Trello, 2027-01-02)
+"Es raro no caer, por lo menos una vez, en los picos. Da la sensación de ser injusto." Pide opciones en las que pasen por el centro
+y se puedan esquivar, con los enemigos saliendo rápido de los laterales y bajando por el centro, quizá en espiral.
+
+**Por qué es injusto:** el pico asoma y te da en 0,05 s. Solo se esquiva de memoria. La prueba de los huecos no lo veía, porque
+mide si hay sitio y no si te da tiempo a verlos venir.
+
+![Opciones para la tercera pasada](../img/zigzag-3-opciones.svg)
+
+Las dos primeras pasadas no cambian. Simulado con los dibujos y choques reales y los ajustes de Berto (velocidad 6,3, 12 naves):
+
+| | Ahora | A. Espiral | B. Embudo | C. Pico del revés | D. Embudo + picos |
+|---|---|---|---|---|---|
+| Se les ve venir | 0,05 s | 3,8 s | 1,7 s | 1,3 s | 1,7 s el que cae; 0,05 s el pico |
+| Sobra a cada lado de la nave (oleada 3) | 18 px | 30 px | 30 px | 30 px | 30 px |
+| Golpes por minuto a quien no se sabe el camino (oleada 1) | 10,8 | 0 | 0 | 0 | 1,9 |
+| Sitio fijo libre en la oleada 3 | ninguno | ninguno | ninguno | ninguno | ninguno |
+| Duración de la vuelta | 8,7 s | 12,2 s | 10,2 s | 11,0 s | 10,5 s |
+
+"Quien no se sabe el camino" es un jugador simulado que reacciona en 0,2 s y supone que cada enemigo sigue recto: sirve para
+comparar opciones, no para medir la dificultad real.
+
+- **A. Espiral (recomendada):** entran por el lateral, dan vuelta y media cerrándose y caen por el centro. Es la idea de Berto, la que
+  más avisa y la única en la que están un buen rato a tiro. A cambio, la vuelta es la más larga.
+- **B. Embudo:** cruzan rápido desde los lados, giran y caen en columna. La más rápida y seca.
+- **C. Pico del revés:** el mismo pico, pero desde arriba: bajan en diagonal hasta tu altura y vuelven a subir. Queda en medio.
+- **D. Embudo + picos:** la mitad cae por el centro y la otra mitad asoma en el mismo sitio y a la vez. Conserva los picos, y la columna
+  avisa de dónde salen. Sigue siendo la menos justa.
+
+- **Opción elegida:** ☑ **B, el embudo, entrando más abajo** (Berto, por el chat, 2027-01-02): "saliendo de una posición más baja,
+  menos de media pantalla. Eso dará menos tiempo pero es lo que quiero."
+
+### Embudo bajo, en el laboratorio
+- Entran por el lateral a la altura 390 (media pantalla es 320), cruzan, giran y caen por x 255; el otro grupo, en espejo, por 225.
+- Se les ve venir 1,1 s antes de que puedan darte (con el pico, 0,05 s). Las esperas de 1 s antes y después se quedan.
+- **El juego sigue con el pico.** Los valores en pruebas están en `ZZ_EN_PRUEBAS` (`src/enemies/zigzag.js`), que solo usan su
+  laboratorio y la lluvia de ideas. Al aprobarlo pasan a `ZZ_DEFAULTS`, y se cambia el nombre "que asoman".
+- Barras nuevas: altura a la que entran y por dónde caen. "3.ª pasada" elige entre ninguna, pico y embudo.
+
+Simulado según la altura de entrada (en todas sobran 30 px a cada lado de la nave en la oleada 3):
+
+| Altura | 330 | 360 | **390** | 420 | 450 |
+|---|---|---|---|---|---|
+| Se les ve venir | 1,27 s | 1,18 s | **1,10 s** | 1,03 s | 0,95 s |
+
+**Regla nueva:** ningún enemigo puede darte sin llevar antes al menos 0,7 s a la vista; la comprueba `tools/probar.mjs`. La
+propuesta era 1 s, pero la variante 2, que a Berto le gusta, da 0,78 s: se ha bajado para no tocarla.
 
 ## Pruebas
 2026-12-30, `node tools/probar.mjs --capturas` (extracto):
@@ -229,8 +277,39 @@ de momento que me gusta": **se quedan en tres variantes**. Con 1 s sobran 18 px 
 - Nombres en pantalla, elegidos por Claude: "Zigzagueantes", "… que se cruzan" y "… que asoman".
 - Textos del menú acortados para que quepa el de los Zigzagueantes sin tapar las vidas y el récord.
 
+2027-01-02, con el embudo en el laboratorio, `node tools/probar.mjs --capturas` (extracto):
+```
+  ✔ zigzagueantes en el juego: izquierda, derecha y los dos, un dibujo por variante, no se van en 1 minuto sin disparar, escondidos ni chocan ni reciben balas, y al matarte se dice quién ha sido
+  ✔ nivel 8 (zigzag v3), oleada 1: el bot la limpia en 32.3 s · máx 3 balas enemigas · 5 bombas, 0 dirigidas
+  ✔ nivel 8 (zigzag v3), oleada 2: el bot la limpia en 84.8 s · máx 1 balas enemigas · 2 bombas, 0 dirigidas
+  ✔ nivel 8 (zigzag v3), oleada 3: el bot la limpia en 110.8 s · máx 2 balas enemigas · 10 bombas, 0 dirigidas
+  ✔ enemigo-zigzag: solo sale Zigzagueantes, con sus barras y sin selector
+  ✔ enemigo-zigzag: las barras arrancan con sus *_DEFAULTS y copia sus ajustes
+  ✔ enemigo-zigzag: el bot acaba sus oleadas (V1 O1 6 s, V1 O2 14 s, V1 O3 26 s, V2 O1 29 s, V2 O2 11 s, V2 O3 35 s, V3 O1 18 s, V3 O2 10 s, V3 O3 27 s)
+  ✔ enemigo-zigzag variante 1: se puede esquivar sin eliminar a nadie (O1 mín 363 px, fijas 18–18 y 112–356 · O2 mín 363 px, fijas 123–367 y 461–462 · O3 mín 281 px, fijas 123–356)
+  ✔ enemigo-zigzag variante 1: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 1: a todos se les ve venir al menos 0,7 s antes de que puedan darte (O1 1.88 s, O2 1.88 s, O3 1.88 s)
+  ✔ enemigo-zigzag variante 1: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 1: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 2: se puede esquivar sin eliminar a nadie (O1 mín 337 px, fijas 116–291 y 364–462 · O2 mín 327 px, fijas 18–106 y 205–375 · O3 mín 219 px, fijas 205–291 y 364–375)
+  ✔ enemigo-zigzag variante 2: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 2: a todos se les ve venir al menos 0,7 s antes de que puedan darte (O1 0.78 s, O2 1.13 s, O3 0.78 s)
+  ✔ enemigo-zigzag variante 2: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag variante 2: todas sus oleadas dejan una zona fija libre de 20 px o más
+  ✔ enemigo-zigzag variante 3: se puede esquivar sin eliminar a nadie (O1 mín 326 px, fijas 18–121 y 208–225 y 285–352 · O2 mín 326 px, fijas 127–195 y 255–271 y 358–462 · O3 mín 207 px, fijas ninguna)
+  ✔ enemigo-zigzag variante 3: se puede esquivar con 15 px de sobra a cada lado de la nave
+  ✔ enemigo-zigzag variante 3: a todos se les ve venir al menos 0,7 s antes de que puedan darte (O1 1.10 s, O2 1.10 s, O3 1.10 s)
+  ✔ enemigo-zigzag variante 3: en la última oleada no vale pegarse a la pared
+  ✔ enemigo-zigzag: la prueba de verlos venir falla con el pico (0.05 s)
+  ✔ enemigo-zigzag: la prueba de los huecos falla si se tapa toda la pantalla
+  ✔ enemigo-zigzag: sin errores en la consola
+✔ Todo correcto
+```
+- Captura mirada: oleada 3 de la variante 3, los dos grupos entran por los lados y caen juntos por el centro.
+- Si es justo y divertido lo decide Berto en el laboratorio.
+
 ## Fuera de alcance
 - El balance de fichas con tres niveles más: se verá con los niveles puestos.
 
 ## Siguiente paso
-Berto juega los niveles 2, 5 y 8 y mueve la tarjeta a *Finalizada*; entonces se borra la rama.
+Berto prueba la variante 3 en `/lab/enemigo-zigzag` y mueve la tarjeta a *Lab aprobado*; entonces el embudo pasa al juego.

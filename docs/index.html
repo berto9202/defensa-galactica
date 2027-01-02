@@ -763,7 +763,8 @@ function updateBat(G, e, cfg, o) {
 // cruza por donde está la nave, rodea la pantalla por fuera, vuelve a entrar por el lateral y cruza por otro punto.
 // Ronda de eliminación: repiten el recorrido hasta que caen todos. Oleada 1: grupo de la izquierda · 2: el de la
 // derecha · 3: los dos. Variantes: 1 lenta, con el centro libre · 2 cada grupo por su camino, la oleada 3 deja libre
-// lo que dejan las dos primeras · 3 la más rápida, con una tercera pasada: el pico que asoma por abajo.
+// lo que dejan las dos primeras · 3 la más rápida, con una tercera pasada: el pico que asoma por abajo
+// (en el juego) o el embudo, que entra por el lateral y cae por el centro (en pruebas en el laboratorio).
 // Regla: siempre se puede esquivar sin eliminar a nadie, salvo quizá en la oleada 3 de la variante 3 (la mide probar.mjs).
 
 // zz1_, zz2_ y zz3_: valores de cada variante. a y b: x por donde cruzan la altura de la nave en la 1.ª y la 2.ª pasada.
@@ -774,18 +775,23 @@ const ZZ_DEFAULTS = {
   zz1_n: 12, zz1_v: 3.8, zz1_sep: 65, zz1_y: 354, zz1_reb: 1, zz1_a: 70, zz1_b: 410,
   zz2_n: 12, zz2_v: 5.3, zz2_sep: 95, zz2_y: 354, zz2_reb: 2, zz2_a: 62, zz2_b: 330, zz2_rebd: 1, zz2_ad: 418, zz2_bd: 160,
   zz3_n: 12, zz3_v: 6.3, zz3_sep: 115, zz3_y: 354, zz3_reb: 1, zz3_a: 170, zz3_b: 405,
-  zz3_pico: 1, zz3_picox: 275, zz3_picoy: 12, zz3_picot: 1, zz3_picod: 1
-  // pico: 1 sí, 0 no · por dónde asoma · cuánto sube por encima del centro de la nave · segundos de espera antes y después
+  zz3_pico: 1, zz3_picox: 275, zz3_picoy: 12, zz3_picot: 1, zz3_picod: 1,
+  // tercera pasada (pico): 0 ninguna, 1 pico, 2 embudo · picox, picoy: por dónde asoma el pico y cuánto sube por encima del
+  // centro de la nave · picot, picod: segundos de espera antes y después
+  zz3_embx: 255, zz3_emby: 390   // embudo: por dónde cae y a qué altura entra por el lateral
 };
+// Lo que el laboratorio prueba y el juego aún no tiene. Al aprobarlo, pasa a ZZ_DEFAULTS y esto se vacía.
+const ZZ_EN_PRUEBAS = { zz3_pico: 2 };
 const ZZ_FILAS = ["..c...c..", "..cc.cc..", "...cbc...", "..bbwbb..", ".bb.w.bb.", "b...w...b", "....c...."];
 const ZZ_SPR = [['c', 'b'], ['o', 'y'], ['m', 'p']].map(([c, b]) => spr(ZZ_FILAS.map(l => l.replace(/[cb]/g, k => k === 'c' ? c : b))));
 const ZZ_COLOR = ['#36d6ff', '#ff9a3c', '#ff4fd8'];                       // sus explosiones, una por variante
 const ZZ_CAJA = { hitW: 12, hitH: 10 };                          // donde le dan tus balas (distancia al centro)
 const ZZ_X0 = 65, ZZ_PARED = 20, ZZ_FONDO = PY + 74;   // entrada por arriba, distancia de la pared al rebotar y altura a la que ya no se ven
+const ZZ_CURVA = 60;                                    // radio del giro del embudo
 const ZZ_FUERA = 220;                                   // recorrido escondido entre una pasada y la siguiente
 
 // Recorrido del grupo de la izquierda: una lista de pasadas, cada una con sus puntos [x, y]
-function zzRuta(reb, a, b, y2, pico, alto) {
+function zzRuta(reb, a, b, y2, tercera) {
   const xs = [ZZ_X0]; let dir = 1, ancho = 0;
   for (let i = 0; i < reb; i++) { const p = dir > 0 ? W - ZZ_PARED : ZZ_PARED; ancho += Math.abs(p - xs[i]); xs.push(p); dir = -dir; }
   ancho += Math.abs(a - xs[reb]);
@@ -794,18 +800,26 @@ function zzRuta(reb, a, b, y2, pico, alto) {
   una.push([a + Math.sign(a - xs[reb]) * (ZZ_FONDO - PY) * k, ZZ_FONDO]);
   const lado = dir < 0 ? -15 : W + 15;                  // vuelven a entrar por el lado hacia el que se iban
   const r = [una, [[lado, y2], [b + (b - lado) / (PY - y2) * (ZZ_FONDO - PY), ZZ_FONDO]]];
-  if (pico !== null) r.push([[pico - 45, ZZ_FONDO], [pico, PY - alto], [pico + 45, ZZ_FONDO]]);
+  if (tercera) r.push(tercera);
   return r;
+}
+// Terceras pasadas. Pico: asoma por abajo y se esconde. Embudo: cruza desde el lateral, gira y cae recto.
+const zzPico = (x, alto) => [[x - 45, ZZ_FONDO], [x, PY - alto], [x + 45, ZZ_FONDO]];
+function zzEmbudo(x, y) {
+  const r = [[-15, y]];
+  for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 * i / 12; r.push([x - ZZ_CURVA + ZZ_CURVA * Math.sin(a), y + ZZ_CURVA - ZZ_CURVA * Math.cos(a)]); }
+  r.push([x, ZZ_FONDO]); return r;
 }
 const zzLargo = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 
 // Recorrido del grupo g (0 izquierda, 1 derecha) de la variante v
 function zzRutaDe(c, v, g) {
-  const k = n => c[`zz${v}_${n}`], pico = v === 3 && k('pico') ? k('picox') : null;
-  const r = g && v === 2 ? zzRuta(k('rebd'), W - k('ad'), W - k('bd'), k('y'), null, 0) : zzRuta(k('reb'), k('a'), k('b'), k('y'), pico, k('picoy'));
+  const k = n => c[`zz${v}_${n}`], t = v === 3 ? k('pico') : 0;
+  const tercera = t === 1 ? zzPico(k('picox'), k('picoy')) : t === 2 ? zzEmbudo(k('embx'), k('emby')) : null;
+  const r = g && v === 2 ? zzRuta(k('rebd'), W - k('ad'), W - k('bd'), k('y'), null) : zzRuta(k('reb'), k('a'), k('b'), k('y'), tercera);
   const pasadas = g ? r.map(p => p.map(([x, y]) => [W - x, y])) : r;
-  // tramo escondido después de cada pasada; antes y después del pico, más largo: da tiempo a cambiar de sitio
-  const px = n => pico === null ? 0 : k(n) * 60 * k('v'), fuera = [ZZ_FUERA, ZZ_FUERA + px('picot'), ZZ_FUERA + px('picod')];
+  // tramo escondido después de cada pasada; antes y después de la tercera, más largo: da tiempo a cambiar de sitio
+  const px = n => !tercera ? 0 : k(n) * 60 * k('v'), fuera = [ZZ_FUERA, ZZ_FUERA + px('picot'), ZZ_FUERA + px('picod')];
   return { pasadas, fuera, largo: pasadas.reduce((l, p, i) => l + zzLargo(p) + fuera[i], 0) };
 }
 // Punto a s píxeles del principio del recorrido, o null si va por fuera de la pantalla
@@ -879,17 +893,19 @@ function updateZigzag(G, e, c, o) { zzMover(G, e, c, o.variant, G.zzRutas[e.g]);
 
 // En su laboratorio y en la lluvia de ideas (cómo es una ficha: src/ideas/comun.js)
 const IDEA_ZIGZAG = {
-  id: 'zigzag', n: 'Zigzagueantes', corto: 'rebotan en la pared y cruzan dos veces por tu zona',
+  id: 'zigzag', n: 'Zigzagueantes', corto: 'rebotan en la pared y cruzan varias veces por tu zona',
   d: 'Bajan en fila, rebotan en la pared y cruzan por tu zona. Rodean la pantalla por fuera, entran por el lateral y vuelven a cruzar por otro punto. No se van hasta que los eliminas: aprende dónde colocarte.',
   oleadas: 3, olas: ['grupo de la izquierda', 'grupo de la derecha', 'los dos a la vez'],
-  variantes: ['lenta: el centro queda libre', 'cada oleada enseña un hueco', 'la más rápida, con el pico'],
-  D: ZZ_DEFAULTS,
+  variantes: ['lenta: el centro queda libre', 'cada oleada enseña un hueco', 'la más rápida: también caen por el centro'],
+  D: { ...ZZ_DEFAULTS, ...ZZ_EN_PRUEBAS },
   barras: [
     ...zzBarras(1, true), ...zzBarras(2, false), ...zzBarras(3, true),
-    ['zz3_pico', '3.ª pasada: el pico (1 sí, 0 no)', 0, 1, 1, 'Asoman por abajo: ahí no les puedes dar', 3],
+    ['zz3_pico', '3.ª pasada: 0 ninguna, 1 pico, 2 embudo', 0, 2, 1, 'Embudo: entran por el lateral y caen por el centro. Pico: el de ahora en el juego', 3],
+    ['zz3_emby', 'Embudo: altura a la que entran por el lateral', 100, 500, 1, '320 es media pantalla; cuanto más abajo, menos tiempo para verlos venir', 3],
+    ['zz3_embx', 'Embudo: por dónde caen', 100, 380, 1, 'El grupo de la izquierda; el otro va en espejo. 240 es el centro', 3],
     ['zz3_picox', 'Pico: por dónde asoma', 20, 460, 1, undefined, 3], ['zz3_picoy', 'Pico: cuánto sube', -10, 60, 1, 'Píxeles por encima del centro de la nave', 3],
-    ['zz3_picot', 'Pico: espera antes de asomar', 0, 6, .1, 'Segundos de más entre la 2.ª pasada y el pico, para cambiar de sitio', 3],
-    ['zz3_picod', 'Pico: espera después', 0, 6, .1, 'Segundos de más antes de volver a entrar por arriba', 3],
+    ['zz3_picot', '3.ª pasada: espera antes', 0, 6, .1, 'Segundos de más entre la 2.ª pasada y la 3.ª, para cambiar de sitio', 3],
+    ['zz3_picod', '3.ª pasada: espera después', 0, 6, .1, 'Segundos de más antes de volver a entrar por arriba', 3],
     ['zz_prob', 'Todas las variantes: probabilidad de bomba', 0, .02, .001, 'Justo encima de ti; baja con la distancia. Los murciélagos: 0,016'],
     ['zz_linea', 'Todas las variantes: hasta qué altura disparan', 100, 560, 1]
   ],
